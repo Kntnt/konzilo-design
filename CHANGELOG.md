@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] – 2026-11-28
+
 ### Fixed
 
 - A table the Konzilo core writes keeps its columns' alignment. Since its 0.11.0 the core writes an aligned cell's alignment as `data-align`, `start`, `center` or `end`, in place of a `style`, and `table.css`, which set every cell at the start, stood every column of a designed site at the start. Now a cell takes the alignment its attribute says, logically, so a column aligned to the right stands on the left of a page read from right to left, and a column aligned to the end takes tabular figures, so its figures stand under each other; it keeps wrapping, since it may hold words (konzilo.md, A table's aligned columns). This builds issue #4.
