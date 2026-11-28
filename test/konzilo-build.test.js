@@ -30,7 +30,7 @@ const why = !core ? 'set KONZILO_CORE to a checkout of the Konzilo core with its
 const md = String.raw;
 // The core's package, by the name a site imports it by, put together so that this file is not taken for an import of it.
 const CORE = ['@kntnt', 'konzilo'].join('/');
-const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math'];
+const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math', 'table'];
 const description = {
   language: 'en_GB',
   componentsFrom: '@kntnt/konzilo-design/directives/components.json',
@@ -508,6 +508,12 @@ before(() => {
   write('content/pages/garden.md', page('Planning a garden', GARDEN));
   write('content/pages/legal.md', page('What we keep about you', LEGAL));
   write('content/pages/formulas.md', page('Formulas', FORMULAS));
+  write('content/pages/prices.md', page('Prices', md`Our plans.
+
+| Plan | Term | Price |
+| --- | :---: | ---: |
+| Small | Monthly | 1200 |
+| Large | Yearly | 11 |`));
   write('content/pages/bands.md', page('Bands', BANDS));
   write('content/pages/beds.md', page('Kinds of bed', BEDS));
   write('content/pages/journal.md', page('From the journal', JOURNAL));
@@ -676,6 +682,35 @@ test('a site built by the core writes a body\'s formulas as konzilo.css draws th
   assert.ok(face, 'the formulas\' font is declared');
   assert.match(face[1], /^\/_astro\/STIXTwoMath-Regular\.[\w-]+\.woff2$/);
   assert.deepEqual(readFileSync(join(site, 'dist', face[1])), readFileSync(join(repo, 'src/fonts/STIXTwoMath-Regular.woff2')));
+});
+
+test('a site built by the core aligns a table\'s columns by its data-align, as table.css reads it, with tabular figures at the end, in every engine', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/pages/prices/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const html = main(readFileSync(join(site, 'dist/pages/prices/index.html'), 'utf8'));
+  assert.match(html, /<td data-align="center">Monthly<\/td>\s*<td data-align="end">1200<\/td>/);
+  assert.doesNotMatch(html, /<t[dh][^>]*style=/, 'no cell has a style');
+  const server = await serve(join(site, 'dist'));
+  try {
+    for (const [name, type] of ENGINES) {
+      const browser = await type.launch();
+      try {
+        const tab = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+        await tab.goto(`${server.origin}/pages/prices/`);
+        const cells = await tab.evaluate(() => [...document.querySelectorAll('tbody tr:first-child td')].map((cell) => {
+          const style = getComputedStyle(cell);
+          return [style.textAlign, style.fontVariantNumeric];
+        }));
+        assert.deepEqual(cells, [['start', 'normal'], ['center', 'normal'], ['end', 'tabular-nums']], name);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await server.close();
+  }
 });
 
 test('in the core\'s live preview every part keeps its block\'s mark, and a section still finds its body', { skip: why ?? false, timeout: 600000 }, async () => {

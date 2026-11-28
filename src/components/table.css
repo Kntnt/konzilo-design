@@ -14,6 +14,12 @@
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) [data-kn-align="center"] { text-align: center; }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) :is([data-kn-align="end"], [data-kn-numeric]) { text-align: end; }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) [data-kn-numeric] { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* A cell of a table the Konzilo core writes says its column's alignment in the core's `data-align`, `start`, `center`
+     or `end`, and has no style (konzilo.md, A table), so a column aligned to the right stands on the left of a page read
+     from right to left. A column aligned to the end takes tabular figures, as a numeric cell does, so its figures stand
+     under each other; it keeps wrapping, since it may hold words (issue #4, the assistant's choice). */
+  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) [data-align="center"] { text-align: center; }
+  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) [data-align="end"] { text-align: end; font-variant-numeric: tabular-nums; }
   .kn-table-scroll[data-kn-striped] > table > tbody > tr:nth-child(even) { background: var(--kn-background-alt); }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) > tbody > tr { transition: background-color var(--kn-duration-feedback) var(--kn-easing-standard); }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) > tbody > tr:hover { background: var(--kn-background-alt); }

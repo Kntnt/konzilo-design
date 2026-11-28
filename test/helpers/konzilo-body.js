@@ -1,7 +1,8 @@
 // A body as the Konzilo core renders it, for the directive components' tests, without the core: its Markdown read as the
 // core reads it (Sätteri with GFM, raw HTML and directives on, smart punctuation off; each directive as the core's plain
 // rendering; a heading's anchor as its id and every other heading's id from its text, as Astro gives it; an image alone
-// in a paragraph as a figure, with its caption on the line after a hard break, several as a gallery), with the live
+// in a paragraph as a figure, with its caption on the line after a hard break, several as a gallery, a table cell's
+// alignment as `data-align`), with the live
 // preview's marks where asked, and its Body: the body's
 // HTML split at each directive this package draws, each given its attributes typed with their defaults, its tree, and
 // for a section its slot, the core's own rendering of its body again, with the lightbox's dialog after each figure.
@@ -106,6 +107,21 @@ const figures = {
   name: 'test-figures',
   element: { filter: ['p'], visit(node, ctx) { const figure = figureOf(node); if (figure) ctx.replaceNode(node, figure); } },
 };
+// A table's cell says its column's alignment as the core writes it, in `data-align`, `start`, `center` or `end`, in place
+// of the style the reader gives it, and with no style (the core's tables.js).
+const LOGICAL = { left: 'start', center: 'center', right: 'end' };
+const cellAlignments = {
+  name: 'test-cell-alignments',
+  element: {
+    filter: ['th', 'td'],
+    visit(node, ctx) {
+      const aligned = /^text-align:\s*(left|center|right)$/.exec(String(node.properties.style ?? '').trim());
+      if (!aligned) return;
+      ctx.setProperty(node, 'style', undefined);
+      ctx.setProperty(node, 'dataAlign', LOGICAL[aligned[1]]);
+    },
+  },
+};
 // A master, which the editor writes by its address from the post's folder, `../media/<name>`, or `media/<name>` at the
 // content folder's root, the core serves from `/_astro/` by Astro's images, so a component never sees the relative
 // address (the core's content-format.md, Masters; test/konzilo-build.test.js sees the real one).
@@ -181,7 +197,7 @@ function marks(root) {
  * @param {{ preview?: boolean }} [options] `preview`: with the live preview's marks.
  */
 export function bodyHtml(markdown, { preview = false } = {}) {
-  const { html } = markdownToHtml(String(markdown).trim(), { features: FEATURES, mdastPlugins: [directives], hastPlugins: [headingAnchors, masters, figures] });
+  const { html } = markdownToHtml(String(markdown).trim(), { features: FEATURES, mdastPlugins: [directives], hastPlugins: [headingAnchors, masters, figures, cellAlignments] });
   const root = htmlToHast(html, { fragment: true });
   headingIds(root);
   if (preview) marks(root);

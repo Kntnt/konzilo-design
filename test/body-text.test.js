@@ -49,7 +49,7 @@ test('a quotation in body text looks as Quotation does, its source under it in s
 
 // Tables as the Konzilo core writes them in a body: bare, at the top of the body text and in a part, and in the wrapper
 // it is asked to write, `.konzilo-table` (konzilo.css).
-const WIDE = '<table><thead><tr><th>Service</th><th>What it holds</th><th>Price</th><th>Term</th></tr></thead><tbody><tr><td>Planning</td><td>A plan for the beds over a whole season</td><td style="text-align:right">1200</td><td>Monthly</td></tr></tbody></table>';
+const WIDE = '<table><thead><tr><th>Service</th><th>What it holds</th><th>Price</th><th>Term</th></tr></thead><tbody><tr><td>Planning</td><td>A plan for the beds over a whole season</td><td data-align="end">1200</td><td>Monthly</td></tr></tbody></table>';
 const NARROW = '<table><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><tr><td>Small</td><td>10</td></tr></tbody></table>';
 const tables = (table) => `<div class="kn-body-text" id="flow" style="inline-size: min(100%, 40rem)">${table.replace('<table', '<table id="top"')}
   <aside class="kn-fact-box" data-kn-surface="raised"><p class="kn-fact-box-label" data-kn-type="label">In short</p>${table.replace('<table', '<table id="fact"')}</aside>
@@ -90,6 +90,41 @@ test('a narrow table in the core\'s wrapper takes the whole column, as the libra
     assert.equal(found.wrapped.scrolls, false, name);
     assert.ok(found.top.row < found.top.room - 100, `${name}: a bare table keeps its own width in every engine alike`);
     await tab.close();
+  }
+});
+
+// A table's columns as the core aligns them, by `data-align` and no style: at the top of the body text, in the core's
+// wrapper and bare in a fact box, on a page read from left to right and on one read from right to left.
+const ALIGNED = '<table><thead><tr><th>Plan</th><th data-align="center">Term</th><th data-align="end">Price</th></tr></thead><tbody><tr><td>Small</td><td data-align="center">Monthly</td><td data-align="end">1200</td></tr><tr><td>Large</td><td data-align="center">Yearly</td><td data-align="end">11</td></tr></tbody></table>';
+
+test('a column the core aligns stands as aligned, the end mirrored on a page read from right to left, and a column at the end takes tabular figures', { timeout: 120000 }, async () => {
+  for (const [name, browser] of browsers) {
+    for (const dir of ['ltr', 'rtl']) {
+      const tab = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+      await tab.setContent(`<!doctype html><html lang="en" dir="${dir}"><head><style>${styles}${konzilo}</style></head><body data-kn-surface="page"><div class="kn-body-text" style="inline-size: 40rem">
+        <div class="konzilo-table">${ALIGNED}</div>
+        <aside class="kn-fact-box" data-kn-surface="raised">${ALIGNED}</aside></div></body></html>`);
+      const cells = await tab.evaluate(() => [...document.querySelectorAll('tbody tr:first-child td')].map((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        const words = range.getBoundingClientRect();
+        const box = cell.getBoundingClientRect();
+        const style = getComputedStyle(cell);
+        const start = Number.parseFloat(style.paddingInlineStart);
+        const end = Number.parseFloat(style.paddingInlineEnd);
+        return { left: words.left - box.left - start, right: box.right - end - words.right, figures: style.fontVariantNumeric };
+      }));
+      assert.equal(cells.length, 6, name);
+      for (const [at, cell] of cells.entries()) {
+        const [plain, centred, ended] = [at % 3 === 0, at % 3 === 1, at % 3 === 2];
+        const [near, far] = dir === 'ltr' ? [cell.left, cell.right] : [cell.right, cell.left];
+        if (plain) assert.ok(Math.abs(near) < 1 && far > 1, `${name}, ${dir}: an unaligned cell stands at the start, ${JSON.stringify(cell)}`);
+        if (centred) assert.ok(Math.abs(cell.left - cell.right) < 1, `${name}, ${dir}: a centred cell stands in the middle, ${JSON.stringify(cell)}`);
+        if (ended) assert.ok(Math.abs(far) < 1 && near > 1, `${name}, ${dir}: a cell aligned to the end stands at the end, ${JSON.stringify(cell)}`);
+        assert.equal(cell.figures, ended ? 'tabular-nums' : 'normal', `${name}, ${dir}: figures`);
+      }
+      await tab.close();
+    }
   }
 });
 
