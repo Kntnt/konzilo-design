@@ -55,7 +55,7 @@ Everything is saved in one JSON file, the design file. Every output is made from
 ## Install
 
 ```sh
-git clone git@github.com:Kntnt/konzilo-design.git
+git clone git@github.com:Konzilo/konzilo-design.git
 cd konzilo-design
 npm install
 ```

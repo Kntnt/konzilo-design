@@ -254,7 +254,7 @@ const ladderOf = (r) => ladder(Math.min(r.layout.narrow, r.layout.wide));
 
 /**
  * The widths a picture made through Astro's getImage() asks for of a master `own` px wide, by the core's rule against
- * near duplicates (Kntnt/konzilo `src/astro/image-versions.js`, its versionWidths() and NEAR_DUPLICATE; ADR 0022): none
+ * near duplicates (Konzilo/konzilo `src/astro/image-versions.js`, its versionWidths() and NEAR_DUPLICATE; ADR 0022): none
  * wider than the master, or than the cap where the master is wider, and in place of each width wider than it or within
  * a tenth below it, the master's own width, or the cap, once. The core applies the tenth only where a width asked for
  * is wider than the master, which a body's image always asks for, with the lightbox's widths; this applies it whether
