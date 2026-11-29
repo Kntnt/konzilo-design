@@ -27,7 +27,7 @@ differ, the terms decide.
 
 ### 1. Words
 
-**The Design System** is Konzilo Design: every file of its repository, `Kntnt/konzilo-design`, and
+**The Design System** is Konzilo Design: every file of its repository, `konzilo/konzilo-design`, and
 of what is released from it, such as the package `@kntnt/konzilo-design`. It covers every form,
 whole or in part, changed or not.
 
