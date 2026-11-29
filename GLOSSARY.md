@@ -6,9 +6,9 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 ## The project
 
-**Konzilo Design**: This repository, `Konzilo/konzilo-design`, and the package released from it, `@kntnt/konzilo-design`: the design tool, the generator, the exports and the Site Parts. `SITE-EXCEPTION.md` calls it the Design System.
+**Konzilo Design**: This repository, `konzilo/konzilo-design`, and the package released from it, `@kntnt/konzilo-design`: the design tool, the generator, the exports and the Site Parts. `SITE-EXCEPTION.md` calls it the Design System.
 
-**Konzilo core**: The website core in `Konzilo/konzilo` that Konzilo sites are built on. It depends on nothing here: a site takes its design from this package and hands it to the core. _Avoid_: Konzilo, alone, for this repository.
+**Konzilo core**: The website core in `konzilo/konzilo` that Konzilo sites are built on. It depends on nothing here: a site takes its design from this package and hands it to the core. _Avoid_: Konzilo, alone, for this repository.
 
 **Owner**: The person at Kntnt who decides what Konzilo Design is. The specifications mark each point as his statement, a proposal, decided or open.
 

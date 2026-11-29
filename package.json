@@ -5,13 +5,13 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "author": "Kntnt Sweden AB",
-  "homepage": "https://github.com/Konzilo/konzilo-design#readme",
+  "homepage": "https://github.com/konzilo/konzilo-design#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Konzilo/konzilo-design.git"
+    "url": "git+https://github.com/konzilo/konzilo-design.git"
   },
   "bugs": {
-    "url": "https://github.com/Konzilo/konzilo-design/issues"
+    "url": "https://github.com/konzilo/konzilo-design/issues"
   },
   "type": "module",
   "engines": {

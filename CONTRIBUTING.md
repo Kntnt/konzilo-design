@@ -48,7 +48,7 @@ Work by Kntnt's own people is Kntnt's, and needs no line.
 
 ## Reporting a fault, or proposing something
 
-Open an issue in the repository on GitHub, `Konzilo/konzilo-design`.
+Open an issue in the repository on GitHub, `konzilo/konzilo-design`.
 
 - **A fault:** say what you did, what you expected and what happened. Attach the design file, or the part of it that shows the fault, and name the browser and its version.
 - **A proposal:** say what you need and why. For anything larger than a fix, open an issue before you start, so that the work fits where Konzilo Design is going.
@@ -66,7 +66,7 @@ Open an issue in the repository on GitHub, `Konzilo/konzilo-design`.
 You need Node.js 22 or later and npm.
 
 ```sh
-git clone git@github.com:Konzilo/konzilo-design.git
+git clone git@github.com:konzilo/konzilo-design.git
 cd konzilo-design
 npm install
 npx playwright-core install firefox webkit chromium
@@ -84,4 +84,4 @@ The browser tests run in Firefox, WebKit and Chromium, which Playwright installs
 
 ## Files shared with the Konzilo core
 
-[`CONTRIBUTOR-AGREEMENT.md`](CONTRIBUTOR-AGREEMENT.md) and [`TRADEMARKS.md`](TRADEMARKS.md) are copies of the core's, byte for byte. The core's, in `Konzilo/konzilo`, are the master. A change is made there first and then copied here unchanged, and this repository follows the master's versions.
+[`CONTRIBUTOR-AGREEMENT.md`](CONTRIBUTOR-AGREEMENT.md) and [`TRADEMARKS.md`](TRADEMARKS.md) are copies of the core's, byte for byte. The core's, in `konzilo/konzilo`, are the master. A change is made there first and then copied here unchanged, and this repository follows the master's versions.
