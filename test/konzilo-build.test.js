@@ -869,7 +869,7 @@ test('a site built by the core draws every directive with the package\'s compone
   const { resolved } = JSON.parse(readFileSync(join(site, 'design/site.design.json'), 'utf8'));
   assert.equal(attributeOf(`<img ${answer}>`, 'sizes'), pictureSizes(resolved, 'figure', { within: ['accordion'] }), 'the picture takes the room of its answer');
   assert.match(slots, /<div class="kn-body-text kn-accordion-content"><aside class="kn-fact-box" data-kn-surface="tint"><form class="konzilo-form[^"]*"[\s\S]*?<\/form><\/aside><\/div>/, 'a form in a fact box in an answer');
-  assert.match(slots, /<article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/_astro\/garden-[^"&]+\.webp&quot;\)"><img [^>]*><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form[^"]*"/, 'a form in a card beside its symbol, drawn in the accent');
+  assert.match(slots, /<article class="kn-card"><span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url\(&quot;\/_astro\/garden-[^"&]+\.webp&quot;\)"><img [^>]*><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form[^"]*"/, 'a form in a card beside its symbol, drawn in the accent');
   // A card's own picture is drawn from its tree, with no lightbox.
   assert.doesNotMatch(plans, /<article class="kn-card"[^>]*><button/);
   // The other parts, each drawn, none left as the core's plain rendering.
@@ -1485,7 +1485,7 @@ test('in a designed site built by the core, a card\'s symbol is drawn in the acc
     assert.equal(built.status, 0, built.output);
   }
   const html = main(readFileSync(join(site, 'dist/pages/symbols/index.html'), 'utf8'));
-  const marks = [...html.matchAll(/<span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)/g)];
+  const marks = [...html.matchAll(/<span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)/g)];
   assert.equal(marks.length, 9, 'each symbol is a one-colour picture');
   for (const [, shape, img] of marks) {
     assert.match(img, /\salt(?=[\s>])/, 'its alternative text empty');
@@ -1543,7 +1543,7 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
     assert.equal(built.status, 0, built.output);
   }
   const html = main(readFileSync(join(site, 'dist/pages/logos/index.html'), 'utf8'));
-  const marks = [...html.matchAll(/<span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)<\/span>/g)];
+  const marks = [...html.matchAll(/<span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)<\/span>/g)];
   assert.equal(marks.length, 4 + 3 * LOGO_SURFACES.length, 'each logo is a one-colour picture');
   for (const [, shape, img] of marks) {
     assert.match(img, /\salt="A [^"]+"/, 'its alternative text kept');
@@ -1553,7 +1553,7 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
     const expected = !versions.length ? attributeOf(img, 'src') : covering.length ? covering.reduce((a, b) => (b.width < a.width ? b : a)).url : versions.reduce((a, b) => (b.width > a.width ? b : a)).url;
     assert.equal(shape, expected, 'the mask reads the narrowest of the core\'s versions that covers the logo at density 2');
   }
-  assert.match(html, /<a href="\/pages\/garden\/"><span class="kn-logo kn-one-colour"[^>]*><img [^>]*alt="A mark with transparency"/, 'a logo that is a link keeps it');
+  assert.match(html, /<a href="\/pages\/garden\/"><span class="kn-logo kn-one-color"[^>]*><img [^>]*alt="A mark with transparency"/, 'a logo that is a link keeps it');
   const server = await serve(join(site, 'dist'));
   try {
     for (const [engine, type] of ENGINES) {

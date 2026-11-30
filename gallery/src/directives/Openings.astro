@@ -4,7 +4,7 @@ import HeadingGroup from '../../../src/components/HeadingGroup.astro';
 import Breadcrumbs from '../../../src/components/Breadcrumbs.astro';
 import { breadcrumbProps } from '../../../src/components/design-props.js';
 import { heroAttributes } from '../../../src/components/hero-attributes.js';
-import { oneColour } from '../../../src/components/one-colour.js';
+import { oneColor } from '../../../src/components/one-color.js';
 import Actions from './Actions.astro';
 import { landscape } from '../samples.js';
 import { studioLogo } from '../directive-samples.js';
@@ -21,7 +21,7 @@ const trail = (steps: string[]) => breadcrumbProps(design.breadcrumbs, project, 
   <div class="kn-band-content kn-hero-content">
     <div class="kn-hero-text">
       <Breadcrumbs {...trail(['Workshops', 'An open table'])} label="Breadcrumbs" current={false} />
-      <span {...oneColour(studioLogo, { class: 'kn-logo' })}><img class="kn-hero-logo" src={studioLogo} alt="Juniper Atlas"></span>
+      <span {...oneColor(studioLogo, { class: 'kn-logo' })}><img class="kn-hero-logo" src={studioLogo} alt="Juniper Atlas"></span>
       <hgroup class="kn-heading-group">
         <p class="kn-heading-group-eyebrow" data-kn-type="label">46 / Hero · Logo, links and fine print</p>
         <h1 class="kn-heading-group-heading" data-kn-type="heading-1">An open table for shared ideas</h1>

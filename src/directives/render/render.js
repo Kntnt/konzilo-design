@@ -28,7 +28,7 @@ import { surfaceOf } from '../surfaces.js';
 import { RANK_KINDS } from '../../generator/surface.js';
 import { breadcrumbProps } from '../../components/design-props.js';
 import { heroAttributes } from '../../components/hero-attributes.js';
-import { narrowestVersion, oneColour } from '../../components/one-colour.js';
+import { narrowestVersion, oneColor } from '../../components/one-color.js';
 import { LOGO, LOGOS, SERIES_ROWS, cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../../konzilo/directives.js';
 import {
@@ -507,7 +507,7 @@ const LOGO_MASK = Object.freeze({ hero: 2 * 16 * LOGO.widest, list: 2 * 16 * LOG
 // draws it in the text's colour by its shape, or as its file, by its `logos.colors`, which the stylesheet reads, so the
 // HTML is the same for both (logos.css, issue #9).
 function drawnLogo({ src, srcset }, img, least) {
-  return tag('span', oneColour(narrowestVersion(src, srcset, least), { class: 'kn-logo' }), img);
+  return tag('span', oneColor(narrowestVersion(src, srcset, least), { class: 'kn-logo' }), img);
 }
 
 // ---------- hero ----------
@@ -856,9 +856,9 @@ function card(item, { behind, symbol, navigation, people = false, actionCards, c
       : hasActions && actionCards ? surfaceOf('action-card', ctx.ground) : undefined;
   if (whole) link.properties = { className: ['kn-card-link'], ...link.properties };
   // A symbol is decorative beside the heading that names the card, so its alternative text is empty. It is drawn in the
-  // accent by its own shape, the narrowest of the core's versions the mask's source (one-colour.js).
+  // accent by its own shape, the narrowest of the core's versions the mask's source (one-color.js).
   const { src: symbolSrc, srcset: symbolSrcset } = pictureBlock ? imageAttributes(pictureBlock) : {};
-  const mark = symbol && pictureBlock ? tag('span', oneColour(narrowestVersion(symbolSrc, symbolSrcset), { class: 'kn-card-symbol' }), picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
+  const mark = symbol && pictureBlock ? tag('span', oneColor(narrowestVersion(symbolSrc, symbolSrcset), { class: 'kn-card-symbol' }), picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
   const inside = placed(within(ctx, surface ?? ctx.ground), { series: count });
   const heading = headingAttributes(item.heading);
   const contacts = people ? rest.filter((node) => contactIn(node)) : [];
