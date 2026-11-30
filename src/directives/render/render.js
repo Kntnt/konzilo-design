@@ -602,9 +602,10 @@ function bandSurface(kind, ctx, name) {
 
 // A call to action, `type="cta"` (directives.md, A call to action): CTA Band's markup, on the section's Surface and with
 // its anchor. Its text is the eyebrow and the heading in a heading group, as CTA Band's HeadingGroup writes them, over
-// its paragraph; its actions stand after the text, at the end side. All it holds is drawn from its tree, so it asks the
-// core for no slot. What the check refuses, a block that has no place among its words, columns and centring, it draws
-// with a warning: such a block in its text, in order, and the band neither in columns nor centred.
+// its paragraph; its actions stand after the text, at the end side. All that has its place is drawn from its tree, so
+// such a call to action asks the core for no slot. What the check refuses, a block that has no place among its words,
+// columns and centring, it draws with a warning: such a block in its text, in order, as any item's block, through its
+// slot where it is a form, a post list, a component or a picture, and the band neither in columns nor centred.
 function callToAction(attrs, blocks, ctx, surface) {
   const band = within(ctx, surface);
   const actions = blocks.filter(isActions);

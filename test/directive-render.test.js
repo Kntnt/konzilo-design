@@ -125,7 +125,7 @@ We visit your garden at no cost.
   const actions = /<ul class="kn-actions"[\s\S]*?<\/ul>/.exec(html)[0];
   const band = await render('CtaBand', { id: 'visit', surface: 'accent', eyebrow: 'No cost', heading: 'Ready for the first bed?', text: 'We visit your garden at no cost.' }, { default: actions });
   assert.equal(sortedAttributes(tight(band)), sortedAttributes(tight(html).replace(' id="ready-for-the-first-bed"', '')));
-  // It asks the core for no slot: it draws all it holds from its tree.
+  // It asks the core for no slot where all it holds has its place: it draws that from its tree.
   const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
   assert.deepEqual(blockSlots('section', { type: 'cta' }, treeOf(markdown).content, ctx), []);
   // On the page, with no eyebrow and no paragraph, and the section's anchor winning over its heading's id of that name.
@@ -163,6 +163,25 @@ A second paragraph.
   assert.equal(warnings.length, 2, warnings.join('\n'));
   assert.match(warnings.join('\n'), /a :::section of the type cta holds more than an eyebrow, its heading, one paragraph and its actions/);
   assert.match(warnings.join('\n'), /a :::section of the type cta stands neither in columns nor centred/);
+  // A block that has no place, which the check refuses, stands among its words as any item's block does, through its
+  // slot where it is a form, a post list, a component or a picture: the core draws it.
+  const stray = md`::::section{type="cta"}
+
+## Go
+
+One
+
+::form{name="contact"}
+
+:::list{type="actions"}
+
+- [Write to us](/contact/)
+
+:::
+
+::::`;
+  const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
+  assert.deepEqual(blockSlots('section', { type: 'cta' }, treeOf(stray).content, ctx).map((slot) => slot.name), ['block-2']);
 });
 
 test('the serialiser writes the core\'s tree as HTML: classes, labels, data and aria, booleans, SVG, void elements, a template\'s content and escaping', () => {
