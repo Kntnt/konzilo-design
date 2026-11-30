@@ -148,32 +148,36 @@ function partsOf(place) {
 }
 
 // A series at the top of some HTML, `element` an element there: a :::cards' series, one of navigation, or a post list a
-// presentation of this package's drew, each card's picture, its <img class="kn-card-picture">, or null, whether its
-// pictures stand behind the text, and whether its cards are people's, whose portraits a card crops to a square. Every
-// card counts towards its columns, as the series' CSS counts its items.
+// presentation of this package's drew, with the number of posts it asked for where it says one (issue #17), each card's
+// picture, its <img class="kn-card-picture">, or null, whether its pictures stand behind the text, and whether its cards
+// are people's, whose portraits a card crops to a square. Every card counts towards its columns, as the series' CSS
+// counts its items.
 function seriesAt(html, element) {
   let series = null;
   let list;
+  let number;
   if (element.name === 'div' && hasClass(element, 'kn-card-grid') && hasClass(element, 'kn-cards')) series = element;
   else if (element.name === 'nav' && hasClass(element, 'kn-cards-nav')) series = childElements(html, element).find((one) => hasClass(one, 'kn-cards')) ?? null;
   else if (element.name === 'div' && hasClass(element, 'kn-post-list') && Object.hasOwn(DESIGN_PRESENTATIONS, element.attributes['data-kn-presentation'])) {
     list = element.attributes['data-kn-presentation'];
+    number = element.attributes['data-kn-number'] === '1' ? 1 : undefined;
     series = childElements(html, element).find((one) => hasClass(one, 'kn-cards') || hasClass(one, 'kn-featured')) ?? null;
   }
   if (!series) return null;
   const cards = childElements(html, series).map((item) => (item.name === 'li' ? childElements(html, item).find((one) => hasClass(one, 'kn-card')) : item));
   const pictures = cards.map((card) => (card ? childElements(html, card).find((one) => one.name === 'img' && hasClass(one, 'kn-card-picture')) ?? null : null));
   const person = cards.some((card) => card?.attributes['data-kn-variant'] === 'person');
-  return { list, behind: series.attributes['data-kn-picture'] === 'behind', person, pictures };
+  return { list, number, behind: series.attributes['data-kn-picture'] === 'behind', person, pictures };
 }
 
 // The sizes of each picture of a series in `place`: a card's by its series' number of cards, behind the text or not, a
-// person's portrait cropped to a square, and a teaser's by its presentation, as the presentation works them out, each by
-// its own proportions, from its width and height; none for a picture with no versions, which keeps what it has.
-function seriesSizes({ list, behind, person, pictures }, r, place) {
+// person's portrait cropped to a square, and a teaser's by its presentation and the number its list asked for, as the
+// presentation works them out, each by its own proportions, from its width and height; none for a picture with no
+// versions, which keeps what it has.
+function seriesSizes({ list, number, behind, person, pictures }, r, place) {
   const count = pictures.length;
   if (!list) return pictures.map((image) => (image ? imageSizes(image.attributes, r, 'series', { count, behind, person, place }).sizes : undefined));
-  const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { place });
+  const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { place, number });
   return pictures.map((image, at) => (image?.attributes.srcset && drawn[at] ? drawn[at].sizes : undefined));
 }
 

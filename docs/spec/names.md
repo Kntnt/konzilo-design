@@ -620,6 +620,7 @@ Consent adds `.kn-consent-actions`, `.kn-consent-settings-header`, `.kn-consent-
 | `data-kn-symbol="item\|heading"` | On `.kn-cards`: the pictures are symbols, by the card or by its heading. |
 | `data-kn-questions` | On `.kn-accordion`: every item's heading is a question. |
 | `data-kn-presentation="cards\|featured\|filtered"` | On `.kn-post-list`: the presentation a site declares to the core, as Content Loop's attribute names its own. |
+| `data-kn-number="1"` | On `.kn-post-list` in `cards` or `featured`: the list asked for one post (2026-11-30, issue #17). A fact, not a layout; `.kn-card-body` holds its teaser's words beside the picture. |
 | `data-kn-follow` | On `.kn-toc`: a following menu, on a rail, which marks the link of the section being read (the owner, 2026-11-23): `scroll-target-group: auto`, so `:target-current` where the browser has CSS scroll markers, and where it lacks them `aria-current="location"`, which `scroll-markers-polyfill.js` sets, drawn alike. *(Changed 2026-11-25: nothing marked it, neither a script (2026-11-10) nor Chromium's scroll markers (2026-11-11).)* |
 
 | Export of `@kntnt/konzilo-design/directives` | What it is |

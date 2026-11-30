@@ -241,6 +241,20 @@ const JOURNAL = md`::::section
 
 ::::`;
 
+// Lists of one post in a band across the content area (issue #17): one asked for alone in cards and in featured, whose
+// teaser stands across the row, and one that asked for three past every post but one, whose teaser keeps its column.
+const ONE = md`::::section
+
+## The latest
+
+::post-list{type="article" number="1" leaveOutShown="false" presentation="cards"}
+
+::post-list{type="article" number="1" leaveOutShown="false" presentation="featured"}
+
+::post-list{type="article" offset="3" number="3" leaveOutShown="false" presentation="cards"}
+
+::::`;
+
 // What an item holds that only the core draws, each through its block's slot (issue #16): a form in a choice's answer,
 // a post list in a card, a component of the site's own in a tab, a picture with its lightbox in an accordion's answer,
 // and a form in a fact box there, which the fact box takes through a slot of its own; and a form in a card beside its
@@ -739,6 +753,7 @@ before(async () => {
   write('content/pages/bands.md', page('Bands', BANDS));
   write('content/pages/beds.md', page('Kinds of bed', BEDS));
   write('content/pages/journal.md', page('From the journal', JOURNAL));
+  write('content/pages/one.md', page('The latest', ONE));
   // The symbols' masters: the disc as a lossless WebP with transparency, made by the core's own image library.
   const disc = encodePng(400, 400, (x, y) => ((x - 200) ** 2 + (y - 200) ** 2 < 180 ** 2 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   const webp = await createRequire(join(core, 'package.json'))('sharp')(disc).webp({ lossless: true }).toBuffer();
@@ -810,7 +825,7 @@ test('a site built by the core draws every directive with the package\'s compone
   assert.doesNotMatch(html, /content="\[object Object\]"|data-directive=/, 'every directive drawn, none given its tree as an attribute');
   const courtyard = /<section class="kn-band kn-section" id="courtyard" data-kn-body="columns">[\s\S]*?<\/section>/.exec(html)?.[0];
   assert.ok(courtyard, 'the section takes body="columns" through the core');
-  assert.match(courtyard, /<div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="cards">[\s\S]*?<article class="kn-card"[\s\S]*?<\/div>\s*<blockquote>\s*<p>We stop to see what has grown\.<\/p>\s*<p><cite>A\. Gardener, resident<\/cite><\/p>\s*<\/blockquote>/);
+  assert.match(courtyard, /<div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="cards" data-kn-number="1">[\s\S]*?<article class="kn-card"[\s\S]*?<\/div>\s*<blockquote>\s*<p>We stop to see what has grown\.<\/p>\s*<p><cite>A\. Gardener, resident<\/cite><\/p>\s*<\/blockquote>/);
   // The hero: the trail, the post's title, the eyebrow, deck, actions, small print and the picture behind, as the
   // default design has it. The trail ends with the page itself, as the design's `current` says, though the core's setting
   // for the type, off by default, marks the level hidden.
@@ -853,6 +868,13 @@ test('a site built by the core draws every directive with the package\'s compone
   assert.match(latest, /<header class="kn-section-head"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Latest<\/p><h2[^>]*>From the journal<\/h2><\/hgroup><\/header><div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="featured"><div class="kn-featured"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture" src="\/_astro\/[^"]+" srcset="[^"]+"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">Guides<\/p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="\/articles\/soil\/">Know your soil<\/a><\/h3><p class="kn-card-text" data-kn-type="small">All about soil\.<\/p>/);
   assert.match(latest, /<div class="kn-post-list" data-kn-presentation="filtered"><form class="kn-visitor-filters" role="search" method="get" action="\/search\/"><input type="hidden" name="type" value="article"><div class="kn-visitor-filter-panel"><fieldset class="kn-visitor-filter-group"><legend>Category<\/legend>.*value="news".*<legend>Topic<\/legend>.*value="soil"/s);
   assert.match(latest, /<\/div><\/div>\s*<form class="konzilo-form[^"]*"[\s\S]*<\/form>\s*<p class="kn-fine-print" data-kn-type="small">We answer within a day\.<\/p><\/div><\/div><\/section>$/);
+  // A list that asked for one post draws its teaser across its row, its words together beside its picture, in cards and
+  // featured; one that asked for three and found one keeps its column, as before (issue #17).
+  const one = main(built.page('pages/one')).replace(/>\s+</g, '><');
+  for (const [presentation, grid] of [['cards', 'kn-card-grid kn-cards'], ['featured', 'kn-featured']]) {
+    assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">Guides</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/soil/">Know your soil</a></h3><p class="kn-card-text" data-kn-type="small">All about soil\\.</p></div></article></div></div>`), presentation);
+  }
+  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5">/);
   // A page below it has its trail first in its hero, from the core's levels.
   assert.match(main(built.page('pages/garden/tools')), /^<section class="kn-band kn-hero"[^>]*><div class="kn-band-content kn-hero-content"><div class="kn-hero-text"><nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small"[^>]* data-kn-current="true"[^>]*><ol role="list"><li><a href="\/">.*<span class="kn-breadcrumbs-label">[^<]+<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><a href="\/pages\/garden\/"><span class="kn-breadcrumbs-label">Planning a garden<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><span aria-current="page">Tools for a garden<\/span><\/li><\/ol><\/nav><hgroup/s);
   // A page's ids once each.
@@ -983,7 +1005,7 @@ test('in the core\'s live preview every part keeps its block\'s mark, and a sect
   assert.match(html, /<div class="kn-section-body kn-body-text"><div data-konzilo-block="1\.4" class="kn-card-grid kn-cards">/);
   assert.match(html, /<div data-konzilo-block="2\.2" class="kn-post-list" data-kn-presentation="featured">/);
   assert.match(html, /<section data-konzilo-block="3" class="kn-band kn-section" id="courtyard" data-kn-body="columns">/);
-  assert.match(html, /<div data-konzilo-block="3\.1" class="kn-post-list" data-kn-presentation="cards">/);
+  assert.match(html, /<div data-konzilo-block="3\.1" class="kn-post-list" data-kn-presentation="cards" data-kn-number="1">/);
   assert.match(html, /<blockquote data-konzilo-block="3\.2">/);
   assert.match(html, /<ul class="kn-card-contacts" data-kn-type="small"><li data-konzilo-block="5\.1\.3">/, 'a contact keeps its paragraph\'s mark on its item');
   assert.match(html, /<dl class="kn-key-figures" data-konzilo-block="4\.1\.0">[\s\S]*?<div class="kn-key-figures-item" data-konzilo-block="4\.1\.0\.1">[\s\S]*?<dd class="kn-key-figures-note" data-kn-type="small" data-konzilo-block="4\.1\.0\.1\.0">/, 'key figures keep their list\'s, items\' and notes\' marks');
@@ -1279,6 +1301,7 @@ test('in a designed site built by the core, a card\'s picture in :::cards loads 
 // Each post list on a page, its presentation and its teasers' pictures, up to the next list or the end of its section.
 const listsOf = (html) => html.split('<div class="kn-post-list"').slice(1).map((chunk) => ({
   presentation: /^[^>]*data-kn-presentation="(\w+)"/.exec(chunk)[1],
+  number: /^[^>]*data-kn-number="1"/.test(chunk) ? 1 : undefined,
   pictures: [...chunk.split('</section>')[0].matchAll(/<img class="kn-card-picture" ([^>]*)>/g)].map(([, attributes]) => attributes),
 }));
 // A picture of the fixture's master, 1600 px wide, has no version above it or within a tenth below it, such as 1440 px
@@ -1311,12 +1334,15 @@ test('in a designed site built by the core, each teaser\'s picture and an articl
   // each drawn by a template, which tells its presentation nothing.
   const term = listsOf(readFileSync(join(site, 'dist/category/guides/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across' }));
   const soil = readFileSync(join(site, 'dist/articles/soil/index.html'), 'utf8');
-  for (const { presentation, pictures, place, told = false } of [...garden, ...journal, ...inCard, ...term, ...listsOf(soil).map((list) => ({ ...list, place: 'across' }))]) {
+  // Lists of one post across a band: one asked for alone, in cards and in featured, and one of three that found one.
+  const one = listsOf(readFileSync(join(site, 'dist/pages/one/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across', told: true }));
+  assert.deepEqual(one.map(({ presentation, number, pictures }) => [presentation, number, pictures.length]), [['cards', 1, 1], ['featured', 1, 1], ['cards', undefined, 1]]);
+  for (const { presentation, number, pictures, place, told = false } of [...garden, ...journal, ...inCard, ...one, ...term, ...listsOf(soil).map((list) => ({ ...list, place: 'across' }))]) {
     // Each of the master, 1600 × 1000: made in the widths of its place where the part around it told the presentation
     // (issue #47), else in those of the widest place a list stands in, and given by the section around it the sizes of
-    // where it stands (issue #44).
+    // where it stands (issue #44), the one post a list asked for across its row (issue #17).
     const ratios = Array(pictures.length).fill(1.6);
-    const [made, said] = [teaserPictures(resolved, presentation, pictures.length, ratios, told ? { place } : {}), teaserPictures(resolved, presentation, pictures.length, ratios, { place })];
+    const [made, said] = [teaserPictures(resolved, presentation, pictures.length, ratios, told ? { place, number } : { number }), teaserPictures(resolved, presentation, pictures.length, ratios, { place, number })];
     assert.ok(pictures.length > 0, presentation);
     pictures.forEach((img, at) => {
       const what = `${presentation} of ${pictures.length} ${JSON.stringify(place)}, teaser ${at}`;

@@ -585,6 +585,8 @@ test('the directive chapters show every directive and variant as the contract wr
   for (const part of ['.kn-timeline[data-kn-numbering="decimal"]', '.kn-timeline[data-kn-numbering="upper-latin"][data-kn-punctuation="period"]', '.kn-timeline[data-kn-numbering="lower-roman"][data-kn-punctuation="brackets"]', '.kn-reasons[data-kn-sign="cross"]']) assert.ok(one(tree, part), part);
   assert.ok(has(tree, '.kn-timeline[data-kn-marker="heading"]', '.kn-timeline-item', 'h3.kn-timeline-heading[data-kn-type="heading-6"]'), 'a timeline marked by its headings');
   for (const presentation of ['cards', 'featured', 'filtered']) assert.ok(has(tree, `.kn-post-list[data-kn-presentation="${presentation}"]`, '.kn-card-link'), presentation);
+  // A list that asked for one post, in cards and featured, its words together beside its picture (issue #17).
+  for (const presentation of ['cards', 'featured']) assert.ok(has(tree, `.kn-post-list[data-kn-presentation="${presentation}"][data-kn-number="1"]`, '.kn-card', '.kn-card-body', 'h3.kn-card-heading[data-kn-type="heading-3"]'), `${presentation} of one post asked for`);
   const filtered = one(tree, '.kn-post-list[data-kn-presentation="filtered"]');
   assert.ok(all(filtered, '[data-kn-item][data-kn-matches]').length > 4);
   // A row of categories and one of topics, four pills each, and a search row that sends them with what the list settles.
