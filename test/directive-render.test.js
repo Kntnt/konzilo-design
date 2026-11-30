@@ -765,6 +765,14 @@ Its text.
 
 ::::`);
   assert.match(navigation, new RegExp(`<nav class="kn-cards-nav" aria-labelledby="navigation-1"><div class="kn-cards-label" id="navigation-1"><p data-kn-type="label">Where next</p></div><ul class="kn-card-grid kn-cards" role="list"><li><article class="kn-card" data-kn-variant="link" data-kn-surface="raised">.*${iconHtml('arrow-right', 'kn-card-arrow').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</article></li></ul></nav>`));
+  // Markers, which the check refuses, are left out with a warning: the cards still lead on, with no steps or marks.
+  for (const markers of ['heading', '1.', 'v']) {
+    const warnings = [];
+    const marked = page(`::::cards{type="navigation" markers="${markers}"}\n\n### [A page](/a/)\n\nIts text.\n\n### [Another](/b/)\n\n::::`, { warn: (message) => warnings.push(message) });
+    assert.match(marked, /^<nav class="kn-cards-nav"><ul class="kn-card-grid kn-cards" role="list"><li><article class="kn-card" data-kn-variant="link"/);
+    assert.doesNotMatch(marked, /kn-timeline|kn-reasons|data-kn-marker|data-kn-numbering|data-kn-sign/);
+    assert.deepEqual(warnings, [`a :::cards of the type navigation takes no markers; markers="${markers}" is left out, and each card is drawn as a link card`]);
+  }
   assert.match(page(md`::::cards{picture="behind"}
 
 ### [A page](/a/)

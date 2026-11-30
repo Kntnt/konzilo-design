@@ -171,6 +171,14 @@ test('cards: those that lead on are links as a whole, symbols need pictures, and
   refused('cards', { type: 'navigation' }, [h(3, 'A page'), p('Its text.')], /has a link for its whole heading, and the card “A page” has not/);
   refused('cards', { type: 'navigation' }, [h(3, a('/a/', 'A'), ' and more'), p('Its text.')], /has a link for its whole heading, and the card “A and more” has not/);
   refused('cards', { type: 'navigation' }, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'))], /has its heading as its only link, and the card “A page” has another/);
+  // Cards that lead on are link cards, drawn with no number, sign or mark, so any markers are refused, once, and not as
+  // steps, which they are never drawn as.
+  const leading = [h(3, a('/a/', 'A page')), p('Its text.'), h(3, a('/b/', 'Another'))];
+  for (const markers of ['heading', '1.', 'v']) {
+    assert.deepEqual(componentProblems('cards', { type: 'navigation', markers }, leading), [`Cards that lead on take no markers: each is a link card with its arrow, so markers="${markers}" would be dropped. Leave out the markers, or the type.`]);
+  }
+  assert.deepEqual(componentProblems('cards', { type: 'navigation', markers: '1', symbol: 'item' }, [h(3, a('/a/', 'A page')), image('A')]), ['Cards that lead on take no markers: each is a link card with its arrow, so markers="1" would be dropped. Leave out the markers, or the type.']);
+  assert.deepEqual(componentProblems('cards', { type: 'navigation', markers: 'heading' }, [h(3, a('/a/', 'A page')), image('A')]).length, 1);
   // A symbol for every card, written before its heading or after it.
   none('cards', { symbol: 'item' }, [h(3, 'One'), image('One'), h(3, 'Two'), image('Two')]);
   none('cards', { symbol: 'heading' }, [image('One'), h(3, 'One'), p('Text.'), image('Two'), h(3, 'Two')]);

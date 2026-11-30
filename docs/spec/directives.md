@@ -152,7 +152,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns; with `type="cta"`, anything but an eyebrow, the `##` heading, at most one paragraph and one styled list of actions, in that order, a missing heading or actions, a heading not written as `##`, and `body="columns"` or `align="center"` |
 | `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
 | `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
-| `cards` | With `type="navigation"`, a heading that is not one link, or another link in the card; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol`; with `type="people"`, a link in a heading, and `markers`, `picture` or `symbol` |
+| `cards` | With `type="navigation"`, a heading that is not one link, another link in the card, and `markers`; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol`; with `type="people"`, a link in a heading, and `markers`, `picture` or `symbol` |
 | `cards` with `markers="heading"` | `picture` or `symbol`; a step with a picture or a gallery |
 
 ## The page parts
@@ -974,6 +974,8 @@ With pictures, the series stays cards, `<div class="kn-card-grid kn-cards" data-
 ```
 
 Without an intro the `<nav>` has no label and no `aria-labelledby`.
+
+Cards that lead on take no `markers`, which the check refuses: drawn all the same, the markers are left out with a warning, and each card is a link card (***built* 2026-11-30**, after the review of the integration branch).
 
 **Markdown.**
 
