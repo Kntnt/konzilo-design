@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-11-30
+
 ### Added
 
 - An editor may give a hero's logo, or a list's logos, colours of its own where it stands, over the design's `logos.colors`: `::::hero{logoColors="own"}` and `:::list{type="logos" colors="own"}`, each `one` or `own`. Left out, the design's choice holds, and the HTML is exactly as before. Given, the renderer writes it as `data-kn-colors` on the hero's `.kn-logo` or on the list's `.kn-logos`, and `logos.css` sets `--kn-logos-colors` to it there, so the style query that reads the design's choice decides for those logos alone: another list on the same page keeps the design's, a picture with no transparency is drawn as its file under either value, and forced colours and print are as they are. A campaign page whose hero holds the site's own logo can so show it as its file has it, while the site's lists of logos stay in one colour. The header's and the footer's logos, and a card's symbol, are as they were.
