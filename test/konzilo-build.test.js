@@ -893,7 +893,7 @@ test('a site built by the core draws every directive with the package\'s compone
   for (const [presentation, grid] of [['cards', 'kn-card-grid kn-cards'], ['featured', 'kn-featured']]) {
     assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">Guides</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/soil/">Know your soil</a></h3><p class="kn-card-text" data-kn-type="small">All about soil\\.</p></div></article></div></div>`), presentation);
   }
-  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5">/);
+  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="\/articles\/seeds\/">Seeds that last<\/a>/);
   // Of a topic only one post holds, which the core's list.number tells apart (issue #53): one asked for alone that matches
   // one post across its row in cards and featured, and three asked for that found it in its column.
   for (const [presentation, grid] of [['cards', 'kn-card-grid kn-cards'], ['featured', 'kn-featured']]) {

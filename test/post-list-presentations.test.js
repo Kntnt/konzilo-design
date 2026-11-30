@@ -219,7 +219,8 @@ test('a list draws its teaser across its row where the core\'s list.number says 
     const html = await presentationHtml(name, { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage });
     assert.match(html, new RegExp(`^<div class="kn-post-list" data-kn-presentation="${name}" data-kn-number="1"><div class="[^"]+"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body">`), `${name} ${JSON.stringify(props)}`);
   }
-  // Asked for more and found one, on its only page or the last of several, where the guess would have said one: its column.
+  // Asked for more and found one, on its only page or the last of several, its column; and one shown of four by a list
+  // that asked for two, where the guess would have said one.
   for (const name of ['cards', 'featured']) for (const props of [{ list: { number: 3, total: 1 } }, { list: { number: 10, total: 1 } }, { list: { number: 3, total: 7 }, pager: page(3, false) }, { list: { number: 2, total: 4 } }]) {
     const html = await presentationHtml(name, { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage });
     assert.match(html, new RegExp(`^<div class="kn-post-list" data-kn-presentation="${name}"><div class="[^"]+"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow"`), `${name} ${JSON.stringify(props)}`);

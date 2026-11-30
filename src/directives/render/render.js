@@ -517,9 +517,9 @@ function drawnLogo({ src, srcset }, img, least, colors) {
 }
 
 // A hero's or a list's own choice of its logos' colours, `one` or `own`, over the design's `logos.colors` (issue #52), or
-// none: left out, and for a value the core refuses, which reaches the renderer all the same, the design's holds.
-const LOGO_COLORS = components.list.attributes.colors.values;
-const logoColors = (value) => (LOGO_COLORS.includes(value) ? value : undefined);
+// none: left out, and for a value the core refuses, which reaches the renderer all the same, the design's holds. Each
+// directive passes the values its own declaration gives, the hero's `logoColors` and the list's `colors`.
+const logoColors = (value, values) => (values.includes(value) ? value : undefined);
 
 // ---------- hero ----------
 
@@ -558,7 +558,7 @@ function hero(attrs, blocks, ctx) {
     tag('div', { class: 'kn-hero-text' },
       // Where the H1 stands under the hero, the trail stands before it there, which PageBody writes.
       trail && !below ? withMark(breadcrumbsHtml(ctx), markOf(trail)[BLOCK]) : '',
-      logo ? drawnLogo(imageAttributes(logo), picture(logo, { class: 'kn-hero-logo', loading: 'eager', ...drawnSizes(imageAttributes(logo), ctx, 'hero-logo', { side }) }), LOGO_MASK.hero, logoColors(attrs.logoColors)) : '',
+      logo ? drawnLogo(imageAttributes(logo), picture(logo, { class: 'kn-hero-logo', loading: 'eager', ...drawnSizes(imageAttributes(logo), ctx, 'hero-logo', { side }) }), LOGO_MASK.hero, logoColors(attrs.logoColors, components.hero.attributes.logoColors.values)) : '',
       group,
       renderBlocks(rest, band)),
     main && !behind ? tag('div', { class: 'kn-hero-media' }, picture(main, { loading: 'eager', ...drawnSizes(imageAttributes(main), ctx, 'hero', { side, height }) })) : ''),
@@ -780,7 +780,7 @@ function list(attrs, blocks, ctx) {
       })) + after;
     case 'logos': {
       const id = intro.length ? ctx.id('logos') : undefined;
-      return tag('div', { class: 'kn-logos', 'data-kn-colors': logoColors(attrs.colors) },
+      return tag('div', { class: 'kn-logos', 'data-kn-colors': logoColors(attrs.colors, components.list.attributes.colors.values) },
         intro.length ? tag('p', { class: 'kn-logos-label', id, 'data-kn-type': 'label', ...markOf(intro[0]) }, intro.map((node) => inner(node)).join(' ')) : '',
         tag('ul', { class: 'kn-logos-list', role: 'list', 'aria-labelledby': id, ...markOf(body) }, itemsOfList(body).map((item) => {
           const link = [...walk(item)].find((node) => node.tagName === 'a');
