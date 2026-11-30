@@ -49,6 +49,9 @@ test('the export for AI says the colours this design draws its logos in, in the 
   assert.equal(recipe('one'), one, 'the default is one colour');
   assert.match(recipe('own'), /\*\*Colours:\*\* a hero's logo and each logo of a list in their own colours, as their files have them/);
   assert.doesNotMatch(recipe('own'), /by its own shape/);
+  // A page may choose the other for its hero's logo or a list of logos (issue #52).
+  assert.match(one, /A page may draw its hero's logo, or a list's logos, in their own colours instead: `logoColors="own"` on the hero, `colors="own"` on the list\./);
+  assert.match(recipe('own'), /A page may draw its hero's logo, or a list's logos, in one colour instead, `text` of the Surface it stands on, a photo as it is: `logoColors="one"` on the hero, `colors="one"` on the list\./);
 });
 
 // The pictures: a black one-colour SVG, the same shape as a PNG with transparency, a wide wordmark, and a green PNG with
@@ -78,19 +81,20 @@ before(async () => {
 after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
 
 // A logo as the renderer writes it: its <img> in `.kn-logo`, a one-colour picture of it (src/directives/render/render.js).
-const logo = (file, alt, img = '') => {
-  const attributes = Object.entries(oneColor(`/${file}`, { class: 'kn-logo' })).map(([name, value]) => `${name}="${value.replace(/"/g, '&quot;')}"`).join(' ');
+const logo = (file, alt, img = '', colors = undefined) => {
+  const attributes = Object.entries(oneColor(`/${file}`, { class: 'kn-logo', ...(colors ? { 'data-kn-colors': colors } : {}) })).map(([name, value]) => `${name}="${value.replace(/"/g, '&quot;')}"`).join(' ');
   return `<span ${attributes}><img${img} src="/${file}" alt="${alt}"></span>`;
 };
 // On each Surface, a list of logos, one of them a link, and a hero for each picture; and a hero with a picture behind its
 // text, under each overlay. Beside each, a swatch of the text's colour, which a logo's shape is to take.
 const swatch = '<i class="swatch" style="display: block; inline-size: 2rem; block-size: 2rem; background: var(--kn-text)"></i>';
-const list = (surface) => `<section class="kn-band kn-section" data-kn-surface="${surface}" id="list-${surface}"><div class="kn-band-content">${swatch}
-  <div class="kn-logos"><p class="kn-logos-label" data-kn-type="label">Trusted by</p><ul class="kn-logos-list" role="list">
+// A list or a hero given colours of its own (issue #52) has `data-kn-colors` as the renderer writes it, and an id of its own.
+const list = (surface, colors = undefined) => `<section class="kn-band kn-section" data-kn-surface="${surface}" id="list-${surface}${colors ? `-${colors}` : ''}"><div class="kn-band-content">${swatch}
+  <div class="kn-logos"${colors ? ` data-kn-colors="${colors}"` : ''}><p class="kn-logos-label" data-kn-type="label">Trusted by</p><ul class="kn-logos-list" role="list">
     <li>${logo('black.svg', 'Black')}</li><li><a href="#clear">${logo('clear.png', 'Clear')}</a></li><li>${logo('wide.svg', 'Wide')}</li><li>${logo('banner.png', 'Banner')}</li><li>${logo('photo.png', 'Photo')}</li>
   </ul></div></div></section>`;
-const hero = (surface, file, id, behind = '') => `<section class="kn-band kn-hero" data-kn-surface="${surface}" data-kn-height="third" data-kn-place="bottom" id="${id}"><div class="kn-band-content kn-hero-content"><div class="kn-hero-text">
-  ${logo(file, file, ' class="kn-hero-logo" loading="eager"')}<hgroup class="kn-heading-group"><h1 class="kn-heading-group-heading" data-kn-type="heading-1">A title</h1></hgroup>${swatch}
+const hero = (surface, file, id, behind = '', colors = undefined) => `<section class="kn-band kn-hero" data-kn-surface="${surface}" data-kn-height="third" data-kn-place="bottom" id="${id}"><div class="kn-band-content kn-hero-content"><div class="kn-hero-text">
+  ${logo(file, file, ' class="kn-hero-logo" loading="eager"', colors)}<hgroup class="kn-heading-group"><h1 class="kn-heading-group-heading" data-kn-type="heading-1">A title</h1></hgroup>${swatch}
   </div></div>${behind}</section>`;
 const LOGOS = ['black.svg', 'clear.png', 'wide.svg', 'banner.png', 'photo.png'];
 const BODY = [
@@ -201,6 +205,42 @@ test('a logo keeps its alternative text and its link, stays visible in forced co
         const shape = await drawn(tab.locator('#list-page .kn-logo').nth(n));
         assert.ok(!near(shape, ground), `${name}: in forced colours logo ${n + 1} shows, ${shape} on ${ground}`);
       }
+    }
+    await tab.close();
+  }
+});
+
+// Colours of a logo's own where it stands (issue #52; directives.md, `hero` and `type="logos"`): a hero's `logoColors`
+// and a list's `colors`, written as `data-kn-colors`, decide over the design's `logos.colors`, and another list on the
+// same page keeps the design's. A photo is drawn as it is either way, and the fill prints as it does.
+const BEHIND = '<img class="kn-band-picture" src="/photo.png" alt="A field" loading="eager">';
+const chosen = (colors) => [
+  list('inverse'), list('inverse', colors), list('page', colors),
+  ...LOGOS.map((file, n) => hero('inverse', file, `chosen-inverse-${n + 1}`, '', colors)),
+  ...LOGOS.map((file, n) => hero('picture-dark', file, `chosen-behind-${n + 1}`, BEHIND, colors)),
+].join('');
+
+test('a hero\'s logo and a list of logos drawn in colours of their own, over the design\'s, while another list keeps the design\'s', { timeout: 300000 }, async () => {
+  for (const [design, colors] of [['one', 'own'], ['own', 'one']]) for (const [name, browser] of browsers) for (const mode of ['light', 'dark']) {
+    const tab = await open(browser, mode, { colors: design, body: chosen(colors) });
+    const bands = [['#list-inverse', design], [`#list-inverse-${colors}`, colors], [`#list-page-${colors}`, colors], ...LOGOS.flatMap((_, n) => [[`#chosen-inverse-${n + 1}`, colors], [`#chosen-behind-${n + 1}`, colors]])];
+    for (const [band, drawnIn] of bands) {
+      const where = `design ${design}, ${name}, ${mode}, ${band}`;
+      const text = await drawn(tab.locator(`${band} .swatch`));
+      const logos = tab.locator(`${band} .kn-logo`);
+      for (let n = 0; n < await logos.count(); n++) {
+        const shown = await drawn(logos.nth(n));
+        const file = band.startsWith('#list') ? LOGOS[n] : LOGOS[Number(band.slice(-1)) - 1];
+        const expected = file === 'photo.png' ? GREEN : drawnIn === 'one' ? text : BLACK;
+        assert.ok(near(shown, expected), `${where}: ${file} is ${shown}, drawn ${drawnIn === 'one' ? `in the text's colour ${text}` : 'as its file'}`);
+      }
+    }
+    if (colors === 'one' && mode === 'light') {
+      const text = await drawn(tab.locator('#list-inverse-one .swatch'));
+      await tab.emulateMedia({ media: 'print' });
+      const printed = await tab.$eval('#list-inverse-one .kn-logo', (one) => { const style = getComputedStyle(one, '::before'); return style.printColorAdjust ?? style.webkitPrintColorAdjust; });
+      assert.equal(printed, 'exact', `design own, ${name}: the fill of a list in one colour prints`);
+      assert.ok(near(await drawn(tab.locator('#list-inverse-one .kn-logo').first()), text), `design own, ${name}: in print`);
     }
     await tab.close();
   }

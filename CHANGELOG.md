@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An editor may give a hero's logo, or a list's logos, colours of its own where it stands, over the design's `logos.colors`: `::::hero{logoColors="own"}` and `:::list{type="logos" colors="own"}`, each `one` or `own`. Left out, the design's choice holds, and the HTML is exactly as before. Given, the renderer writes it as `data-kn-colors` on the hero's `.kn-logo` or on the list's `.kn-logos`, and `logos.css` sets `--kn-logos-colors` to it there, so the style query that reads the design's choice decides for those logos alone: another list on the same page keeps the design's, a picture with no transparency is drawn as its file under either value, and forced colours and print are as they are. A campaign page whose hero holds the site's own logo can so show it as its file has it, while the site's lists of logos stay in one colour. The header's and the footer's logos, and a card's symbol, are as they were.
+- The attributes are declared in `components.json` as `logoColors` on `hero` and `colors` on `list`, in camelCase as the Konzilo core names every attribute, labelled "Logo's colours" and "Logos' colours", and the core refuses any other value in the editor's words: "An opening's logo is drawn in one colour, one, or in its own colours, as its file has them, own, not {value}. Leave it out for the design's own." The check refuses `colors` on a list of any other type, or of none, since it would be dropped: "Only a styled list of logos takes colours, so colors="own" would be dropped. Leave it out, or make the list's type logos."
+- `docs/spec/directives.md` says so under `hero` and `type="logos"`, DESIGN.md's Logos recipe says a page may choose the other, and the gallery shows a list of logos in each. This builds issue #52.
+
 ### Changed
 
 - A post list knows how many posts it asked for from the Konzilo core's `list.number`, which Konzilo 0.15.0 hands every presentation: how many posts one page of the list shows, as its `number` attribute says, or the core's default, the number asked for rather than the number found. So a list of `number="1"`, in the presentations `cards` and `featured`, draws its teaser across its row whatever it matches, one post or more, where before a list that matched one post in all kept its column, since nothing told whether it had asked for one. A list that asks for more and finds one keeps its column, as before, on its only page and on the last of several.

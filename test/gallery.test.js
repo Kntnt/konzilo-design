@@ -561,6 +561,8 @@ test('the directive chapters show every directive and variant as the contract wr
   // Logos as one-colour pictures, on the page and on inverse, where a dark logo of its own colours would be lost (issue #9).
   assert.ok(has(tree, '.kn-logos-list', 'a', '.kn-logo.kn-one-color', 'img'));
   for (const surface of ['page', 'inverse']) assert.ok(all(tree, 'section.kn-section').some((band) => (band.attributes['data-kn-surface'] ?? 'page') === surface && has(band, '.kn-logos-list', '.kn-logo.kn-one-color', 'img')), surface);
+  // And a list in each colours of its own, over the design's Logos, as colors="one" and colors="own" write them (issue #52).
+  for (const colors of ['one', 'own']) assert.ok(has(one(tree, `#directive-logos-${colors}`), `.kn-logos[data-kn-colors="${colors}"]`, '.kn-logo.kn-one-color', 'img'), colors);
   // Key figures as :::list{type="figures"} writes them, under their label, one with a note (issue #48).
   const figures = one(tree, '#directive-figures');
   assert.ok(elements(body(figures)).some((node) => node.name === 'p' && node.attributes['data-kn-type'] === 'label'));

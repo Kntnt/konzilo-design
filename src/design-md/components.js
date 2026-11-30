@@ -23,10 +23,11 @@ function pictureSide(r) {
 }
 
 // The colours this design draws a hero's logo and a list's logos in (issue #9, the owner, 2026-11-29): one, the text's
-// of the Surface it stands on, or their own. A file resolved before the choice has them in one colour.
+// of the Surface it stands on, or their own. A file resolved before the choice has them in one colour. A page may
+// choose the other where a logo stands (issue #52).
 const logoColors = (r) => (r?.logos?.colors === 'own'
-  ? '**Colours:** a hero\'s logo and each logo of a list in their own colours, as their files have them, the same on every Surface and in both modes.'
-  : '**Colours:** a hero\'s logo and each logo of a list in one colour, `text` of the Surface it stands on, by its own shape: the picture as a mask over a fill in that colour, so a dark logo holds on a dark band and over a picture, in both modes, and a row of logos reads as one. A picture with no transparency, such as a photo, is drawn as it is. The header\'s and the footer\'s logos are the design\'s own, and keep theirs.');
+  ? '**Colours:** a hero\'s logo and each logo of a list in their own colours, as their files have them, the same on every Surface and in both modes. A page may draw its hero\'s logo, or a list\'s logos, in one colour instead, `text` of the Surface it stands on, a photo as it is: `logoColors="one"` on the hero, `colors="one"` on the list.'
+  : '**Colours:** a hero\'s logo and each logo of a list in one colour, `text` of the Surface it stands on, by its own shape: the picture as a mask over a fill in that colour, so a dark logo holds on a dark band and over a picture, in both modes, and a row of logos reads as one. A picture with no transparency, such as a photo, is drawn as it is. A page may draw its hero\'s logo, or a list\'s logos, in their own colours instead: `logoColors="own"` on the hero, `colors="own"` on the list. The header\'s and the footer\'s logos are the design\'s own, and keep theirs.');
 
 export const COMPONENT_GROUPS = [
   ['The frame', [

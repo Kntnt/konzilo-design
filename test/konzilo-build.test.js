@@ -154,7 +154,8 @@ const symbols = (svg, webp) => SYMBOL_SURFACES.map((surface) => md`::::section{s
 
 // A hero's logo and a list's logos drawn in the text's colour of their Surface by their shape (issue #9), the design's
 // default: the same marks and photo as the symbols, a hero on each Surface and one with its picture behind, as the
-// default design puts it, and a list of logos on each Surface, one of them a link.
+// default design puts it, and a list of logos on each Surface, one of them a link; and a hero and a list on each Surface
+// in their own colours, by the editor's choice (issue #52).
 const LOGO_SURFACES = ['page', 'inverse'];
 const logos = (svg, webp) => [
   md`::::hero{surface="inverse"}
@@ -187,11 +188,21 @@ A mark over a picture.
 A photo on inverse.
 
 ::::`,
-  ...LOGO_SURFACES.map((surface) => md`::::section{surface="${surface}" anchor="logos-on-${surface}"}
+  // A hero's logo and a list's logos in their own colours, by the editor's choice over the design's (issue #52).
+  md`::::hero{logoColors="own"}
+
+![A drawn mark](../media/${svg})
+
+A mark over a picture, in its own colours.
+
+![Raised beds](../media/${PICTURE})
+
+::::`,
+  ...LOGO_SURFACES.flatMap((surface) => ['', 'own'].map((colors) => md`::::section{surface="${surface}" anchor="${colors ? `${colors}-` : ''}logos-on-${surface}"}
 
 ## Logos on ${surface}
 
-:::list{type="logos"}
+:::list{type="logos"${colors ? ` colors="${colors}"` : ''}}
 
 Trusted by
 
@@ -201,7 +212,7 @@ Trusted by
 
 :::
 
-::::`),
+::::`)),
 ].join('\n\n');
 
 const BEDS = md`::::section
@@ -1108,6 +1119,15 @@ Head gardener
   assert.match(reasons('::::section{surface="green"}\n\nWords.\n\n::::').join(), /A section stands on page, raised, inverse, tint, brand or accent, or on tint, brand or accent in the second or third colour, such as tint-secondary or brand-tertiary, not on green\./);
   assert.match(reasons('::::hero{height="tall"}\n\nWords.\n\n::::').join(), /An opening's height is third, half, two-thirds or full, its share of the screen, not tall\. Leave it out for the design's own\./);
   for (const height of ['third', 'half', 'two-thirds', 'full']) assert.deepEqual(reasons(`::::hero{height="${height}"}\n\nWords.\n\n::::`), [], height);
+  // A logo's colours where it stands, one or own, and a list's with the type logos alone (issue #52).
+  for (const colors of ['one', 'own']) {
+    assert.deepEqual(reasons(`::::hero{logoColors="${colors}"}\n\n![A mark](../media/mark.svg)\n\nWords.\n\n::::`), [], colors);
+    assert.deepEqual(reasons(`:::list{type="logos" colors="${colors}"}\n\n- ![A mark](../media/mark.svg)\n\n:::`), [], colors);
+  }
+  assert.deepEqual(reasons('::::hero{logoColors="two"}\n\nWords.\n\n::::'), ['An opening\'s logo is drawn in one colour, one, or in its own colours, as its file has them, own, not two. Leave it out for the design\'s own.']);
+  assert.deepEqual(reasons(':::list{type="logos" colors="two"}\n\n- ![A mark](../media/mark.svg)\n\n:::'), ['A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not two. Leave it out for the design\'s own.']);
+  assert.deepEqual(reasons(':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::'), ['Only a styled list of logos takes colours, so colors="own" would be dropped. Leave it out, or make the list\'s type logos.']);
+  assert.deepEqual(reasons(':::list{colors="one"}\n\n- One\n\n:::'), ['Only a styled list of logos takes colours, so colors="one" would be dropped. Leave it out, or make the list\'s type logos.']);
   assert.match(reasons(':::section{body="split"}\n\nWords.\n\n:::').join(), /A section's body is columns, or stacked where this is left out, not split\./);
   assert.match(reasons(':::section{body="columns"}\n\n> Only a quotation.\n\n:::').join(), /one post list with presentation="cards" and one quotation/);
   assert.match(reasons(':::section{align="middle"}\n\nWords.\n\n:::').join(), /A section's alignment is start or center, and start where this is left out, not middle\./);
@@ -1584,8 +1604,12 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
     assert.equal(built.status, 0, built.output);
   }
   const html = main(readFileSync(join(site, 'dist/pages/logos/index.html'), 'utf8'));
-  const marks = [...html.matchAll(/<span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)<\/span>/g)];
-  assert.equal(marks.length, 4 + 3 * LOGO_SURFACES.length, 'each logo is a one-colour picture');
+  const marks = [...html.matchAll(/<span class="kn-logo kn-one-color"(?: data-kn-colors="own")? style="--kn-one-color-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)<\/span>/g)];
+  assert.equal(marks.length, 5 + 2 * 3 * LOGO_SURFACES.length, 'each logo is a one-colour picture');
+  // The editor's own colours, as the renderer writes them, and nowhere else (issue #52).
+  assert.equal([...html.matchAll(/<span class="kn-logo kn-one-color" data-kn-colors="own" style="[^"]*"><img class="kn-hero-logo"/g)].length, 1, 'the hero\'s logo in its own colours');
+  assert.equal([...html.matchAll(/<div class="kn-logos" data-kn-colors="own">/g)].length, LOGO_SURFACES.length, 'each list in its own colours');
+  assert.equal([...html.matchAll(/data-kn-colors/g)].length, 1 + LOGO_SURFACES.length, 'no other logo or list has colours of its own');
   for (const [, shape, img] of marks) {
     assert.match(img, /\salt="A [^"]+"/, 'its alternative text kept');
     const versions = attributeOf(img, 'srcset') ? candidatesOf(img) : [];
@@ -1615,11 +1639,13 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
               swatch.className = 'swatch';
               swatch.style.cssText = 'display: block; inline-size: 2rem; block-size: 2rem; background-color: var(--kn-text)';
               const text = getComputedStyle(swatch).backgroundColor;
-              return [...element.querySelectorAll('.kn-logo')].map((one) => getComputedStyle(one, '::before').backgroundColor === text);
+              return [...element.querySelectorAll('.kn-logo')].map((one) => one.closest('[data-kn-colors="own"]') !== null || getComputedStyle(one, '::before').backgroundColor === text);
             });
             const where = `${engine}, ${mode}, band ${n + 1}`;
             assert.ok(fills.length > 0 && fills.every(Boolean), `${where}: the mask is filled with the text's colour`);
             await tab.waitForTimeout(100);
+            // The last band ends below the window, where its swatch stands, so the swatch is brought into view.
+            await band.locator('.swatch').scrollIntoViewIfNeeded();
             const text = await drawnAt(tab, band.locator('.swatch'));
             const logos = band.locator('.kn-logo');
             for (let at = 0; at < await logos.count(); at++) {
@@ -1628,7 +1654,9 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
               const middle = (Math.floor(shot.height / 2) * shot.width + Math.floor(shot.width / 2)) * shot.channels;
               const shown = [...shot.pixels.subarray(middle, middle + 3)];
               const photo = (await logos.nth(at).locator('img').getAttribute('alt')) === 'A photo';
+              const own = await logos.nth(at).evaluate((one) => one.closest('[data-kn-colors="own"]') !== null);
               if (photo) assert.ok(!nearColour(shown, text), `${where}: the photo is drawn as it is, ${shown}, not in the text's colour`);
+              else if (own) assert.ok(nearColour(shown, [0, 0, 0]), `${where}: logo ${at + 1} in its own colours is ${shown}, its file's black`);
               else assert.ok(nearColour(shown, text), `${where}: logo ${at + 1} is ${shown}, the text ${text}`);
             }
             await band.evaluate((element) => element.querySelector('.swatch').remove());
