@@ -1643,7 +1643,7 @@ async function picturesPage(r) {
   const sizes = {};
   for (const image of imagesIn(html)) if (image.id && image.srcset && !(image.id in sizes)) sizes[image.id] = image.sizes;
   const page = html.replace(/ sizes="[^"]*"/g, ' sizes="10000px"');
-  return { sizes, widths, places, html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${styles}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main class="kn-page-main">${page}</main></body></html>` };
+  return { sizes, html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${styles}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main class="kn-page-main">${page}</main></body></html>` };
 }
 
 // The width each picture is drawn at, by its id: the picture's own within its box, where the box is not as wide as its
