@@ -128,7 +128,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `section` | `section` | container, blocks | Section | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start` |
 | `aside` | `aside` | container, blocks | Fact box | `anchor`: the fact box's id, as a section's |
 | `list` | `list-directive` | container, blocks | Styled list | `type`: `description`, `values`, `logos`, `actions` or `figures`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below) |
-| `cards` | `cards` | container, blocks | Cards | `type`: `navigation`, no default; `markers`: one value, a sign or a numbering; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
+| `cards` | `cards` | container, blocks | Cards | `type`: `navigation`, no default; `markers`: one value, a sign, a numbering or `heading`; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
 | `accordion` | `accordion` | container, blocks | Accordion | `first`: `open` or `closed`, default `closed`; `expand`: `one` or `many`, default `many` |
 | `tabs` | `tabs` | container, blocks | Tabs | none |
 | `toc` | `toc` | container, blocks | Table of contents | none |
@@ -152,6 +152,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
 | `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
 | `cards` | With `type="navigation"`, a heading that is not one link, or another link in the card; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol` |
+| `cards` with `markers="heading"` | `picture` or `symbol`; a step with a picture or a gallery |
 
 ## The page parts
 
@@ -833,6 +834,45 @@ Over coffee, about your garden.
 **Read from content.** *(CSS)* The number stands as written, `markers="1"` 1, 2, 3 and `markers="A."` A., B., C.; the number of steps sets the columns as for cards.
 
 **Behaviour.** None. **Component.** Timeline, moved out of "Not now" (components.md).
+
+### `markers="heading"`: steps marked by their headings
+
+***Built* 2026-11-30, issue #50** (settled by the owner, 2026-11-29: a timeline by years is `cards` with `markers="heading"`, each heading standing as its step's mark).
+
+**Markup.** Steps are a timeline, as numbered steps are, with no number: each step's heading stands where its number would, as its mark, and what follows the heading is the step. The heading keeps its element and level, as the editor wrote it, so the outline and a screen reader read each mark as a heading; only its look and place are the mark's, so it takes the heading-6 recipe of the number it stands for. `picture` and `symbol` do not go with it.
+
+```html
+<ol class="kn-timeline" data-kn-marker="heading">
+  <li class="kn-timeline-item">
+    <h3 class="kn-timeline-heading" data-kn-type="heading-6">2011</h3>
+    <p>The first bed, behind the shed.</p>
+  </li>
+</ol>
+```
+
+**Markdown.**
+
+```markdown
+:::cards{markers="heading"}
+
+### 2011
+
+The first bed, behind the shed.
+
+### 2019
+
+The greenhouse.
+
+:::
+```
+
+An intro before the first heading stands before the timeline, as with numbered steps. A heading need not be a year: "Spring 2024" is a mark as it stands.
+
+**Read from content.** *(CSS)* The heading stands on the number's plate, in its look, and the line runs from it to the step's end; a heading longer than a number makes its plate wider, and one longer than its column wraps in it. The number of steps sets the columns as for cards. In the live preview the heading and every block of the step keep their marks, as in numbered steps.
+
+**Behaviour.** None. **Component.** Timeline, with the heading as its mark (`timeline.css`).
+
+*The assistant's choices, 2026-11-30, for the owner to veto:* the timeline says that it is marked by its headings with `data-kn-marker="heading"`, not with a value of `data-kn-numbering`, since `markers.css` reads every numbering as a counter style; the heading takes `data-kn-type="heading-6"`, the number's recipe, in place of numbered steps' `heading-5`, so the mark looks as a number does; and the checks refuse a step with a picture or a gallery, which the step, words under its mark, has no place for, as the brief asked. Numbered steps take a picture as before.
 
 ### `markers` with a check or a cross, no pictures: reasons
 

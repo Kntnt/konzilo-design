@@ -85,7 +85,7 @@ test('only the list is named as an element of the core\'s, so its element is lis
   assert.deepEqual(elements, ['hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs']);
 });
 
-test('the markers a list and cards take are what markerAttributes reads', () => {
+test('the markers a list and cards take are what markerAttributes reads, and heading the cards\' own', () => {
   const list = new RegExp(components.list.attributes.markers.pattern);
   const cards = new RegExp(components.cards.attributes.markers.pattern);
   const read = (markers) => markers.split('/').every((value, at) => value.trim() === '' || Object.keys(markerAttributes(markers, at + 1, !/^[v✓x✗]$/.test(value))).length > 0);
@@ -95,7 +95,11 @@ test('the markers a list and cards take are what markerAttributes reads', () => 
   }
   for (const value of ['b', '2', 'vv', '1.b', '(1', '1))', 'check', ' 1', 'A-', '1.)']) assert.doesNotMatch(value, list, value);
   for (const value of ['v', 'x', '1', '1.', 'A.', '(i)', 'aa)']) assert.match(value, cards, value);
-  for (const value of ['1/a', '1.1', 'v/x']) assert.doesNotMatch(value, cards, value);
+  for (const value of ['1/a', '1.1', 'v/x', 'Heading', 'headings', 'heading/1', ' heading']) assert.doesNotMatch(value, cards, value);
+  // A timeline marked by its headings is the cards' own: a list has no heading to mark it by.
+  assert.match('heading', cards);
+  assert.doesNotMatch('heading', list);
+  assert.equal(components.cards.attributes.markers.refusal.replaceAll('{value}', 'years'), 'Cards take one marker: v or ✓ for a check, x or ✗ for a cross, a numbering, 1, a, A, i, I, α or aa, with a full stop or a bracket after it, or in brackets, or heading for steps marked by their headings, such as years. years is none of those.');
 });
 
 test('the exports a site names resolve from the site, as the core finds a package specifier', () => {
