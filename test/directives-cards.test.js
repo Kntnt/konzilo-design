@@ -235,6 +235,41 @@ test('marks and numbers: a check or a cross before each heading, and steps numbe
   }
 });
 
+test('a timeline marked by its headings: each heading stands as its step\'s mark, on the mark\'s plate, with the line beside it and the step under it', { timeout: 120000 }, async () => {
+  for (const [name, browser] of browsers) for (const width of [1440, 390]) {
+    const tab = await page(browser, { width });
+    const read = await tab.evaluate(() => {
+      const round = (box) => ({ left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom) });
+      const numbered = document.querySelector('#steps-decimal .kn-timeline-item');
+      const plate = getComputedStyle(numbered, '::before');
+      return [...document.querySelectorAll('#steps-years .kn-timeline-item')].map((item) => {
+        const heading = item.querySelector('.kn-timeline-heading');
+        const look = getComputedStyle(heading);
+        const box = heading.getBoundingClientRect();
+        const text = item.querySelector('p').getBoundingClientRect();
+        const line = getComputedStyle(item, '::after');
+        return {
+          number: getComputedStyle(item, '::before').content,
+          plate: look.backgroundColor === plate.backgroundColor && look.color === plate.color && look.borderRadius === plate.borderRadius,
+          font: look.fontSize === plate.fontSize && look.fontFamily === plate.fontFamily && look.fontWeight === plate.fontWeight,
+          // The mark is as wide as its words, at the item's start, and the step's words start under it.
+          start: Math.abs(box.left - item.getBoundingClientRect().left) <= 1 && Math.abs(text.left - box.left) <= 1,
+          under: text.top >= box.bottom,
+          narrow: box.width < item.getBoundingClientRect().width,
+          line: line.content === '""' && line.borderBlockStartStyle === 'solid',
+          heading: round(box),
+        };
+      });
+    });
+    for (const [at, one] of read.entries()) {
+      const { heading, ...rest } = one;
+      assert.deepEqual(rest, { number: 'none', plate: true, font: true, start: true, under: true, narrow: true, line: true }, `${name} at ${width}, step ${at + 1}`);
+    }
+    assert.ok(await tab.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), `no horizontal scroll in ${name} at ${width}`);
+    await tab.close();
+  }
+});
+
 test('a lone main action after cards that lead on shows more of them, as after any series', { timeout: 120000 }, async () => {
   for (const [name, browser] of browsers) {
     const tab = await page(browser);

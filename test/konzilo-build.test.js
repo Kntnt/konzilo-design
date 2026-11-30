@@ -467,6 +467,17 @@ Over coffee.
 In spring.
 
 :::
+:::cards{markers="heading"}
+
+### 2011
+
+The first bed, behind the shed.
+
+### 2019
+
+The greenhouse.
+
+:::
 
 :::list{type="logos"}
 
@@ -762,7 +773,7 @@ test('a site built by the core draws every directive with the package\'s compone
   // The other parts, each drawn, none left as the core's plain rendering.
   const questions = main(built.page('pages/garden/questions'));
   assert.doesNotMatch(questions, /data-directive=/);
-  for (const part of ['<aside class="kn-fact-box" id="in-short" data-kn-surface="tint">', '<div class="kn-accordion" data-kn-accordion-mode="single" data-kn-questions>', '<div class="kn-choice" role="group" aria-labelledby="choice-1">', '<nav class="kn-toc" aria-labelledby="toc-1"', '<ol class="kn-timeline" data-kn-numbering="decimal" data-kn-punctuation="period">', '<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by</p>']) {
+  for (const part of ['<aside class="kn-fact-box" id="in-short" data-kn-surface="tint">', '<div class="kn-accordion" data-kn-accordion-mode="single" data-kn-questions>', '<div class="kn-choice" role="group" aria-labelledby="choice-1">', '<nav class="kn-toc" aria-labelledby="toc-1"', '<ol class="kn-timeline" data-kn-numbering="decimal" data-kn-punctuation="period">', '<ol class="kn-timeline" data-kn-marker="heading"><li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-6" id="2011">2011</h3><p>The first bed, behind the shed.</p></li>', '<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by</p>']) {
     assert.ok(questions.includes(part), part);
   }
   // The page parts, each in a template of its kind (konzilo.md, The templates). A page with no hero: its title band, then

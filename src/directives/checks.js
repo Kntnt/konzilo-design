@@ -176,7 +176,9 @@ function form(name, attributes, blocks) {
   }
   if (name === 'cards') {
     const numbered = !!markerAttributes(attributes.markers, 1, true)['data-kn-numbering'];
+    const marked = attributes.markers === 'heading';
     if (numbered && (attributes.picture || attributes.symbol)) reasons.push('Numbered cards are drawn as steps, which take no picture behind and no symbol. Leave out the numbering, or the picture and the symbol.');
+    if (marked && (attributes.picture || attributes.symbol)) reasons.push('Steps marked by their headings take no picture behind and no symbol, which would be left out. Leave out the picture and the symbol, or the markers.');
     for (const item of items) {
       const heading = quoted(textOf(item.heading.children));
       const own = [...item.before, ...item.blocks];
@@ -186,6 +188,7 @@ function form(name, attributes, blocks) {
         else if (own.some((block) => linksIn(inlineOf(block)).length > 0)) reasons.push(`A card that leads on has its heading as its only link, and the card ${heading} has another.`);
       }
       if (attributes.symbol && !own.some((block) => block.type === 'image')) reasons.push(`Each card shows its picture as a symbol here, and the card ${heading} has no picture.`);
+      if (marked && own.some((block) => block.type === 'image' || block.type === 'gallery')) reasons.push(`A step marked by its heading holds words and no picture, and the step ${heading} has one, which would stand among the words with no place of its own. Leave out the picture, or the markers to draw cards.`);
     }
   }
   return reasons;

@@ -4,7 +4,7 @@ import Card from './Card.astro';
 import { landscape } from '../samples.js';
 import { symbols } from '../directive-samples.js';
 import { iconHtml, markerAttributes } from '../../../src/directives/index.js';
-// :::cards in each of its forms, steps and reasons, and the three presentations of ::post-list.
+// :::cards in each of its forms, steps numbered and marked by their headings, and reasons, and the three presentations of ::post-list.
 const picture = (alt: string) => ({ src: landscape, alt });
 const counts = [1, 2, 3, 4, 5, 6, 7];
 const words = ['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'];
@@ -32,6 +32,7 @@ const steps = [
   { markers: 'A.', surface: 'tint', items: ['We talk', 'We plan', 'We build'] },
   { markers: '(i)', surface: 'brand', items: ['We talk', 'We plan', 'We build', 'We hand over', 'We follow up'] },
 ];
+const years = [['2011', 'The first bed, behind the shed.'], ['2019', 'The greenhouse.'], ['Spring 2024', 'The shop by the road, open on Saturdays.'], ['2026', 'A second garden across town.']];
 // The rows' order, the category's and then the topics', each with the terms with the most posts first; each pill's key is
 // its row's place and its own (directives.md, `filtered`).
 const postCategories = ['Planning', 'Costs', 'People', 'Tools'];
@@ -76,6 +77,11 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
     {items.map((item) => <li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-5">{item}</h3><p>One short paragraph on what happens in this step.</p></li>)}
   </ol>
 </Section>)}
+<Section surface="raised" heading={'53 / Steps · markers="heading"'} deck="Marked by their headings, such as years: each heading stands where a number would, and stays a heading.">
+  <ol class="kn-timeline" data-kn-marker="heading">
+    {years.map(([year, text]) => <li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-6">{year}</h3><p>{text}</p></li>)}
+  </ol>
+</Section>
 {([['x', 'inverse', ['No fee for the first visit', 'No sign-up', 'No experience needed']], ['✓', 'accent', ['Coffee on the house', 'Paper and pencils', 'A seat by the window']]] as const).map(([markers, surface, reasons]) => <Section surface={surface} heading={`53 / Reasons · markers="${markers}"`} deck="Without pictures, the mark hangs before each heading.">
   <ul class="kn-reasons" role="list" {...markerAttributes(markers, 1, false)}>
     {reasons.map((reason) => <li class="kn-reason"><h3 class="kn-reason-heading" data-kn-type="heading-5">{reason}</h3><p>A sentence or two on why it matters.</p></li>)}

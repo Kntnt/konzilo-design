@@ -1,7 +1,8 @@
 @layer kn-components {
-  /* Steps (docs/spec/directives.md, `cards`, `markers` with a numbering): the number of steps sets the columns as for
-     cards (cards.css). Each step opens with its number as written, on the plate of a filled button, so it holds on every
-     Surface, and a line from it to the step's end, which leads the eye on to the next. */
+  /* Steps (docs/spec/directives.md, `cards`, `markers` with a numbering, and `markers="heading"`): the number of steps
+     sets the columns as for cards (cards.css). Each step opens with its mark, on the plate of a filled button, so it
+     holds on every Surface, and a line from it to the step's end, which leads the eye on to the next. The mark is the
+     step's number as written, or, marked by the headings, the step's heading itself, which stays the heading it is. */
   .kn-timeline { counter-reset: kn-timeline; }
   .kn-timeline > .kn-timeline-item {
     counter-increment: kn-timeline;
@@ -17,6 +18,9 @@
   .kn-timeline-item > :not(.kn-timeline-heading) { color: var(--kn-text-muted); }
   .kn-timeline-item::before {
     content: var(--kn-list-before) counter(kn-timeline, var(--kn-list-style)) var(--kn-list-after);
+  }
+  .kn-timeline-item::before,
+  .kn-timeline[data-kn-marker="heading"] > .kn-timeline-item > .kn-timeline-heading {
     grid-area: 1 / 1;
     display: grid;
     place-items: center;
@@ -34,6 +38,16 @@
     font-variant-numeric: tabular-nums;
     line-height: 1;
     white-space: nowrap;
+  }
+  /* Marked by the headings: the heading takes the number's place and look, and may wrap where it is long, such as
+     "Spring 2024"; there is no number. */
+  .kn-timeline[data-kn-marker="heading"] > .kn-timeline-item::before { content: none; }
+  .kn-timeline[data-kn-marker="heading"] > .kn-timeline-item > .kn-timeline-heading {
+    max-inline-size: 100%;
+    padding-block: 0.4em;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
   }
   .kn-timeline-item::after {
     content: "";

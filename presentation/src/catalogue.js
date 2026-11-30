@@ -31,6 +31,7 @@ export const CATALOGUE = {
     { components: ['Card'], specimens: [['card']] },
     { components: ['Content Card and Content Row'], specimens: [['content-card', 'Content Card'], ['content-row', 'Content Row']] },
     { components: ['Card Grid'], specimens: [['card-grid']] },
+    { components: ['Timeline'], specimens: [['timeline']] },
   ],
   media: [
     { components: ['Figure', 'Video Player'], specimens: [['figure']] },

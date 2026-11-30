@@ -692,10 +692,13 @@ function cards(attrs, blocks, ctx) {
   const sign = markerAttributes(attrs.markers, 1, false);
   const navigation = attrs.type === 'navigation';
   const pictured = items.some((item) => [...item.before, ...item.blocks].some((node) => pictureOf(node)));
-  const headingOf = (item, name) => tag(item.heading.tagName, { class: name, 'data-kn-type': 'heading-5', ...headingAttributes(item.heading) }, inner(item.heading));
-  if (numbering['data-kn-numbering'] && !navigation) {
-    return renderBlocks(intro, ctx) + tag('ol', { class: 'kn-timeline', ...numbering }, items.map((item) => tag('li', { class: 'kn-timeline-item' },
-      headingOf(item, 'kn-timeline-heading'), renderBlocks([...item.before, ...item.blocks], placed(ctx, { series: items.length })))));
+  const headingOf = (item, name, type = 'heading-5') => tag(item.heading.tagName, { class: name, 'data-kn-type': type, ...headingAttributes(item.heading) }, inner(item.heading));
+  // Steps: numbered as written, or marked by their headings, each heading as written standing where a number would, in
+  // the mark's look.
+  const marked = attrs.markers === 'heading';
+  if ((marked || numbering['data-kn-numbering']) && !navigation) {
+    return renderBlocks(intro, ctx) + tag('ol', { class: 'kn-timeline', ...(marked ? { 'data-kn-marker': 'heading' } : numbering) }, items.map((item) => tag('li', { class: 'kn-timeline-item' },
+      headingOf(item, 'kn-timeline-heading', marked ? 'heading-6' : 'heading-5'), renderBlocks([...item.before, ...item.blocks], placed(ctx, { series: items.length })))));
   }
   if (sign['data-kn-sign'] && !pictured && !attrs.picture && !attrs.symbol && !navigation) {
     return renderBlocks(intro, ctx) + tag('ul', { class: 'kn-reasons', role: 'list', ...sign }, items.map((item) => tag('li', { class: 'kn-reason' },
