@@ -254,6 +254,8 @@ const JOURNAL = md`::::section
 
 // Lists of one post in a band across the content area (issue #17): one asked for alone in cards and in featured, whose
 // teaser stands across the row, and one that asked for three past every post but one, whose teaser keeps its column.
+// Then the same of a topic only one post holds, which the core's list.number tells apart (issue #53): one asked for
+// alone that matches one post, in cards and in featured, across its row; three asked for that found one, in its column.
 const ONE = md`::::section
 
 ## The latest
@@ -263,6 +265,12 @@ const ONE = md`::::section
 ::post-list{type="article" number="1" leaveOutShown="false" presentation="featured"}
 
 ::post-list{type="article" offset="3" number="3" leaveOutShown="false" presentation="cards"}
+
+::post-list{type="article" include="topics:water" number="1" leaveOutShown="false" presentation="cards"}
+
+::post-list{type="article" include="topics:water" number="1" leaveOutShown="false" presentation="featured"}
+
+::post-list{type="article" include="topics:water" number="3" leaveOutShown="false" presentation="cards"}
 
 ::::`;
 
@@ -886,6 +894,12 @@ test('a site built by the core draws every directive with the package\'s compone
     assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">Guides</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/soil/">Know your soil</a></h3><p class="kn-card-text" data-kn-type="small">All about soil\\.</p></div></article></div></div>`), presentation);
   }
   assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5">/);
+  // Of a topic only one post holds, which the core's list.number tells apart (issue #53): one asked for alone that matches
+  // one post across its row in cards and featured, and three asked for that found it in its column.
+  for (const [presentation, grid] of [['cards', 'kn-card-grid kn-cards'], ['featured', 'kn-featured']]) {
+    assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">News</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/water/">Water early</a></h3>`), `${presentation} of the one post a topic holds`);
+  }
+  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="\/articles\/water\/">Water early<\/a>/);
   // A page below it has its trail first in its hero, from the core's levels.
   assert.match(main(built.page('pages/garden/tools')), /^<section class="kn-band kn-hero"[^>]*><div class="kn-band-content kn-hero-content"><div class="kn-hero-text"><nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small"[^>]* data-kn-current="true"[^>]*><ol role="list"><li><a href="\/">.*<span class="kn-breadcrumbs-label">[^<]+<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><a href="\/pages\/garden\/"><span class="kn-breadcrumbs-label">Planning a garden<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><span aria-current="page">Tools for a garden<\/span><\/li><\/ol><\/nav><hgroup/s);
   // A page's ids once each.
@@ -1354,9 +1368,10 @@ test('in a designed site built by the core, each teaser\'s picture and an articl
   // each drawn by a template, which tells its presentation nothing.
   const term = listsOf(readFileSync(join(site, 'dist/category/guides/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across' }));
   const soil = readFileSync(join(site, 'dist/articles/soil/index.html'), 'utf8');
-  // Lists of one post across a band: one asked for alone, in cards and in featured, and one of three that found one.
+  // Lists of one post across a band: one asked for alone, in cards and in featured, and one of three that found one; then
+  // the same of a topic only one post holds (issue #53).
   const one = listsOf(readFileSync(join(site, 'dist/pages/one/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across', told: true }));
-  assert.deepEqual(one.map(({ presentation, number, pictures }) => [presentation, number, pictures.length]), [['cards', 1, 1], ['featured', 1, 1], ['cards', undefined, 1]]);
+  assert.deepEqual(one.map(({ presentation, number, pictures }) => [presentation, number, pictures.length]), [['cards', 1, 1], ['featured', 1, 1], ['cards', undefined, 1], ['cards', 1, 1], ['featured', 1, 1], ['cards', undefined, 1]]);
   for (const { presentation, number, pictures, place, told = false } of [...garden, ...journal, ...inCard, ...one, ...term, ...listsOf(soil).map((list) => ({ ...list, place: 'across' }))]) {
     // Each of the master, 1600 × 1000: made in the widths of its place where the part around it told the presentation
     // (issue #47), else in those of the widest place a list stands in, and given by the section around it the sizes of

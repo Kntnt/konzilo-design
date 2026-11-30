@@ -228,16 +228,17 @@ async function filtered(posts, teasers, { ctx, options, list, settled }) {
 }
 
 /**
- * The number of posts a list asked for, as far as what the core hands its presentation tells it (issue #17): the option
- * `number`, where a core hands it among the list's options; else from the core's `list`, its total over every page after
- * its offset and what it leaves out, and its pager: on a page with a next, as many as it shows; on a later last page, what
- * the pages before it showed each; and on its only page, as many as it shows where the list matches more. Undefined
- * where nothing tells it, as where a list shows every post it matches on one page.
- * @param {{ posts?: object[], options?: object, list?: { total?: number }, pager?: object | null }} props
+ * The number of posts a list asked for (issue #17): the core's `list.number`, how many posts one page of the list shows,
+ * the number asked for rather than found, which Konzilo 0.15.0 hands every presentation (issue #53). Where a core hands
+ * none, a guess from its `list`, its total over every page after its offset and what it leaves out, and its pager: on a
+ * page with a next, as many as it shows; on a later last page, what the pages before it showed each; and on its only
+ * page, as many as it shows where the list matches more. Undefined where nothing tells it, as where a core without
+ * `list.number` shows every post a list matches on one page.
+ * @param {{ posts?: object[], list?: { number?: number, total?: number }, pager?: object | null }} props
  * @returns {number | undefined}
  */
-export function numberAsked({ posts = [], options = {}, list, pager } = {}) {
-  const given = Number(options.number);
+export function numberAsked({ posts = [], list, pager } = {}) {
+  const given = list?.number;
   if (Number.isInteger(given) && given >= 1) return given;
   const total = list?.total;
   if (!Number.isInteger(total) || posts.length === 0) return undefined;
