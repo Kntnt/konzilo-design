@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-11-30
+
 ### Added
 
 - A body holds key figures: `:::list{type="figures"}`. Each item of its Markdown list is a figure, the bold text it begins with the value and the words after it the label, and the item's one sub-item, where it has one, the note. It is drawn as Key Figures draws it, `.kn-key-figures`, the label before the value in document order, the value shown first in the heading-1 look, the label and the note small and muted, in four columns, or two, or one; an intro before the list stands as its label. In the live preview the list, each item and each note keep their marks.
