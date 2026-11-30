@@ -13,7 +13,7 @@ import { componentsCss } from '../src/css/components.js';
 import { heroProps } from '../src/components/design-props.js';
 import { pageContext } from '../src/directives/render/context.js';
 import { articleBody, articleOpening, looseSection, openingPicture, pageBody, readMore, readMorePicture, section, titleBand } from '../src/page-parts/parts.js';
-import { renderDirective } from '../src/directives/render/render.js';
+import { renderDirective, withRoom } from '../src/directives/render/render.js';
 import { presentationHtml, teaserCard, teaserImageOf, teaserOf } from '../src/presentations/teasers.js';
 import { imageContexts } from '../src/konzilo/index.js';
 import {
@@ -1361,6 +1361,39 @@ test('each teaser\'s picture in a presentation is made in the ladder\'s widths w
   assert.deepEqual(sizes, [plain.sizes, wide.sizes, plain.sizes]);
   assert.ok(sizesAt(sizes[1], 1440) > 1.5 * sizesAt(sizes[0], 1440));
   assert.deepEqual(teaserPictures(r, 'featured', 2, [1.5, 4 / 3]), teaserPictures(r, 'featured', 2, [16 / 9, 16 / 9]));
+});
+
+test('a post list a part takes through its slot keeps the sizes its presentation made its teasers in for the place it was told', async () => {
+  const ctx = contextFor();
+  const teasers = (html) => imagesIn(html).filter((image) => image.class === 'kn-card-picture').map((image) => image.sizes);
+  const body = (markdown, place, postList) => renderBody(withVersions(bodyHtml(markdown)), ctx, { dialogs: 0, postList }, place);
+  for (const [presentation, count] of [['cards', 3], ['featured', 3], ['filtered', 4], ['cards', 1]]) {
+    const list = `::post-list{type="article" number="${count}" presentation="${presentation}"}`;
+    for (const [markdown, place] of [
+      [`::::cards\n\n### Journal\n\n${list}\n\n### Two\n\nWords.\n\n::::`],
+      [`::::tabs\n\n### Journal\n\n${list}\n\n### Prices\n\nWords.\n\n::::`],
+      [`:::::tabs\n\n### Journal\n\n::::accordion\n\n#### Latest\n\n${list}\n\n::::\n\n### Prices\n\nWords.\n\n:::::`],
+      [`:::::section\n\n## Journal\n\n::::accordion{first="open"}\n\n### Latest\n\n${list}\n\n::::\n\n:::::`],
+      // An accordion told the row it stands in, as a section's slot tells it, tells its answer's list the same, and the
+      // presentation draws its teasers exactly as wide as there, where an accordion's room alone would say the widest of
+      // every place.
+      [`::::accordion{first="open"}\n\n### Latest\n\n${list}\n\n::::`, 'across'],
+      [`::::accordion{first="open"}\n\n### Which is new?\n\n${list}\n\n::::`, 'beside'],
+    ]) {
+      // The place the part asks for the list's slot with, as the core hands it the presentation, and the list drawn there.
+      const told = [];
+      body(markdown, place, (attributes, at) => told.push(at) && '');
+      assert.equal(told.length, 1);
+      const drawn = await presentationHtml(presentation, { posts: postsOf(count), options: {}, place: told[0] }, ctx, { getImage });
+      const why = `${presentation} of ${count}${place ? ` told ${place}` : ''}: ${markdown.replace(/\n+/g, ' ')}`;
+      assert.equal(teasers(drawn).length, count, why);
+      assert.deepEqual(teasers(body(markdown, place, () => drawn)), teasers(drawn), why);
+    }
+  }
+  // Called on its own, withRoom() writes no teaser's sizes, whatever the parts.
+  const html = '<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card"><img class="kn-card-picture" src="/a.webp" srcset="/a-400.webp 400w, /a-800.webp 800w" width="1600" height="1000" sizes="ORIGINAL"><h3 class="kn-card-heading">A</h3></article></div></div>';
+  assert.equal(withRoom(html, { ...ctx, parts: [{ series: 2 }] }), html);
+  assert.equal(withRoom(html, { ...ctx, parts: ['tabs', 'accordion'] }), html);
 });
 
 test('an article\'s opening makes its main image in the widths and sizes of a hero\'s picture, by the design\'s hero height and the picture\'s proportions', async () => {
