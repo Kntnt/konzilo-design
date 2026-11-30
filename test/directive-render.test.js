@@ -125,7 +125,7 @@ We visit your garden at no cost.
   const actions = /<ul class="kn-actions"[\s\S]*?<\/ul>/.exec(html)[0];
   const band = await render('CtaBand', { id: 'visit', surface: 'accent', eyebrow: 'No cost', heading: 'Ready for the first bed?', text: 'We visit your garden at no cost.' }, { default: actions });
   assert.equal(sortedAttributes(tight(band)), sortedAttributes(tight(html).replace(' id="ready-for-the-first-bed"', '')));
-  // It asks the core for no slot: it draws all it holds from its tree.
+  // It asks the core for no slot where all it holds has its place: it draws that from its tree.
   const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
   assert.deepEqual(blockSlots('section', { type: 'cta' }, treeOf(markdown).content, ctx), []);
   // On the page, with no eyebrow and no paragraph, and the section's anchor winning over its heading's id of that name.
@@ -163,6 +163,25 @@ A second paragraph.
   assert.equal(warnings.length, 2, warnings.join('\n'));
   assert.match(warnings.join('\n'), /a :::section of the type cta holds more than an eyebrow, its heading, one paragraph and its actions/);
   assert.match(warnings.join('\n'), /a :::section of the type cta stands neither in columns nor centred/);
+  // A block that has no place, which the check refuses, stands among its words as any item's block does, through its
+  // slot where it is a form, a post list, a component or a picture: the core draws it.
+  const stray = md`::::section{type="cta"}
+
+## Go
+
+One
+
+::form{name="contact"}
+
+:::list{type="actions"}
+
+- [Write to us](/contact/)
+
+:::
+
+::::`;
+  const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
+  assert.deepEqual(blockSlots('section', { type: 'cta' }, treeOf(stray).content, ctx).map((slot) => slot.name), ['block-2']);
 });
 
 test('the serialiser writes the core\'s tree as HTML: classes, labels, data and aria, booleans, SVG, void elements, a template\'s content and escaping', () => {
@@ -200,7 +219,7 @@ Start small and let the beds **widen** year by year.
   assert.equal(tight(unmarked(beside).replace(iconHtml('house', 'kn-breadcrumbs-house'), '<house>')), [
     '<section class="kn-band kn-hero" data-kn-surface="tint" data-kn-picture="end" data-kn-height="two-thirds"><div class="kn-band-content kn-hero-content"><div class="kn-hero-text">',
     '<nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small" data-kn-separator="slash" data-kn-home="word" data-kn-current="true" data-kn-narrow="trail"><ol role="list"><li><a href="/"><house><span class="kn-breadcrumbs-label">Home</span></a></li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"></span><a href="/guides/"><span class="kn-breadcrumbs-label">Guides</span></a></li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"></span><span aria-current="page">Planning a garden</span></li></ol></nav>',
-    '<span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url(&quot;/media/logo.svg&quot;)"><img class="kn-hero-logo" src="/media/logo.svg" alt="Example Gardens" loading="eager"></span>',
+    '<span class="kn-logo kn-one-color" style="--kn-one-color-shape: url(&quot;/media/logo.svg&quot;)"><img class="kn-hero-logo" src="/media/logo.svg" alt="Example Gardens" loading="eager"></span>',
     '<hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">A guide</p><h1 class="kn-heading-group-heading" data-kn-type="heading-1">Planning a garden</h1><p class="kn-heading-group-deck" data-kn-type="lead">Start small and let the beds <strong>widen</strong> year by year.</p></hgroup>',
     '<ul class="kn-actions" role="list"><li><a class="kn-action" href="/start/" data-kn-main>Get started</a></li><li><a class="kn-action" href="/more/">Read more</a></li></ul>',
     '<p class="kn-fine-print" data-kn-type="small">Free for the first month.</p>',
@@ -211,7 +230,7 @@ Start small and let the beds **widen** year by year.
   const behind = page(markdown, { design: testDesign({ hero: { picture: 'behind', overlay: 'dark' } }) });
   assert.match(behind, /^<section class="kn-band kn-hero" data-kn-surface="picture-dark"[^>]*>/);
   // No style but the logo's shape, a one-colour picture's (issue #9).
-  assert.deepEqual([...behind.matchAll(/\sstyle="([^"]*)"/g)].map(([, value]) => value), ['--kn-one-colour-shape: url(&quot;/media/logo.svg&quot;)']);
+  assert.deepEqual([...behind.matchAll(/\sstyle="([^"]*)"/g)].map(([, value]) => value), ['--kn-one-color-shape: url(&quot;/media/logo.svg&quot;)']);
   assert.match(unmarked(behind), /<\/div><\/div><img class="kn-band-picture" src="\/media\/beds\.webp" alt="Raised beds in the spring" loading="eager"><\/section>\s*$/);
   assert.doesNotMatch(behind, /kn-hero-media/);
   // Left out, the surface is the design's; the design's none is no Surface at all.
@@ -403,7 +422,7 @@ For a small space.
   A caption from the library.
 
 :::`, { warn });
-  assert.match(logos, /<li><span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/a\.svg&quot;\)"><img src="\/media\/a\.svg" alt="A name"><\/span><\/li>/);
+  assert.match(logos, /<li><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\(&quot;\/media\/a\.svg&quot;\)"><img src="\/media\/a\.svg" alt="A name"><\/span><\/li>/);
   for (const html of [hero, cards, logos]) assert.doesNotMatch(html, /figcaption|A caption from the library/);
   assert.deepEqual(warnings, []);
 });
@@ -661,10 +680,10 @@ Trusted by
 - [![Another name](/media/b.svg)](https://b.example/)
 
 :::`);
-  assert.match(logos, /<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by<\/p><ul class="kn-logos-list" role="list" aria-labelledby="logos-1"><li><span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/a\.svg&quot;\)"><img src="\/media\/a\.svg" alt="A name"><\/span><\/li><li><a href="https:\/\/b\.example\/"><span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/b\.svg&quot;\)"><img src="\/media\/b\.svg" alt="Another name"><\/span><\/a><\/li><\/ul><\/div>/);
+  assert.match(logos, /<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by<\/p><ul class="kn-logos-list" role="list" aria-labelledby="logos-1"><li><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\(&quot;\/media\/a\.svg&quot;\)"><img src="\/media\/a\.svg" alt="A name"><\/span><\/li><li><a href="https:\/\/b\.example\/"><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\(&quot;\/media\/b\.svg&quot;\)"><img src="\/media\/b\.svg" alt="Another name"><\/span><\/a><\/li><\/ul><\/div>/);
   // A logo with versions: the mask reads the narrowest that covers the widest a logo is drawn at, 18rem in a list and
   // 16rem in a hero, at density 2, or the widest where none does (issue #9).
-  const logoOf = (html) => /<span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;([^&]+)&quot;\)"><img [^>]*src="\/_astro\/m_1600\.webp"/.exec(html)?.[1];
+  const logoOf = (html) => /<span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\(&quot;([^&]+)&quot;\)"><img [^>]*src="\/_astro\/m_1600\.webp"/.exec(html)?.[1];
   const versioned = (sizes) => `<img src="/_astro/m_1600.webp" srcset="${sizes.map((width) => `/_astro/m_${width}.webp ${width}w`).join(', ')}" alt="A mark" width="1600" height="400">`;
   const listed = (sizes) => renderDirective('list', { type: 'logos' }, htmlToHast(`<ul><li>${versioned(sizes)}</li></ul>`, { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
   assert.equal(logoOf(listed([360, 509, 720, 1018, 1600])), '/_astro/m_720.webp');
@@ -781,24 +800,24 @@ Its text.
 ![A symbol](/media/s.svg)
 
 ::::`);
-  assert.match(symbols, /<div class="kn-card-grid kn-cards" data-kn-symbol="heading"><article class="kn-card"><h3 class="kn-card-heading" data-kn-type="heading-5" id="a-heading"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span>A heading<\/h3><\/article>/);
+  assert.match(symbols, /<div class="kn-card-grid kn-cards" data-kn-symbol="heading"><article class="kn-card"><h3 class="kn-card-heading" data-kn-type="heading-5" id="a-heading"><span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span>A heading<\/h3><\/article>/);
   assert.match(page(md`::::cards{symbol="item" markers="v"}
 
 ### A heading
 
 ![A symbol](/media/s.svg)
 
-::::`), /<div class="kn-card-grid kn-cards" data-kn-sign="check" data-kn-symbol="item"><article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3/);
+::::`), /<div class="kn-card-grid kn-cards" data-kn-sign="check" data-kn-symbol="item"><article class="kn-card"><span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3/);
   // A picture with versions: the mask reads the narrowest, which covers a symbol's box at any density.
   const versions = renderDirective('cards', { symbol: 'item' }, htmlToHast('<h3>A heading</h3><p><img src="/_astro/m_1600.webp" srcset="/_astro/m_720.webp 720w, /_astro/m_360.webp 360w, /_astro/m_1600.webp 1600w" alt="A mark" width="1600" height="1600"></p>', { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
-  assert.match(versions, /<span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/_astro\/m_360\.webp&quot;\)"><img src="\/_astro\/m_1600\.webp" srcset="[^"]+"[^>]* alt/);
+  assert.match(versions, /<span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url\(&quot;\/_astro\/m_360\.webp&quot;\)"><img src="\/_astro\/m_1600\.webp" srcset="[^"]+"[^>]* alt/);
   // A symbol beside a block the card takes through its slot: the symbol is drawn from the tree, in the accent, and only
   // the form's slot is asked for, so the core draws no lightbox for the symbol.
   const beside = htmlToHast('<h3>Signed up</h3><p><img src="/media/s.svg" alt="A symbol"></p><div data-directive="form" data-name="contact"></div>', { fragment: true });
   const ctx = pageContext({ design: testDesign(), title: 'T' });
   assert.deepEqual(blockSlots('cards', { symbol: 'item' }, beside, ctx), [{ name: 'block-2', place: { within: [{ series: 1 }] } }]);
   assert.match(renderDirective('cards', { symbol: 'item' }, beside, ctx, { slots: { 'block-2': '<form class="konzilo-form" data-name="contact" data-from-slot></form>' } }),
-    /<article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form" data-name="contact" data-from-slot><\/form><\/article>/);
+    /<article class="kn-card"><span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form" data-name="contact" data-from-slot><\/form><\/article>/);
 });
 
 test('people\'s cards: each a person, the portrait first, the name never a link, the role and the contacts as Card\'s person variant draws them, every mark kept', () => {

@@ -14,15 +14,15 @@
   .kn-logos-list a { display: block; max-inline-size: 100%; border-radius: var(--kn-radius-control); }
 
   /* A logo the page shows in its content, each of a list's and a hero's, is its <img> in `.kn-logo`, a one-colour picture
-     (one-colour.css): by the design's `logos.colors`, which the core writes as --kn-logos-colors, it is drawn in the text's
+     (one-color.css): by the design's `logos.colors`, which the core writes as --kn-logos-colors, it is drawn in the text's
      colour of the Surface it stands on by its own shape, `one`, the default, or as its file, `own`, where the fill and the
      masks are put away and the page is drawn as it was before (issue #9). A photo is drawn as it is either way. The box
      round the picture is the picture's own, so that the fill lies on it. */
   .kn-logo { color: var(--kn-text); }
   .kn-logos-list .kn-logo { display: block; max-inline-size: min(4 * var(--kn-logo-height), 100%); }
   @container style(--kn-logos-colors: own) {
-    .kn-logo.kn-one-colour > img { mask-image: none; }
-    .kn-logo.kn-one-colour::before { content: none; }
+    .kn-logo.kn-one-color > img { mask-image: none; }
+    .kn-logo.kn-one-color::before { content: none; }
   }
 
   /* A band of logos alone stands apart from the bands on either side, the same space above its logos as below them,

@@ -3,10 +3,10 @@ import Section from './Section.astro';
 import Card from './Card.astro';
 import Actions from './Actions.astro';
 import KeyFigures from '../../../src/components/KeyFigures.astro';
-import { markerAttributes as level, oneColour } from '../../../src/directives/index.js';
+import { markerAttributes as level, oneColor } from '../../../src/directives/index.js';
 import { logos } from '../directive-samples.js';
 // A logo as the renderer draws it, a one-colour picture in the text's colour, or as its file by the design's Logos control.
-const logo = (src: string) => oneColour(src, { class: 'kn-logo' });
+const logo = (src: string) => oneColor(src, { class: 'kn-logo' });
 // :::list without a type, in every form of markers, task lists, and the types description, values, figures, logos and
 // actions. Figures are Key Figures, as the renderer draws :::list{type="figures"}.
 const items = (count: number, word = 'Item') => Array.from({ length: count }, (_, index) => `${word} ${index + 1}`);

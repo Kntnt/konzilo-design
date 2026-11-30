@@ -510,7 +510,7 @@ test('the directive chapters show every directive and variant as the contract wr
   // The hero's additions, and a trail that hides its last level.
   const hero = one(tree, '#directive-hero');
   assert.equal(hero.attributes['data-kn-surface'], 'accent');
-  for (const part of ['.kn-breadcrumbs[data-kn-current="false"]', '.kn-logo.kn-one-colour .kn-hero-logo', '.kn-heading-group-deck a', '.kn-actions', '.kn-fine-print', '.kn-hero-media img']) assert.ok(one(hero, part), part);
+  for (const part of ['.kn-breadcrumbs[data-kn-current="false"]', '.kn-logo.kn-one-color .kn-hero-logo', '.kn-heading-group-deck a', '.kn-actions', '.kn-fine-print', '.kn-hero-media img']) assert.ok(one(hero, part), part);
   assert.equal(one(one(tree, '#directive-hero-text'), '.kn-hero-media'), undefined);
   // A hero of its own height, as height="third" writes it, beside one of the design's.
   assert.equal(hero.attributes['data-kn-height'], 'two-thirds');
@@ -559,8 +559,8 @@ test('the directive chapters show every directive and variant as the contract wr
   assert.ok(one(tree, '.kn-description-list dd'));
   assert.ok(has(tree, '.kn-value-list-value', 'a[href^="tel:"]'));
   // Logos as one-colour pictures, on the page and on inverse, where a dark logo of its own colours would be lost (issue #9).
-  assert.ok(has(tree, '.kn-logos-list', 'a', '.kn-logo.kn-one-colour', 'img'));
-  for (const surface of ['page', 'inverse']) assert.ok(all(tree, 'section.kn-section').some((band) => (band.attributes['data-kn-surface'] ?? 'page') === surface && has(band, '.kn-logos-list', '.kn-logo.kn-one-colour', 'img')), surface);
+  assert.ok(has(tree, '.kn-logos-list', 'a', '.kn-logo.kn-one-color', 'img'));
+  for (const surface of ['page', 'inverse']) assert.ok(all(tree, 'section.kn-section').some((band) => (band.attributes['data-kn-surface'] ?? 'page') === surface && has(band, '.kn-logos-list', '.kn-logo.kn-one-color', 'img')), surface);
   // Key figures as :::list{type="figures"} writes them, under their label, one with a note (issue #48).
   const figures = one(tree, '#directive-figures');
   assert.ok(elements(body(figures)).some((node) => node.name === 'p' && node.attributes['data-kn-type'] === 'label'));
@@ -614,7 +614,7 @@ test('the directive chapters show every directive and variant as the contract wr
   // No inline style in what a site writes but a one-colour picture's shape, and no runtime for what CSS does.
   const written = html.slice(html.indexOf('id="directive-hero"'));
   const styles = [...written.slice(0, written.indexOf('<footer')).matchAll(/\sstyle="([^"]*)"/g)].map(([, value]) => value);
-  assert.ok(styles.length > 0 && styles.every((value) => /^--kn-one-colour-shape: url\(&quot;[^"]*&quot;\)$/.test(value)), styles.find((value) => !value.startsWith('--kn-one-colour-shape')));
+  assert.ok(styles.length > 0 && styles.every((value) => /^--kn-one-color-shape: url\(&quot;[^"]*&quot;\)$/.test(value)), styles.find((value) => !value.startsWith('--kn-one-color-shape')));
   const bundle = [...html.matchAll(/<script\b[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/gi)].map(([, js]) => js).join('\n');
   // No runtime for tabs, a choice, a section's head or a Reading Area (principles.md).
   for (const gone of ['setupTabs', 'setupChoices', 'setupSections', 'setupReadingAreas', 'konzilo-preview-show']) assert.ok(!bundle.includes(gone), gone);
