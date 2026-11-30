@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A post list knows how many posts it asked for from the Konzilo core's `list.number`, which Konzilo 0.15.0 hands every presentation: how many posts one page of the list shows, as its `number` attribute says, or the core's default, the number asked for rather than the number found. So a list of `number="1"`, in the presentations `cards` and `featured`, draws its teaser across its row whatever it matches, one post or more, where before a list that matched one post in all kept its column, since nothing told whether it had asked for one. A list that asks for more and finds one keeps its column, as before, on its only page and on the last of several.
+- Where a core hands no `list.number`, as one before Konzilo 0.15.0, `numberAsked()` in `src/presentations/teasers.js` works the number out as before, from the core's total over every page and its pager, and a list that matches one post in all is drawn as before. It no longer reads an option `number` among the list's options, which no core hands, since the core refuses `number` as an option a site declares for a presentation. This builds issue #53.
+
 ## [0.17.0] – 2026-11-30
 
 ### Added
