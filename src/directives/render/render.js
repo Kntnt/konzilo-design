@@ -24,7 +24,7 @@ import { RANK_KINDS } from '../../generator/surface.js';
 import { breadcrumbProps } from '../../components/design-props.js';
 import { heroAttributes } from '../../components/hero-attributes.js';
 import { narrowestVersion, oneColour } from '../../components/one-colour.js';
-import { cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
+import { LOGO, LOGOS, cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../../konzilo/directives.js';
 import {
   BLOCK, attributesFrom, attributesOf, blocksOf, directiveOf, escapeAttribute, escapeText, inner, isElement, isHeading,
@@ -329,6 +329,19 @@ function renderNested(node, ctx) {
   return withMark(renderer(attributesOf(node), children, ctx, {}), markOf(node)[BLOCK]);
 }
 
+// ---------- logos ----------
+
+// The narrowest version a logo's mask reads: one that covers the widest the design draws a logo at, at density 2, in px:
+// 16rem in a hero, and four times the largest height, 4.5rem, in a list of logos (images.js, LOGO and LOGOS).
+const LOGO_MASK = Object.freeze({ hero: 2 * 16 * LOGO.widest, list: 2 * 16 * LOGOS.widest * Number(/([\d.]+)rem\)$/.exec(LOGOS.height)[1]) });
+
+// A hero's logo or a logo in a list of logos, its <img> as drawn, in `.kn-logo`, a one-colour picture of it: the design
+// draws it in the text's colour by its shape, or as its file, by its `logos.colors`, which the stylesheet reads, so the
+// HTML is the same for both (logos.css, issue #9).
+function drawnLogo({ src, srcset }, img, least) {
+  return tag('span', oneColour(narrowestVersion(src, srcset, least), { class: 'kn-logo' }), img);
+}
+
 // ---------- hero ----------
 
 // The shares of the screen a hero's height takes, as the directive declares them. Another value, which the core refuses,
@@ -366,7 +379,7 @@ function hero(attrs, blocks, ctx) {
     tag('div', { class: 'kn-hero-text' },
       // Where the H1 stands under the hero, the trail stands before it there, which PageBody writes.
       trail && !below ? withMark(breadcrumbsHtml(ctx), markOf(trail)[BLOCK]) : '',
-      logo ? picture(logo, { class: 'kn-hero-logo', loading: 'eager', ...drawnSizes(imageAttributes(logo), ctx, 'hero-logo', { side }) }) : '',
+      logo ? drawnLogo(imageAttributes(logo), picture(logo, { class: 'kn-hero-logo', loading: 'eager', ...drawnSizes(imageAttributes(logo), ctx, 'hero-logo', { side }) }), LOGO_MASK.hero) : '',
       group,
       renderBlocks(rest, band)),
     main && !behind ? tag('div', { class: 'kn-hero-media' }, picture(main, { loading: 'eager', ...drawnSizes(imageAttributes(main), ctx, 'hero', { side, height }) })) : ''),
@@ -578,7 +591,7 @@ function list(attrs, blocks, ctx) {
           const link = [...walk(item)].find((node) => node.tagName === 'a');
           const image = [...walk(item)].find((node) => node.tagName === 'img');
           if (!image) return tag('li', markOf(item), inner(item));
-          const logo = voidTag('img', { ...attributesFrom(image), alt: image.properties.alt ?? '', ...drawnSizes(attributesFrom(image), ctx, 'logo') });
+          const logo = drawnLogo(attributesFrom(image), voidTag('img', { ...attributesFrom(image), alt: image.properties.alt ?? '', ...drawnSizes(attributesFrom(image), ctx, 'logo') }), LOGO_MASK.list);
           return tag('li', markOf(item), link ? tag('a', attributesFrom(link), logo) : logo);
         }))) + after;
     }

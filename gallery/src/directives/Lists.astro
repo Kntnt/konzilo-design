@@ -3,8 +3,10 @@ import Section from './Section.astro';
 import Card from './Card.astro';
 import Actions from './Actions.astro';
 import KeyFigures from '../../../src/components/KeyFigures.astro';
-import { markerAttributes as level } from '../../../src/directives/index.js';
+import { markerAttributes as level, oneColour } from '../../../src/directives/index.js';
 import { logos } from '../directive-samples.js';
+// A logo as the renderer draws it, a one-colour picture in the text's colour, or as its file by the design's Logos control.
+const logo = (src: string) => oneColour(src, { class: 'kn-logo' });
 // :::list without a type, in every form of markers, task lists, and the types description, values, figures, logos and
 // actions. Figures are Key Figures, as the renderer draws :::list{type="figures"}.
 const items = (count: number, word = 'Item') => Array.from({ length: count }, (_, index) => `${word} ${index + 1}`);
@@ -66,17 +68,17 @@ const mixed = [{ label: 'Book a place', href: '#directive-choice', main: true },
     { value: '4', label: 'seasons a year' },
   ]} />
 </Section>
-<Section id="directive-logos">
+{(['page', 'inverse'] as const).map((surface) => <Section id={surface === 'page' ? 'directive-logos' : 'directive-logos-inverse'} surface={surface}>
   <div class="kn-logos">
-    <p class="kn-logos-label" id="directive-logos-1" data-kn-type="label">51 / Logos · Trusted by</p>
-    <ul class="kn-logos-list" role="list" aria-labelledby="directive-logos-1">
-      <li><img src={logos.wide} alt="Orchard Hall"></li>
-      <li><a href="#directive-logos"><img src={logos.square} alt="North Bench"></a></li>
-      <li><img src={logos.tall} alt="Ridge"></li>
-      <li><img src={logos.press} alt="River Press"></li>
+    <p class="kn-logos-label" id={`directive-logos-label-${surface}`} data-kn-type="label">{`51 / Logos · On ${surface} · Trusted by`}</p>
+    <ul class="kn-logos-list" role="list" aria-labelledby={`directive-logos-label-${surface}`}>
+      <li><span {...logo(logos.wide)}><img src={logos.wide} alt="Orchard Hall"></span></li>
+      <li><a href="#directive-logos"><span {...logo(logos.square)}><img src={logos.square} alt="North Bench"></span></a></li>
+      <li><span {...logo(logos.tall)}><img src={logos.tall} alt="Ridge"></span></li>
+      <li><span {...logo(logos.press)}><img src={logos.press} alt="River Press"></span></li>
     </ul>
   </div>
-</Section>
+</Section>)}
 {(['page', 'brand'] as const).map((surface) => <Section id={surface === 'page' ? 'directive-actions' : undefined} surface={surface} heading={`51 / Actions · On ${surface}`} deck="The main action is filled and the others outlined; a known service is its icon.">
   <p>A main action, another, and a service:</p>
   <Actions items={mixed} />

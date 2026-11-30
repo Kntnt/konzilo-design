@@ -149,6 +149,58 @@ const symbols = (svg, webp) => SYMBOL_SURFACES.map((surface) => md`::::section{s
 
 ::::`).join('\n\n');
 
+// A hero's logo and a list's logos drawn in the text's colour of their Surface by their shape (issue #9), the design's
+// default: the same marks and photo as the symbols, a hero on each Surface and one with its picture behind, as the
+// default design puts it, and a list of logos on each Surface, one of them a link.
+const LOGO_SURFACES = ['page', 'inverse'];
+const logos = (svg, webp) => [
+  md`::::hero{surface="inverse"}
+
+![A drawn mark](../media/${svg})
+
+A mark on inverse.
+
+::::`,
+  md`::::hero{surface="page"}
+
+![A mark with transparency](../media/${webp})
+
+A mark on the page.
+
+::::`,
+  md`::::hero
+
+![A drawn mark](../media/${svg})
+
+A mark over a picture.
+
+![Raised beds](../media/${PICTURE})
+
+::::`,
+  md`::::hero{surface="inverse"}
+
+![A photo](../media/${PICTURE})
+
+A photo on inverse.
+
+::::`,
+  ...LOGO_SURFACES.map((surface) => md`::::section{surface="${surface}" anchor="logos-on-${surface}"}
+
+## Logos on ${surface}
+
+:::list{type="logos"}
+
+Trusted by
+
+- ![A drawn mark](../media/${svg})
+- [![A mark with transparency](../media/${webp})](/pages/garden/)
+- ![A photo](../media/${PICTURE})
+
+:::
+
+::::`),
+].join('\n\n');
+
 const BEDS = md`::::section
 
 ## Kinds of bed
@@ -571,6 +623,7 @@ before(async () => {
   writeFileSync(join(site, 'content/media', svgName), MARK_SVG);
   writeFileSync(join(site, 'content/media', webpName), webp);
   write('content/pages/symbols.md', page('Symbols', symbols(svgName, webpName)));
+  write('content/pages/logos.md', page('Logos', logos(svgName, webpName)));
   write('content/not-found.md', '---\ntitle: "This page is not here"\n---\n\nTry the [start page](/pages/garden/).\n');
   // The core's own demo settings, which hold every group the core asks for, with the articles' meta line in a format of the
   // owner's sentence and the pictures they name.
@@ -1287,6 +1340,71 @@ test('in a designed site built by the core, a card\'s symbol is drawn in the acc
           }
         }
         assert.equal(await tab.locator('#on-page').getByRole('img').count(), 0, `${engine}: a symbol is decorative beside its heading`);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test('in a designed site built by the core, a hero\'s logo and a list\'s logos are drawn in the text\'s colour of their Surface by their shape, in both modes and every engine, and a photo as it is', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/pages/logos/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const html = main(readFileSync(join(site, 'dist/pages/logos/index.html'), 'utf8'));
+  const marks = [...html.matchAll(/<span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)<\/span>/g)];
+  assert.equal(marks.length, 4 + 3 * LOGO_SURFACES.length, 'each logo is a one-colour picture');
+  for (const [, shape, img] of marks) {
+    assert.match(img, /\salt="A [^"]+"/, 'its alternative text kept');
+    const versions = attributeOf(img, 'srcset') ? candidatesOf(img) : [];
+    const least = /class="kn-hero-logo"/.test(img) ? 512 : 576;
+    const covering = versions.filter((one) => one.width >= least);
+    const expected = !versions.length ? attributeOf(img, 'src') : covering.length ? covering.reduce((a, b) => (b.width < a.width ? b : a)).url : versions.reduce((a, b) => (b.width > a.width ? b : a)).url;
+    assert.equal(shape, expected, 'the mask reads the narrowest of the core\'s versions that covers the logo at density 2');
+  }
+  assert.match(html, /<a href="\/pages\/garden\/"><span class="kn-logo kn-one-colour"[^>]*><img [^>]*alt="A mark with transparency"/, 'a logo that is a link keeps it');
+  const server = await serve(join(site, 'dist'));
+  try {
+    for (const [engine, type] of ENGINES) {
+      const browser = await type.launch();
+      try {
+        const tab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        await tab.goto(`${server.origin}/pages/logos/`);
+        for (const mode of ['light', 'dark']) {
+          await tab.evaluate((value) => document.documentElement.setAttribute('data-kn-mode', value), mode);
+          const bands = tab.locator('main > .kn-band');
+          for (let n = 0; n < await bands.count(); n++) {
+            const band = bands.nth(n);
+            await band.scrollIntoViewIfNeeded();
+            await band.evaluate((element) => Promise.all([...element.querySelectorAll('.kn-logo img')].map((image) => image.decode())));
+            // A swatch of the Surface's text colour, in the band's text, as the screenshot draws it.
+            const fills = await band.evaluate((element) => {
+              const swatch = (element.querySelector('.kn-hero-text') ?? element.querySelector('.kn-band-content')).appendChild(document.createElement('i'));
+              swatch.className = 'swatch';
+              swatch.style.cssText = 'display: block; inline-size: 2rem; block-size: 2rem; background-color: var(--kn-text)';
+              const text = getComputedStyle(swatch).backgroundColor;
+              return [...element.querySelectorAll('.kn-logo')].map((one) => getComputedStyle(one, '::before').backgroundColor === text);
+            });
+            const where = `${engine}, ${mode}, band ${n + 1}`;
+            assert.ok(fills.length > 0 && fills.every(Boolean), `${where}: the mask is filled with the text's colour`);
+            await tab.waitForTimeout(100);
+            const text = await drawnAt(tab, band.locator('.swatch'));
+            const logos = band.locator('.kn-logo');
+            for (let at = 0; at < await logos.count(); at++) {
+              const box = await logos.nth(at).boundingBox();
+              const shot = decodePng(await tab.screenshot({ clip: box }));
+              const middle = (Math.floor(shot.height / 2) * shot.width + Math.floor(shot.width / 2)) * shot.channels;
+              const shown = [...shot.pixels.subarray(middle, middle + 3)];
+              const photo = (await logos.nth(at).locator('img').getAttribute('alt')) === 'A photo';
+              if (photo) assert.ok(!nearColour(shown, text), `${where}: the photo is drawn as it is, ${shown}, not in the text's colour`);
+              else assert.ok(nearColour(shown, text), `${where}: logo ${at + 1} is ${shown}, the text ${text}`);
+            }
+            await band.evaluate((element) => element.querySelector('.swatch').remove());
+          }
+        }
       } finally {
         await browser.close();
       }

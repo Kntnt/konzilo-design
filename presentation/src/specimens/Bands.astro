@@ -7,7 +7,8 @@ import TextImage from '../../../src/components/TextImage.astro';
 import BodyText from '../../../src/components/BodyText.astro';
 import CtaBand from '../../../src/components/CtaBand.astro';
 import KeyFigures from '../../../src/components/KeyFigures.astro';
-import { sample } from '../samples.js';
+import { logoSamples, sample } from '../samples.js';
+import { oneColour } from '../../../src/components/one-colour.js';
 import { context } from './context.js';
 import { ownPictures } from '../data.js';
 import { heroProps, nextHeadingProps, breadcrumbProps } from '../frame.js';
@@ -26,6 +27,13 @@ const pictured = [
   ['Check what was done', 'We go through the result with you, against the plan, and change what does not fit.'],
   ['Keep it running', 'After delivery we stay close, with a short call each month and help when you need it.'],
 ].map(([heading, text, caption], index) => looseSection(`<figure><img src="${escapeHtml(landscapes[index])}" alt="">${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p>`)).join('');
+// A list of logos on the page and on a dark band, as a site's body draws it, which show the colours the design draws
+// its logos in (directives.md, `type="logos"`; issue #9): each a one-colour picture, `.kn-logo`, the second a link.
+const attributes = (pairs) => Object.entries(pairs).map(([name, value]) => `${name}="${escapeHtml(value)}"`).join(' ');
+const logoBands = ['page', 'inverse'].map((surface) => `<section class="kn-band kn-section"${surface === 'page' ? '' : ` data-kn-surface="${surface}"`}><div class="kn-band-content"><div class="kn-section-body kn-body-text"><div class="kn-logos"><p class="kn-logos-label" data-kn-type="label">Trusted by</p><ul class="kn-logos-list" role="list">${logoSamples.map(({ name, src }, index) => {
+  const logo = `<span ${attributes(oneColour(src, { class: 'kn-logo' }))}><img src="${escapeHtml(src)}" alt="${escapeHtml(name)}"></span>`;
+  return `<li>${index === 1 ? `<a href="#logos">${logo}</a>` : logo}</li>`;
+}).join('')}</ul></div></div></div></section>`).join('');
 const trail = resolved.breadcrumbs.show ? breadcrumbProps(resolved.breadcrumbs, project) : undefined;
 const below = resolved.hero.h1 === 'below';
 ---
@@ -67,6 +75,7 @@ const below = resolved.hero.h1 === 'below';
   </div>
 )}
 {id === 'section-pictures' && <div class="section-pictures-stage" set:html={pictured} />}
+{id === 'logos' && <div class="logos-stage" set:html={logoBands} />}
 {id === 'cta-band' && (
   <div class="sample-stack">
     <div class="specimen-rail figures-stage">

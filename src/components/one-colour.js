@@ -26,12 +26,16 @@ export function oneColour(src, { class: own, style, ...rest } = {}) {
 }
 
 /**
- * The narrowest version a `srcset` of widths names, or `src` where it names none, as for an SVG, which has no versions.
- * A card's symbol takes it as the mask's source: a symbol is drawn at most about 4rem wide, which the narrowest version
- * the core makes covers at any density, and a photo, drawn as it is, fetches no wide version only to be told apart.
- * @param {string | undefined} src @param {string | undefined} srcset
+ * The narrowest version a `srcset` of widths names that is at least `least` px wide, or its widest where none is, or
+ * `src` where it names none, as for an SVG, which has no versions. A one-colour picture takes it as the mask's source: a
+ * card's symbol, drawn at most about 4rem wide, the narrowest of all, which covers it at any density, and a logo the
+ * narrowest that covers the widest it is drawn at, at density 2 (issue #9). A photo, drawn as it is, so fetches no wide
+ * version only to be told apart.
+ * @param {string | undefined} src @param {string | undefined} srcset @param {number} [least]
  */
-export function narrowestVersion(src, srcset) {
+export function narrowestVersion(src, srcset, least = 0) {
   const versions = [...(srcset ?? '').matchAll(/(?:^|,)\s*(\S+)\s+(\d+)w\s*(?=,|$)/g)].map(([, url, width]) => ({ url, width: Number(width) }));
-  return versions.length === 0 ? src : versions.reduce((least, one) => (one.width < least.width ? one : least)).url;
+  if (versions.length === 0) return src;
+  const wide = versions.filter((one) => one.width >= least);
+  return wide.length ? wide.reduce((a, b) => (b.width < a.width ? b : a)).url : versions.reduce((a, b) => (b.width > a.width ? b : a)).url;
 }

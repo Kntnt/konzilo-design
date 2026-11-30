@@ -24,6 +24,7 @@ const SHOWS = {
     section: [[], { '.kn-section': 4, '.kn-section-picture': 4, '.kn-section-caption': 1 }],
     'text-and-image': [['Picture right', 'Picture left'], { '.kn-text-image': 2, '.kn-text-image[data-kn-image-side="start"]': 1 }],
     'cta-band-and-key-figures': [[], { '.kn-cta-band': 1, '.kn-key-figures': 1 }],
+    logos: [[], { '.kn-logos': 2, '.kn-logos .kn-logo.kn-one-colour': 8 }],
   },
   text: {
     'body-text-and-heading-group': [[], { '.kn-heading-group': 1, '.kn-body-text': 1 }],
@@ -122,7 +123,7 @@ test('each section holds one or two of its page\'s components, as the report lis
   assert.equal(cataloguePath('text'), '/catalogue/text.html');
 });
 
-test('every component page holds no control but its way on, Text the tabs\' line and Sections the pictures\' side, opening a page aside, and lists the sections its preview shows', { timeout: 180000 }, async () => {
+test('every component page holds no control but its way on, Text the tabs\' line and Sections the pictures\' side and the logos\' colours, opening a page aside, and lists the sections its preview shows', { timeout: 180000 }, async () => {
   const { context, page, ends, errors, writes } = await openTool();
   try {
     const designBefore = await readFile(tool.path, 'utf8');
@@ -139,10 +140,12 @@ test('every component page holds no control but its way on, Text the tabs\' line
         assert.deepEqual(await form.locator('[data-path="inputs.tabs.rule-place"] option').evaluateAll((options) => options.map((option) => option.value)), ['below', 'above']);
         assert.match(await form.locator('.component-note').first().textContent(), /A site chooses among the variants each time it uses a component[^]*Where the line across the tabs stands is the design's own/);
       } else if (id === 'sections') {
-        // Where a section's picture stands is the design's (issue #37, the owner, 2026-11-25), and the one control here.
-        assert.equal(controls, 1, 'sections has one control');
+        // Where a section's picture stands is the design's (issue #37, the owner, 2026-11-25), and so are the colours of
+        // the logos (issue #9, the owner, 2026-11-29): the two controls here.
+        assert.equal(controls, 2, 'sections has two controls');
         assert.deepEqual(await form.locator('[data-path="inputs.section.picture-side"] option').evaluateAll((options) => options.map((option) => option.value)), ['start', 'alternate', 'corners', 'corners-bleed']);
-        assert.match(await form.locator('.component-note').first().textContent(), /A site chooses among the variants each time it uses a component[^]*Which side a section's picture stands on is the design's own/);
+        assert.deepEqual(await form.locator('[data-path="inputs.logos.colors"] option').evaluateAll((options) => options.map((option) => option.value)), ['one', 'own']);
+        assert.match(await form.locator('.component-note').first().textContent(), /A site chooses among the variants each time it uses a component[^]*Which side a section's picture stands on is the design's own[^]*and so are the colours its logos are drawn in/);
       } else {
         assert.equal(controls, 0, `${id} has no control`);
         assert.match(await form.locator('.component-note').first().textContent(), /each with its variants side by side and named\. A site chooses among the variants each time it uses a component/);
@@ -185,6 +188,32 @@ test('the Text page sets where the line across the tabs stands, and the preview 
     assert.deepEqual(JSON.parse(await readFile(tool.path, 'utf8')).inputs.tabs, { 'rule-place': 'above' }, 'saved in the design file');
     await page.locator('#undo').click();
     for (const end of ends) await end.waitForFunction(() => getComputedStyle(document.querySelector('[data-component="tabs"] .kn-tabs-tab'), '::before').borderTopWidth === '0px');
+    await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the Sections page sets the colours of the logos, and the preview follows it at once, at both ends', { timeout: 180000 }, async () => {
+  const { context, page, ends, errors } = await openTool();
+  try {
+    await turnTo(page, 'sections');
+    const colors = (end) => end.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-logos-colors').trim());
+    // Whether each logo's fill shows, which in its own colours it does not.
+    const fills = (end) => end.locator('[data-component="logos"] .kn-logo').evaluateAll((logos) => logos.map((one) => getComputedStyle(one, '::before').content !== 'none'));
+    for (const end of ends) await end.waitForFunction((path) => location.pathname === path && document.readyState === 'complete', cataloguePath('sections'));
+    for (const end of ends) {
+      assert.equal(await colors(end), 'one', 'in one colour by default');
+      assert.deepEqual(await fills(end), Array(8).fill(true));
+    }
+    await page.locator('[data-path="inputs.logos.colors"]').selectOption('own');
+    for (const end of ends) await end.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-logos-colors').trim() === 'own');
+    for (const end of ends) assert.deepEqual(await fills(end), Array(8).fill(false), 'as their files have them');
+    await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    assert.deepEqual(JSON.parse(await readFile(tool.path, 'utf8')).inputs.logos, { colors: 'own' }, 'saved in the design file');
+    await page.locator('#undo').click();
+    for (const end of ends) await end.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-logos-colors').trim() === 'one');
     await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
     assert.deepEqual(errors, []);
   } finally {
@@ -351,7 +380,7 @@ test('the accordion has three questions, the quotation a section of its own, and
   try {
     await report.goto(`file://${file}`);
     for (const [id, specimens] of Object.entries({
-      sections: { band: { '.kn-band': 3 }, 'section-pictures': { '.kn-section': 4, '.kn-section-picture': 4 }, 'text-image-start': { '.kn-text-image': 1 } },
+      sections: { band: { '.kn-band': 3 }, 'section-pictures': { '.kn-section': 4, '.kn-section-picture': 4 }, 'text-image-start': { '.kn-text-image': 1 }, logos: { '.kn-logos': 2, '.kn-logo.kn-one-colour': 8 } },
       text: { accordion: { '.kn-accordion': 1, 'details': 3, '.kn-quotation': 0 }, quotation: { '.kn-quotation': 1, '.kn-accordion': 0 }, 'callout-more': { '.kn-callout': 8 }, 'accordion-more': { '.kn-accordion': 1, 'details': 3 }, 'table-more': { '.kn-table-scroll': 1 } },
       buttons: { 'button-default': { '.kn-button': 6, 'a:not(.kn-button)': 2 }, buttons: { '.kn-button': 24, '[data-kn-type="label"]': 8 }, links: { 'a': 12, '[data-kn-type="label"]': 12 } },
       cards: { card: { '.kn-card': 3 }, 'card-unplated': { '.kn-card': 3 }, 'card-person': { '.kn-card': 3 }, 'content-card': { '.kn-content-card': 3 }, 'card-grid': { '.kn-card-grid': 2, '.kn-card': 6, '.grid-caption': 2 } },

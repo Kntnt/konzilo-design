@@ -23,6 +23,11 @@
   .kn-hero-logo { display: block; justify-self: start; inline-size: auto; block-size: auto; max-block-size: 4rem; max-inline-size: min(100%, 16rem); object-fit: contain; object-position: left center; margin-block-end: var(--kn-space-column-gap); }
   .kn-hero-logo:is([src$=".svg" i], [src*=".svg?" i], [src*=".svg#" i], [src^="data:image/svg" i]) { block-size: 4rem; }
   .kn-hero-logo:dir(rtl) { object-position: right center; }
+  /* The box round it, a logo the design may draw in one colour (logos.css), is as wide as the picture and takes its place
+     and its space, so that the fill lies on the picture, at the picture's start. */
+  .kn-hero-text > .kn-logo { --kn-one-colour-position: left center; display: block; justify-self: start; inline-size: fit-content; max-inline-size: min(100%, 16rem); margin-block-end: var(--kn-space-column-gap); }
+  .kn-hero-text > .kn-logo:dir(rtl) { --kn-one-colour-position: right center; }
+  .kn-logo > .kn-hero-logo { margin-block-end: 0; }
 
   /* With no picture beside it, the text block is as wide as its words and moves across the content width. Its own lines stay start-aligned. */
   .kn-hero:not([data-kn-picture]) .kn-hero-text { inline-size: fit-content; max-inline-size: 100%; }

@@ -1899,6 +1899,9 @@
     "section": {
       "picture-side": "start"
     },
+    "logos": {
+      "colors": "one"
+    },
     "layout": {
       "wide": 1200,
       "side-margin": {

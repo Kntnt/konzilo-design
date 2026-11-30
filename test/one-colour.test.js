@@ -39,6 +39,11 @@ test('narrowestVersion takes the narrowest version a srcset names, or the src wh
   assert.equal(narrowestVersion('/a.webp', ''), '/a.webp');
   // A srcset by densities says nothing of widths, and the src stands.
   assert.equal(narrowestVersion('/a.webp', '/a-2x.webp 2x, /a-1x.webp 1x'), '/a.webp');
+  // At least so wide, as a logo's mask asks: the narrowest that is, or the widest where none is (issue #9).
+  assert.equal(narrowestVersion('/a.webp', '/a-720.webp 720w, /a-360.webp 360w, /a-1600.webp 1600w', 576), '/a-720.webp');
+  assert.equal(narrowestVersion('/a.webp', '/a-720.webp 720w, /a-360.webp 360w', 720), '/a-720.webp');
+  assert.equal(narrowestVersion('/a.webp', '/a-509.webp 509w, /a-360.webp 360w', 576), '/a-509.webp');
+  assert.equal(narrowestVersion('/a.svg', undefined, 576), '/a.svg');
 });
 
 // The pictures: a black one-colour SVG, the same shape as a PNG with transparency, and a green PNG with none, a photo's
