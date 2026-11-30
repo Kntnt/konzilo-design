@@ -163,6 +163,16 @@ test('people\'s cards: each a person, its name no link, with no markers, picture
   ]);
 });
 
+test('a timeline marked by its headings takes no picture behind, no symbol and no picture in a step', () => {
+  none('cards', { markers: 'heading' }, [p('From a bed to a business'), h(3, '2011'), p('The first bed.'), h(3, '2019'), p('The greenhouse.')]);
+  refused('cards', { markers: 'heading', picture: 'behind' }, [h(3, '2011')], /^Steps marked by their headings take no picture behind and no symbol, which would be left out\. Leave out the picture and the symbol, or the markers\.$/);
+  refused('cards', { markers: 'heading', symbol: 'heading' }, [h(3, '2011'), image('A bed')], /^Steps marked by their headings take no picture behind and no symbol/);
+  assert.deepEqual(componentProblems('cards', { markers: 'heading' }, [h(3, '2011'), image('A bed'), p('The first bed.'), h(3, '2019'), { type: 'gallery', images: [image('One'), image('Two')], caption: null }, h(3, '2024'), p('Words.')]), [
+    'A step marked by its heading holds words and no picture, and the step “2011” has one, which would stand among the words with no place of its own. Leave out the picture, or the markers to draw cards.',
+    'A step marked by its heading holds words and no picture, and the step “2019” has one, which would stand among the words with no place of its own. Leave out the picture, or the markers to draw cards.',
+  ]);
+});
+
 test('the checks take what the core gives them and nothing more', () => {
   assert.deepEqual(componentProblems('cards'), ['Cards begin at their headings, each card at one, and these have none.']);
   assert.deepEqual(componentProblems('list', undefined, undefined), ['A styled list holds one Markdown list, and this holds none.']);

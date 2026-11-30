@@ -659,6 +659,41 @@ Head gardener
   assert.match(renderDirective('cards', { type: 'people' }, content, ctx), new RegExp(`<img class="kn-card-picture" src="/_astro/a\\.webp" srcset="[^"]+" sizes="${escape(sizes)}"`));
 });
 
+test('a timeline marked by its headings: each heading, its element and level kept, stands as its step\'s mark, every mark of the preview kept', () => {
+  const markdown = md`:::cards{markers="heading"}
+
+From a bed to a business
+
+### 2011
+
+The first bed, behind *the shed*.
+
+### 2019
+
+The greenhouse.
+
+:::`;
+  assert.equal(tight(page(markdown)), [
+    '<p>From a bed to a business</p>',
+    '<ol class="kn-timeline" data-kn-marker="heading">',
+    '<li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-6" id="2011">2011</h3><p>The first bed, behind <em>the shed</em>.</p></li>',
+    '<li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-6" id="2019">2019</h3><p>The greenhouse.</p></li>',
+    '</ol>',
+  ].join(''));
+  const preview = page(markdown, { preview: true });
+  const given = [...bodyHtml(markdown, { preview: true }).matchAll(/data-konzilo-block="([^"]+)"/g)].map((match) => match[1]);
+  const kept = new Set([...preview.matchAll(/data-konzilo-block="([^"]+)"/g)].map((match) => match[1]));
+  for (const mark of given) assert.ok(kept.has(mark), `the mark ${mark} is kept`);
+  assert.match(preview, /<h3 class="kn-timeline-heading" data-kn-type="heading-6" id="2011" data-konzilo-block="0\.1">2011<\/h3>/);
+  assert.equal(unmarked(preview), page(markdown));
+  // A heading that is not a number is a mark as it stands, and a numbering beside it is no other value of markers.
+  assert.match(page(md`:::cards{markers="heading"}
+
+### Spring 2019
+
+:::`), /<ol class="kn-timeline" data-kn-marker="heading"><li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-6" id="spring-2019">Spring 2019<\/h3><\/li><\/ol>/);
+});
+
 test('a card\'s picture and eyebrow are its own written before its heading or after it', () => {
   const card = (html) => [...html.matchAll(/<article class="kn-card"[^>]*>(.*?)<\/article>/g)].map((match) => [...match[1].matchAll(/src="([^"]+)"|kn-card-eyebrow"[^>]*>([^<]+)|<h3[^>]*>(?:<a[^>]*>)?([^<]+)/g)].map((one) => one[1] ?? one[2] ?? one[3]).join(' '));
   const after = page(md`::::cards

@@ -712,16 +712,19 @@ function cards(attrs, blocks, ctx) {
   // out, and the series stays one of people.
   const people = attrs.type === 'people';
   const pictured = items.some((item) => [...item.before, ...item.blocks].some((node) => pictureOf(node)));
-  const headingOf = (item, name) => tag(item.heading.tagName, { class: name, 'data-kn-type': 'heading-5', ...headingAttributes(item.heading) }, inner(item.heading));
+  const headingOf = (item, name, type = 'heading-5') => tag(item.heading.tagName, { class: name, 'data-kn-type': type, ...headingAttributes(item.heading) }, inner(item.heading));
   const withActions = items.map((item) => item.blocks.some(isActions));
   const actionCards = withActions.includes(true) && withActions.includes(false);
   if (people) {
     const options = { people, actionCards, count: items.length };
     return renderBlocks(intro, ctx) + tag('div', { class: 'kn-card-grid kn-cards' }, items.map((item) => card(item, options, ctx)));
   }
-  if (numbering['data-kn-numbering'] && !navigation) {
-    return renderBlocks(intro, ctx) + tag('ol', { class: 'kn-timeline', ...numbering }, items.map((item) => tag('li', { class: 'kn-timeline-item' },
-      headingOf(item, 'kn-timeline-heading'), renderBlocks([...item.before, ...item.blocks], placed(ctx, { series: items.length })))));
+  // Steps: numbered as written, or marked by their headings, each heading as written standing where a number would, in
+  // the mark's look.
+  const marked = attrs.markers === 'heading';
+  if ((marked || numbering['data-kn-numbering']) && !navigation) {
+    return renderBlocks(intro, ctx) + tag('ol', { class: 'kn-timeline', ...(marked ? { 'data-kn-marker': 'heading' } : numbering) }, items.map((item) => tag('li', { class: 'kn-timeline-item' },
+      headingOf(item, 'kn-timeline-heading', marked ? 'heading-6' : 'heading-5'), renderBlocks([...item.before, ...item.blocks], placed(ctx, { series: items.length })))));
   }
   if (sign['data-kn-sign'] && !pictured && !attrs.picture && !attrs.symbol && !navigation) {
     return renderBlocks(intro, ctx) + tag('ul', { class: 'kn-reasons', role: 'list', ...sign }, items.map((item) => tag('li', { class: 'kn-reason' },

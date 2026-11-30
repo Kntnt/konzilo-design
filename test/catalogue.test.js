@@ -46,6 +46,7 @@ const SHOWS = {
     card: [['Link · On a plate', 'Link · No plate', 'Person · On a plate', 'Person · No plate'], { '.kn-card': 4, '.kn-card[data-kn-variant="person"]': 2, '.kn-card[data-kn-surface]': 2 }],
     'content-card-and-content-row': [['Content Card', 'Content Row'], { '.kn-content-card': 3, '.kn-content-row': 2 }],
     'card-grid': [['2 columns', '3 columns', '4 columns'], { '.kn-card-grid': 3, '.kn-card': 9 }],
+    timeline: [['Numbered', 'Marked by their headings'], { '.kn-timeline': 2, '.kn-timeline[data-kn-numbering="decimal"]': 1, '.kn-timeline[data-kn-marker="heading"] h3.kn-timeline-heading': 3 }],
   },
   media: {
     'figure-and-video-player': [[], { '.kn-figure:not(.kn-video)': 1, '.kn-video': 1 }],

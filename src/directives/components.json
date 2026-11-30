@@ -97,8 +97,8 @@
       "markers": {
         "type": "string",
         "label": "Markers",
-        "pattern": "^(?:[v✓x✗]|\\((?:aa|[1aAiIα])\\)|(?:aa|[1aAiIα])[.)]?)$",
-        "refusal": "Cards take one marker: v or ✓ for a check, x or ✗ for a cross, or a numbering, 1, a, A, i, I, α or aa, with a full stop or a bracket after it, or in brackets. {value} is none of those."
+        "pattern": "^(?:[v✓x✗]|\\((?:aa|[1aAiIα])\\)|(?:aa|[1aAiIα])[.)]?|heading)$",
+        "refusal": "Cards take one marker: v or ✓ for a check, x or ✗ for a cross, a numbering, 1, a, A, i, I, α or aa, with a full stop or a bracket after it, or in brackets, or heading for steps marked by their headings, such as years. {value} is none of those."
       },
       "picture": {
         "type": "string",
