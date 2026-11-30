@@ -33,6 +33,7 @@ export function setupControls({ derive, coreCss, onChange }) {
       inputs.frame.width = Number(field('frame').value);
       inputs.page = { ...inputs.page, 'band-line': field('band-line').checked };
       inputs.section = { ...inputs.section, 'picture-side': field('picture-side').value };
+      inputs.logos = { ...inputs.logos, colors: field('logos-colors').value };
       const resolved = derive(inputs);
       const report = resolved['contrast-check'];
       if (report.status !== 'passed') throw new Error('Contrast failed. Previous design retained; try another colour.');

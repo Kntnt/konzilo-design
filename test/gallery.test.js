@@ -82,6 +82,11 @@ test('built gallery embeds every resource and the actual bundle runs without cry
   ui.fields['picture-side'].value = 'corners';
   ui.listeners.change({ target: ui.fields['picture-side'] });
   assert.match(ui.style.textContent, /--kn-section-picture-side: corners;/);
+  // The colours of the logos, which the core writes for logos.css (issue #9).
+  assert.match(ui.style.textContent, /--kn-logos-colors: one;/);
+  ui.fields['logos-colors'].value = 'own';
+  ui.listeners.change({ target: ui.fields['logos-colors'] });
+  assert.match(ui.style.textContent, /--kn-logos-colors: own;/);
   ui.fields.mode.value = 'dark';
   ui.listeners.change({ target: ui.fields.mode });
   assert.equal(ui.document.documentElement.dataset.knMode, 'dark');
@@ -179,8 +184,8 @@ test('every design control is described by a tooltip', () => {
   const form = html.match(/<form class="g-form"[\s\S]*?<\/form>/)[0];
   const controls = [...form.matchAll(/<(?:input|select)\b[^>]*>/g)].map(([tag]) => tag);
   // 14 since 2026-11-25: Line between bands, the design's page.band-line (issue #30); 15 the same day: The picture's
-  // side, the design's section.picture-side (issue #37).
-  assert.equal(controls.length, 15);
+  // side, the design's section.picture-side (issue #37); 16 since 2026-11-30: Logos, the design's logos.colors (issue #9).
+  assert.equal(controls.length, 16);
   for (const tag of controls) {
     const id = tag.match(/aria-describedby="([^"]+)"/)?.[1];
     assert.ok(id, tag);
@@ -505,7 +510,7 @@ test('the directive chapters show every directive and variant as the contract wr
   // The hero's additions, and a trail that hides its last level.
   const hero = one(tree, '#directive-hero');
   assert.equal(hero.attributes['data-kn-surface'], 'accent');
-  for (const part of ['.kn-breadcrumbs[data-kn-current="false"]', '.kn-hero-logo', '.kn-heading-group-deck a', '.kn-actions', '.kn-fine-print', '.kn-hero-media img']) assert.ok(one(hero, part), part);
+  for (const part of ['.kn-breadcrumbs[data-kn-current="false"]', '.kn-logo.kn-one-colour .kn-hero-logo', '.kn-heading-group-deck a', '.kn-actions', '.kn-fine-print', '.kn-hero-media img']) assert.ok(one(hero, part), part);
   assert.equal(one(one(tree, '#directive-hero-text'), '.kn-hero-media'), undefined);
   // A hero of its own height, as height="third" writes it, beside one of the design's.
   assert.equal(hero.attributes['data-kn-height'], 'two-thirds');
@@ -544,7 +549,9 @@ test('the directive chapters show every directive and variant as the contract wr
   for (const part of ['ol[start="3"]', 'ul[data-kn-sign="check"]', 'ul[data-kn-sign="cross"]', '.contains-task-list', 'input[checked]']) assert.ok(one(lists, part), part);
   assert.ok(one(tree, '.kn-description-list dd'));
   assert.ok(has(tree, '.kn-value-list-value', 'a[href^="tel:"]'));
-  assert.ok(has(tree, '.kn-logos-list', 'a img'));
+  // Logos as one-colour pictures, on the page and on inverse, where a dark logo of its own colours would be lost (issue #9).
+  assert.ok(has(tree, '.kn-logos-list', 'a', '.kn-logo.kn-one-colour', 'img'));
+  for (const surface of ['page', 'inverse']) assert.ok(all(tree, 'section.kn-section').some((band) => (band.attributes['data-kn-surface'] ?? 'page') === surface && has(band, '.kn-logos-list', '.kn-logo.kn-one-colour', 'img')), surface);
   // Key figures as :::list{type="figures"} writes them, under their label, one with a note (issue #48).
   const figures = one(tree, '#directive-figures');
   assert.ok(elements(body(figures)).some((node) => node.name === 'p' && node.attributes['data-kn-type'] === 'label'));

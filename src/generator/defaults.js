@@ -5,6 +5,9 @@ export const SYSTEM_SERIF = 'Georgia, serif';
 // The sides a section's picture may take, `section.picture-side` (issue #37), with the words the tool's and the gallery's
 // controls name them by.
 export const PICTURE_SIDES = Object.freeze([['start', 'On the left'], ['alternate', 'Alternating'], ['corners', 'Corner to corner'], ['corners-bleed', 'Corner to corner, to the window\'s edge']]);
+// The colours a hero's logo and a list's logos are drawn in, `logos.colors` (issue #9), with the words the tool's and the
+// gallery's controls name them by: one, the text's colour of the Surface they stand on, or their own, as their files have them.
+export const LOGO_COLORS = Object.freeze([['one', 'In one colour'], ['own', 'In their own colours']]);
 
 const defaults = {
   'brand-colors': { primary: '#168b83' },
@@ -40,6 +43,7 @@ const defaults = {
   hero: { picture: 'behind', surface: 'none', overlay: 'dark', height: 'half', place: 'bottom', align: 'start', type: 'heading-1', h1: 'hero' },
   tabs: { 'rule-place': 'below' },
   section: { 'picture-side': 'start' },
+  logos: { colors: 'one' },
   'corner-profile': 25,
   'density-profile': 75,
 };

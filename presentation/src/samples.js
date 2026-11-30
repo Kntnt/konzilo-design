@@ -45,6 +45,16 @@ export function pictures(ramps, own = {}) {
     people: [0, 1, 2, 3].map((index) => own[`person-${index + 1}`] ?? person(index)),
   };
 }
+// Invented logos of made-up names, each in colours of its own, as a list of logos holds them (issue #9): a design draws
+// them in one colour, the text's of the band they stand on, or as their files have them. Self-contained SVG files.
+const mark = (width, height, body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${body}</svg>`)}`;
+const wordmark = (x, y, size, text, fill) => `<text x="${x}" y="${y}" font-family="system-ui, sans-serif" font-size="${size}" font-weight="700" fill="${fill}">${text}</text>`;
+export const logoSamples = [
+  { name: 'Northwind', src: mark(300, 80, `<circle cx="40" cy="40" r="26" fill="#d9572b"/>${wordmark(80, 52, 32, 'Northwind', '#23313a')}`) },
+  { name: 'Bluebell', src: mark(120, 120, `<rect x="10" y="10" width="100" height="100" rx="18" fill="#2d5fa8"/>${wordmark(30, 76, 40, 'BB', '#ffffff')}`) },
+  { name: 'Ridge', src: mark(90, 140, `<path d="M45 10 80 70H10Z" fill="#3c8a4e"/>${wordmark(8, 118, 22, 'Ridge', '#1f2a24')}`) },
+  { name: 'Halden Press', src: mark(300, 70, `<rect x="8" y="14" width="42" height="42" rx="4" fill="none" stroke="#7a3f98" stroke-width="6"/>${wordmark(64, 48, 30, 'Halden Press', '#2b2233')}`) },
+];
 // Where a sample's link leads: nowhere but a fragment named for its words.
 export const anchor = (label) => `#${label.trim().toLowerCase().replace(/\s+/g, '-')}`;
 // A site's menu at a typical size. The link menu shows the first three, and the menu button all of them.

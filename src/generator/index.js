@@ -53,6 +53,7 @@ export function derive(inputs) {
     hero: settings.hero,
     tabs: settings.tabs,
     section: settings.section,
+    logos: settings.logos,
     layout: {
       wide: settings.layout.wide,
       'side-margin': endpoints(16, 48),

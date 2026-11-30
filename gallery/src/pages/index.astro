@@ -39,7 +39,7 @@ import TableOfContents from '../../../src/components/TableOfContents.astro';
 import { workshopColumns, workshopRows, totalsColumns, totalsRows, totalsFooter, wideColumns, wideRows, questions, contentsHeadings } from '../content-samples';
 import { icons } from '../../../src/components/icons.js';
 import { derive } from '../../../src/generator/index.js';
-import { PICTURE_SIDES } from '../../../src/generator/defaults.js';
+import { LOGO_COLORS, PICTURE_SIDES } from '../../../src/generator/defaults.js';
 import { coreCss } from '../../../src/css/index.js';
 import { galleryInputs, typefaceCases, typefaceChoices } from '../design.js';
 import '../fonts.css';
@@ -75,6 +75,7 @@ const tips = {
   frame: 'A solid outline around buttons and cards with a Surface of their own, from 0 to 3 pixels; 0 means none. Applies when you release the slider.',
   'band-line': 'A thin line between two bands of one colour, as wide as the content. Each band then keeps its full space; without it, the two share one band\'s space. Never between two colours.',
   'picture-side': 'Where a section\'s picture stands beside its text: on the left in every section, alternating from one section to the next, or alternating with the pictures meeting corner to corner, within the content or out to the window\'s edge.',
+  'logos-colors': 'A hero\'s logo and the logos of a list: in one colour, the text\'s of the colour they stand on, so that they hold on every colour and in both modes, or in their own colours, as their files have them. A photo stays as it is.',
 };
 const sliders = [
   { id: 'corner', label: 'Corners', value: settings['corner-profile'], max: 100, step: 1 },
@@ -197,6 +198,7 @@ const bandRows = { page: ['Link', 'Article', 'Person'], tint: ['Link', 'Article'
         <label class="g-field"><span>Monospace</span><select name="monospace-typeface" aria-describedby="g-tip-monospace-typeface">{typefaceChoices.monospace.map(({ label, value }) => <option value={value}>{label}</option>)}</select><span class="g-tip" id="g-tip-monospace-typeface" role="tooltip" aria-hidden="true" data-kn-surface="inverse">{tips['monospace-typeface']}</span></label>
         <label class="g-field"><span>Line between bands</span><input type="checkbox" name="band-line" aria-describedby="g-tip-band-line" checked={Boolean(settings.page?.['band-line'])} /><span class="g-tip" id="g-tip-band-line" role="tooltip" aria-hidden="true" data-kn-surface="inverse">{tips['band-line']}</span></label>
         <label class="g-field"><span>The picture's side</span><select name="picture-side" aria-describedby="g-tip-picture-side">{PICTURE_SIDES.map(([value, label]) => <option value={value} selected={settings.section?.['picture-side'] === value}>{label}</option>)}</select><span class="g-tip" id="g-tip-picture-side" role="tooltip" aria-hidden="true" data-kn-surface="inverse">{tips['picture-side']}</span></label>
+        <label class="g-field"><span>Logos</span><select name="logos-colors" aria-describedby="g-tip-logos-colors">{LOGO_COLORS.map(([value, label]) => <option value={value} selected={settings.logos?.colors === value}>{label}</option>)}</select><span class="g-tip" id="g-tip-logos-colors" role="tooltip" aria-hidden="true" data-kn-surface="inverse">{tips['logos-colors']}</span></label>
         <label class="g-field"><span>Labels</span><select name="label" aria-describedby="g-tip-label"><option value="main">Main typeface</option><option value="monospace">Monospace</option></select><span class="g-tip" id="g-tip-label" role="tooltip" aria-hidden="true" data-kn-surface="inverse">{tips['label']}</span></label>
         {sliders.map(({ id, label, value, max, step }) => <label class="g-field" for={`g-${id}`}><span class="g-field-label">{label}<output for={`g-${id}`} id={`g-${id}-value`}>{value}</output></span><input id={`g-${id}`} name={id} type="range" min="0" max={max} step={step} value={value} aria-describedby={`g-tip-${id}`} /><span class="g-tip" id={`g-tip-${id}`} role="tooltip" aria-hidden="true" data-kn-surface="inverse">{tips[id]}</span></label>)}
       </form>

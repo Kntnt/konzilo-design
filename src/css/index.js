@@ -86,6 +86,10 @@ export function coreCss(r) {
   // Where a section's picture beside its text stands, which section.css reads by a style query: a site writes its
   // sections' HTML, so the design's choice reaches it here, and a file resolved before the choice existed has it at the start.
   put('section-picture-side', r.section?.['picture-side'] ?? 'start');
+  // Whether a hero's logo and a list's logos are drawn in one colour or as their files, which logos.css reads by a style
+  // query: a site writes its logos' HTML, so the design's choice reaches it here, and a file resolved before the choice
+  // existed has them in one colour, the default.
+  put('logos-colors', r.logos?.colors ?? 'one');
   // The logo's height in the header and the footer's brand, which brand.css and header.css read; a file resolved before
   // the setting existed has the height every logo had then.
   put('header-logo-height', rem(r.header?.['logo-height'] ?? 36));

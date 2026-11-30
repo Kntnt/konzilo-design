@@ -507,6 +507,8 @@ Optional `inputs.tabs` passes with its default to `resolved.tabs` too (2026-11-1
 
 Optional `inputs.section` passes with its default to `resolved.section` in the same way (2026-11-25, issue #37), and is written in the core CSS for the same reason, since a site writes its sections' HTML itself: `--kn-section-picture-side` on `:root` is `section.picture-side`, `start` (the default), `alternate`, `corners` or `corners-bleed`, or `start` where a file resolved before it has no `section`, and `section.css` reads it by a style query (directives.md, `section`, The side of the picture).
 
+Optional `inputs.logos` passes with its default to `resolved.logos` in the same way (2026-11-30, issue #9), and is written in the core CSS for the same reason, since a site writes its logos' HTML itself: `--kn-logos-colors` on `:root` is `logos.colors`, `one` (the default) or `own`, or `one` where a file resolved before it has no `logos`, and `logos.css` reads it by a style query (directives.md, `type="logos"`, The colours of the logos).
+
 Optional `inputs.type.roles` sets a role's look: `main` (body, lead and small text),
 `heading`, `heading-1`, `display`, `label` and `monospace`, each with optional `weight`,
 `letter-spacing`, `axes` (variation axes by tag) and `features` (OpenType tags). A style

@@ -123,7 +123,7 @@ Start small and let the beds **widen** year by year.
   assert.equal(tight(unmarked(beside).replace(iconHtml('house', 'kn-breadcrumbs-house'), '<house>')), [
     '<section class="kn-band kn-hero" data-kn-surface="tint" data-kn-picture="end" data-kn-height="two-thirds"><div class="kn-band-content kn-hero-content"><div class="kn-hero-text">',
     '<nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small" data-kn-separator="slash" data-kn-home="word" data-kn-current="true" data-kn-narrow="trail"><ol role="list"><li><a href="/"><house><span class="kn-breadcrumbs-label">Home</span></a></li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"></span><a href="/guides/"><span class="kn-breadcrumbs-label">Guides</span></a></li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"></span><span aria-current="page">Planning a garden</span></li></ol></nav>',
-    '<img class="kn-hero-logo" src="/media/logo.svg" alt="Example Gardens" loading="eager">',
+    '<span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url(&quot;/media/logo.svg&quot;)"><img class="kn-hero-logo" src="/media/logo.svg" alt="Example Gardens" loading="eager"></span>',
     '<hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">A guide</p><h1 class="kn-heading-group-heading" data-kn-type="heading-1">Planning a garden</h1><p class="kn-heading-group-deck" data-kn-type="lead">Start small and let the beds <strong>widen</strong> year by year.</p></hgroup>',
     '<ul class="kn-actions" role="list"><li><a class="kn-action" href="/start/" data-kn-main>Get started</a></li><li><a class="kn-action" href="/more/">Read more</a></li></ul>',
     '<p class="kn-fine-print" data-kn-type="small">Free for the first month.</p>',
@@ -133,7 +133,8 @@ Start small and let the beds **widen** year by year.
   // The design's picture behind: the picture's Surface for both, its picture the band's, after its content.
   const behind = page(markdown, { design: testDesign({ hero: { picture: 'behind', overlay: 'dark' } }) });
   assert.match(behind, /^<section class="kn-band kn-hero" data-kn-surface="picture-dark"[^>]*>/);
-  assert.doesNotMatch(behind, /\sstyle=/);
+  // No style but the logo's shape, a one-colour picture's (issue #9).
+  assert.deepEqual([...behind.matchAll(/\sstyle="([^"]*)"/g)].map(([, value]) => value), ['--kn-one-colour-shape: url(&quot;/media/logo.svg&quot;)']);
   assert.match(unmarked(behind), /<\/div><\/div><img class="kn-band-picture" src="\/media\/beds\.webp" alt="Raised beds in the spring" loading="eager"><\/section>\s*$/);
   assert.doesNotMatch(behind, /kn-hero-media/);
   // Left out, the surface is the design's; the design's none is no Surface at all.
@@ -325,7 +326,7 @@ For a small space.
   A caption from the library.
 
 :::`, { warn });
-  assert.match(logos, /<li><img src="\/media\/a\.svg" alt="A name"><\/li>/);
+  assert.match(logos, /<li><span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/a\.svg&quot;\)"><img src="\/media\/a\.svg" alt="A name"><\/span><\/li>/);
   for (const html of [hero, cards, logos]) assert.doesNotMatch(html, /figcaption|A caption from the library/);
   assert.deepEqual(warnings, []);
 });
@@ -459,7 +460,17 @@ Trusted by
 - [![Another name](/media/b.svg)](https://b.example/)
 
 :::`);
-  assert.match(logos, /<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by<\/p><ul class="kn-logos-list" role="list" aria-labelledby="logos-1"><li><img src="\/media\/a\.svg" alt="A name"><\/li><li><a href="https:\/\/b\.example\/"><img src="\/media\/b\.svg" alt="Another name"><\/a><\/li><\/ul><\/div>/);
+  assert.match(logos, /<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by<\/p><ul class="kn-logos-list" role="list" aria-labelledby="logos-1"><li><span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/a\.svg&quot;\)"><img src="\/media\/a\.svg" alt="A name"><\/span><\/li><li><a href="https:\/\/b\.example\/"><span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/b\.svg&quot;\)"><img src="\/media\/b\.svg" alt="Another name"><\/span><\/a><\/li><\/ul><\/div>/);
+  // A logo with versions: the mask reads the narrowest that covers the widest a logo is drawn at, 18rem in a list and
+  // 16rem in a hero, at density 2, or the widest where none does (issue #9).
+  const logoOf = (html) => /<span class="kn-logo kn-one-colour" style="--kn-one-colour-shape: url\(&quot;([^&]+)&quot;\)"><img [^>]*src="\/_astro\/m_1600\.webp"/.exec(html)?.[1];
+  const versioned = (sizes) => `<img src="/_astro/m_1600.webp" srcset="${sizes.map((width) => `/_astro/m_${width}.webp ${width}w`).join(', ')}" alt="A mark" width="1600" height="400">`;
+  const listed = (sizes) => renderDirective('list', { type: 'logos' }, htmlToHast(`<ul><li>${versioned(sizes)}</li></ul>`, { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
+  assert.equal(logoOf(listed([360, 509, 720, 1018, 1600])), '/_astro/m_720.webp');
+  assert.equal(logoOf(listed([360, 509])), '/_astro/m_509.webp');
+  const opening = renderDirective('hero', {}, htmlToHast(`<p>${versioned([360, 509, 720, 1600])}</p><p>Words.</p>`, { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
+  assert.equal(logoOf(opening), '/_astro/m_720.webp');
+  assert.equal(logoOf(renderDirective('hero', {}, htmlToHast(`<p>${versioned([360, 512, 1600])}</p><p>Words.</p>`, { fragment: true }), pageContext({ design: testDesign(), title: 'T' }))), '/_astro/m_512.webp');
   assert.match(page(md`:::list{type="actions"}
 
 - [LinkedIn](https://www.linkedin.com/company/example)

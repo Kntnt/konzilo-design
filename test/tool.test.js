@@ -84,14 +84,16 @@ test('the default design\'s resolved JSON and core CSS change only on purpose', 
   // does not move. Changed on purpose 2026-11-25: the space role band-run is retired, and the page's band-line, off by
   // default, passes to resolved and the core writes it as --kn-page-band-line (page.md, point 3); nothing else moves. Changed on
   // purpose 2026-11-25: the design's section, its pictures at the start by default, passes to resolved and the core writes
-  // where they stand as --kn-section-picture-side (directives.md, section); nothing else moves.
+  // where they stand as --kn-section-picture-side (directives.md, section); nothing else moves. Changed on purpose
+  // 2026-11-30: the design's logos, in one colour by default, pass to resolved and the core writes their colours as
+  // --kn-logos-colors (directives.md, `type="logos"`; issue #9); nothing else moves.
   assert.equal(
     hash(JSON.stringify({ ...r, 'generator-version': '' })),
-    '5b63ba9335c79b9cb0b013dd19ce3d5ca56a0095a5bae4df6577dfde60ba37df',
+    '7ecc1a3a5634aa13199081c41a30fe272f30102042e57f5e533f44a4ff9bd733',
   );
   assert.equal(
     hash(coreCss(r)),
-    'd3d55d1fc809d2b1fa622f5564a7df167bb34b692a19ad425ac3e15ae5603e74',
+    '3c3bb1ba4713c8ae7a68e6363c41aa3d6e9f5a27d22d8826c2a457f5bf1e6fc7',
   );
 });
 

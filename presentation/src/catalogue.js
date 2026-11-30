@@ -12,6 +12,7 @@ export const CATALOGUE = {
     { components: ['Section'], specimens: [['section-pictures']] },
     { components: ['Text and Image'], specimens: [['text-image', 'Picture right'], ['text-image-start', 'Picture left']] },
     { components: ['CTA Band', 'Key Figures'], specimens: [['cta-band']] },
+    { components: ['Logos'], specimens: [['logos']] },
   ],
   text: [
     { components: ['Body Text', 'Heading Group'], specimens: [['body-text']] },

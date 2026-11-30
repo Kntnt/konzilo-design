@@ -283,6 +283,9 @@
         "section": {
           "$ref": "#/$defs/section-settings"
         },
+        "logos": {
+          "$ref": "#/$defs/logos-settings"
+        },
         "brand-colors": {
           "type": "object",
           "properties": {
@@ -1130,6 +1133,9 @@
         },
         "section": {
           "$ref": "#/$defs/section-settings"
+        },
+        "logos": {
+          "$ref": "#/$defs/logos-settings"
         },
         "type-scale": {
           "type": "object",
@@ -3618,6 +3624,22 @@
             "alternate",
             "corners",
             "corners-bleed"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "logos-settings": {
+      "type": "object",
+      "description": "The design's choices for every logo the page shows in its content, a hero's logo and each logo of a list of logos (docs/spec/directives.md, `hero` and `type=\"logos\"`); not the header's and the footer's, which are the design's own. Absent in a file resolved before it existed (2026-11-30), which then draws them in one colour.",
+      "properties": {
+        "colors": {
+          "type": "string",
+          "description": "The colours a logo is drawn in: one, the text colour of the Surface it stands on, by its own shape, so that it holds on every Surface and in both modes; or its own, as its file has them. A picture with no transparency, such as a photo, is drawn as it is either way. Written by the core CSS as --kn-logos-colors.",
+          "enum": [
+            "one",
+            "own"
           ]
         }
       },

@@ -225,6 +225,7 @@ test('copy has no unused keys and all values are strings', async () => {
     ...['primary', 'secondary', 'tertiary'].map((name) => `colour.${name}.job`),
     ...['third', 'half', 'two-thirds', 'full'].map((name) => `opening.height.${name}`),
     ...['start', 'alternate', 'corners', 'corners-bleed'].map((name) => `sections.picture-side.${name}`),
+    ...['one', 'own'].map((name) => `sections.logos.${name}`),
     ...['body', 'gallery', 'lightbox', 'hero', 'card'].map((name) => `images.${name}`),
     ...['behind', 'beside', 'none'].map((name) => `images.hero.${name}`),
     ...['context', 'widths', 'sizes', 'ratio', 'picture', 'place'].map((name) => `details.images.${name}`),
@@ -275,8 +276,9 @@ test('offline ZIP reader works from file URLs for normal, primary-only and stres
         model.inputs.header = { translucent: true };
       }
       // Three colours that keep accent and focus in the primary, bands on one background parted by a hairline,
-      // sections whose pictures meet corner to corner out to the window's edge, and an opening's picture beside its text.
-      if (fixture === 'stress') Object.assign(model.inputs, { 'accent-color': 'primary', page: { 'band-line': true }, section: { 'picture-side': 'corners-bleed' }, hero: { picture: 'end' } });
+      // sections whose pictures meet corner to corner out to the window's edge, an opening's picture beside its text, and
+      // logos in their own colours.
+      if (fixture === 'stress') Object.assign(model.inputs, { 'accent-color': 'primary', page: { 'band-line': true }, section: { 'picture-side': 'corners-bleed' }, hero: { picture: 'end' }, logos: { colors: 'own' } });
       model.project.introduction = 'A short introduction.\n\nA second paragraph with <literal> text.';
       model.project.contact = { name: 'Design owner', email: 'review@example.invalid' };
       model.project.explanations = Object.fromEntries(['colour', 'typefaces', 'type-scale', 'space-shape', 'shadow', 'components'].map((key) => [key, 'A choice made for clear information.\n\nA second reason.']));
@@ -298,6 +300,9 @@ test('offline ZIP reader works from file URLs for normal, primary-only and stres
       const side = `sections.picture-side.${fixture === 'stress' ? 'corners-bleed' : 'start'}`;
       const words = (key) => copy[key].split("'").at(-1);
       assert.ok(html.includes(words(side)) && !html.includes(words(fixture === 'stress' ? 'sections.picture-side.start' : 'sections.picture-side.corners-bleed')), `${fixture}: ${side}`);
+      // The Sections page says the colours this design draws its logos in, one where the file sets nothing (issue #9).
+      const [logos, others] = fixture === 'stress' ? ['sections.logos.own', 'sections.logos.one'] : ['sections.logos.one', 'sections.logos.own'];
+      assert.ok(html.includes(words(logos)) && !html.includes(words(others)), `${fixture}: ${logos}`);
       // The Page page says how two bands on one background meet in this design (page.md, point 3).
       const [bands, other] = fixture === 'stress' ? ['page.bands-parted', 'page.bands-shared'] : ['page.bands-shared', 'page.bands-parted'];
       const opening = (key) => copy[key].split(/['{]/)[0];
