@@ -658,6 +658,19 @@ test('a hero\'s logoColors and a list of logos\' colors are written as data-kn-c
   assert.doesNotMatch(hero('') + logos(''), /data-kn-colors/);
   // A hero without a logo has none to colour.
   assert.doesNotMatch(page('::::hero{logoColors="own"}\n\nWords.\n\n::::'), /data-kn-colors/);
+  // Each directive takes the values its own declaration gives: a value added to one is written there and not by the other.
+  const declared = { hero: components.hero.attributes.logoColors.values, list: components.list.attributes.colors.values };
+  try {
+    declared.hero.push('hero-only');
+    declared.list.push('list-only');
+    assert.match(hero('{logoColors="hero-only"}'), /data-kn-colors="hero-only"/);
+    assert.equal(logos(' colors="hero-only"'), logos(''));
+    assert.match(logos(' colors="list-only"'), /data-kn-colors="list-only"/);
+    assert.equal(hero('{logoColors="list-only"}'), hero(''));
+  } finally {
+    declared.hero.pop();
+    declared.list.pop();
+  }
 });
 
 test('a list is drawn by its type: markers, description, values, logos and actions with a known service', () => {
