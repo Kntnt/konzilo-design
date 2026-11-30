@@ -141,6 +141,8 @@ const itemText = (item) => quoted(textOf(item.children) || '…');
 
 function list(attributes, blocks) {
   const reasons = [];
+  // A list's own colours are its logos' (issue #52); any other list has none for them to decide.
+  if (attributes.colors !== undefined && attributes.type !== 'logos') reasons.push(`Only a styled list of logos takes colours, so colors="${attributes.colors}" would be dropped. Leave it out, or make the list's type logos.`);
   const lists = blocks.filter((block) => block.type === 'list');
   if (lists.length !== 1) {
     reasons.push(lists.length === 0

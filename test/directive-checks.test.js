@@ -140,6 +140,20 @@ test('a styled list holds one Markdown list, of the form its type asks', () => {
   refused('list', { type: 'logos' }, [list(item('A name'))], /Each logo in a styled list of logos is one picture, or one picture that is a link, and “A name” is not/);
 });
 
+// A list's logos in colours of its own (issue #52): `colors` decides a list of logos' colours, and any other list has no
+// logos for it to decide, so it would be dropped. Its value the core checks by the declaration.
+test('a styled list takes colors with the type logos alone', () => {
+  const logos = [list(item(image('A name')))];
+  for (const colors of ['one', 'own']) none('list', { type: 'logos', colors }, logos);
+  for (const type of [undefined, 'actions', 'values', 'description', 'figures']) {
+    const attributes = { ...(type ? { type } : {}), colors: 'own' };
+    const blocks = type === 'actions' ? [list(item(a('/one/', 'One')))] : type === 'values' || type === 'description' ? [list(item('A label', list(item('A value'))))] : type === 'figures' ? [list(item([strong('1'), ' one']))] : [list(item('One'))];
+    assert.deepEqual(componentProblems('list', attributes, blocks), ['Only a styled list of logos takes colours, so colors="own" would be dropped. Leave it out, or make the list\'s type logos.'], String(type));
+  }
+  // Refused beside the list's other faults, not in their place.
+  assert.equal(componentProblems('list', { colors: 'one' }, [p('Only words.')]).length, 2);
+});
+
 test('a styled list of figures: each item a value in bold, its words after it, and at most one note under it', () => {
   none('list', { type: 'figures' }, [p('In numbers'), list(item([strong('120'), ' gardens planted']), item([strong('15'), ' years in the trade'], list(item('Since the first bed in 2011.'))))]);
   const how = /Each figure in a styled list of figures begins with its value in bold, its words after it, and at most one note under it, written as an item inside it, and “120 gardens planted” does not begin with its value in bold\./;

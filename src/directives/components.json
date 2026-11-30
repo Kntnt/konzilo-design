@@ -15,6 +15,12 @@
         "label": "Height",
         "values": ["third", "half", "two-thirds", "full"],
         "refusal": "An opening's height is third, half, two-thirds or full, its share of the screen, not {value}. Leave it out for the design's own."
+      },
+      "logoColors": {
+        "type": "string",
+        "label": "Logo's colours",
+        "values": ["one", "own"],
+        "refusal": "An opening's logo is drawn in one colour, one, or in its own colours, as its file has them, own, not {value}. Leave it out for the design's own."
       }
     }
   },
@@ -86,6 +92,12 @@
         "label": "Markers",
         "pattern": "^(?:[v✓x✗]|\\((?:aa|[1aAiIα])(?:\\.(?:aa|[1aAiIα]))*\\)|(?:aa|[1aAiIα])(?:\\.(?:aa|[1aAiIα]))*[.)]?)?(?:/(?:[v✓x✗]|\\((?:aa|[1aAiIα])(?:\\.(?:aa|[1aAiIα]))*\\)|(?:aa|[1aAiIα])(?:\\.(?:aa|[1aAiIα]))*[.)]?)?)*$",
         "refusal": "Markers are one value for each level, the levels apart by /: v or ✓ for a check, x or ✗ for a cross, or a numbering, 1, a, A, i, I, α or aa, with a full stop or a bracket after it, or in brackets, and dotted below the first level, such as 1./a) or 1/1.1. {value} is none of those."
+      },
+      "colors": {
+        "type": "string",
+        "label": "Logos' colours",
+        "values": ["one", "own"],
+        "refusal": "A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not {value}. Leave it out for the design's own."
       }
     }
   },
