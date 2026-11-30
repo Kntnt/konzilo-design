@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A card's symbol takes the accent of the Surface its card stands on, in both modes. `symbol="item"` and `symbol="heading"` draw the picture by its own shape: the span round it lays a fill in the accent over it, masked by the picture, so a one-colour SVG, or a WebP or PNG with transparency, becomes its shape in the accent on `page`, `inverse`, `brand` and every other Surface, and follows the mode. A picture of several colours becomes its outline in one. A picture with no transparency, such as a photo, would become a filled box, so it is drawn as it is: the CSS reads the picture's four corners, and where all four are opaque the picture shows and the fill does not. No script runs, no SVG is inlined and no file of the site's media is read; the Konzilo core is unchanged, and still writes every picture as an `<img>`. Until now a symbol kept the colours of its file, since the accent reached only an inline SVG (directives.md, `symbol="item"` and `symbol="heading"`).
+- The `<img>` stays as the core wrote it, so its alternative text is its name, and a symbol's, which is empty, leaves it decorative. In forced colours the symbol is drawn in the system's text colour, and in print it prints in the accent. Its box, size and place are as before.
+- The span carries the mask's address in its `style`, `--kn-one-colour-shape`, the one inline style the package writes; the core's content security policy admits it by its hash. The address is the narrowest version in the core's `srcset`, or the `src` of an SVG. Where a site's policy refuses the style, or the address is relative to the page, the symbol is drawn as its file, as before.
+
+### Added
+
+- The one-colour picture, which a logo can use too: the class `kn-one-colour` in `one-colour.css`, filled with the colour of its text and placed by `--kn-one-colour-position`, and `oneColour(src, attributes)` and `narrowestVersion(src, srcset)` in `src/components/one-colour.js`, also exported from `@kntnt/konzilo-design/directives`. DESIGN.md says how a symbol is drawn, and the gallery's symbols are one-colour pictures, with a photo beside them drawn as it is. This builds issue #3.
+
 ## [0.16.1] – 2026-11-28
 
 ### Fixed

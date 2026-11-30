@@ -579,9 +579,10 @@ test('the directive chapters show every directive and variant as the contract wr
   assert.ok(all(choice, '.kn-choice-panel').some((panel) => panel.attributes['data-kn-surface'] && one(panel, 'form.konzilo-form')));
   assert.ok(all(choice, '.kn-choice-panel').some((panel) => !panel.attributes['data-kn-surface']));
   assert.ok(has(tree, '#directive-toc', '.kn-aside-block[data-kn-sticky="true"]', '.kn-toc[data-kn-follow]'));
-  // No inline style in what a site writes, and no runtime for what CSS does.
+  // No inline style in what a site writes but a one-colour picture's shape, and no runtime for what CSS does.
   const written = html.slice(html.indexOf('id="directive-hero"'));
-  assert.doesNotMatch(written.slice(0, written.indexOf('<footer')), /\sstyle="/);
+  const styles = [...written.slice(0, written.indexOf('<footer')).matchAll(/\sstyle="([^"]*)"/g)].map(([, value]) => value);
+  assert.ok(styles.length > 0 && styles.every((value) => /^--kn-one-colour-shape: url\(&quot;[^"]*&quot;\)$/.test(value)), styles.find((value) => !value.startsWith('--kn-one-colour-shape')));
   const bundle = [...html.matchAll(/<script\b[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/gi)].map(([, js]) => js).join('\n');
   // No runtime for tabs, a choice, a section's head or a Reading Area (principles.md).
   for (const gone of ['setupTabs', 'setupChoices', 'setupSections', 'setupReadingAreas', 'konzilo-preview-show']) assert.ok(!bundle.includes(gone), gone);

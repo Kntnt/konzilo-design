@@ -504,14 +504,17 @@ Its text.
 ![A symbol](/media/s.svg)
 
 ::::`);
-  assert.match(symbols, /<div class="kn-card-grid kn-cards" data-kn-symbol="heading"><article class="kn-card"><h3 class="kn-card-heading" data-kn-type="heading-5" id="a-heading"><span class="kn-card-symbol"><img src="\/media\/s\.svg" alt><\/span>A heading<\/h3><\/article>/);
+  assert.match(symbols, /<div class="kn-card-grid kn-cards" data-kn-symbol="heading"><article class="kn-card"><h3 class="kn-card-heading" data-kn-type="heading-5" id="a-heading"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span>A heading<\/h3><\/article>/);
   assert.match(page(md`::::cards{symbol="item" markers="v"}
 
 ### A heading
 
 ![A symbol](/media/s.svg)
 
-::::`), /<div class="kn-card-grid kn-cards" data-kn-sign="check" data-kn-symbol="item"><article class="kn-card"><span class="kn-card-symbol"><img src="\/media\/s\.svg" alt><\/span><h3/);
+::::`), /<div class="kn-card-grid kn-cards" data-kn-sign="check" data-kn-symbol="item"><article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3/);
+  // A picture with versions: the mask reads the narrowest, which covers a symbol's box at any density.
+  const versions = renderDirective('cards', { symbol: 'item' }, htmlToHast('<h3>A heading</h3><p><img src="/_astro/m_1600.webp" srcset="/_astro/m_720.webp 720w, /_astro/m_360.webp 360w, /_astro/m_1600.webp 1600w" alt="A mark" width="1600" height="1600"></p>', { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
+  assert.match(versions, /<span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/_astro\/m_360\.webp&quot;\)"><img src="\/_astro\/m_1600\.webp" srcset="[^"]+"[^>]* alt/);
 });
 
 test('a card\'s picture and eyebrow are its own written before its heading or after it', () => {

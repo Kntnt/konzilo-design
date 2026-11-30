@@ -10,6 +10,8 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -20,6 +22,8 @@ import { MATH } from '../src/fonts/catalog.js';
 import { copyFonts } from '../src/konzilo/fonts.js';
 import { imageContexts } from '../src/konzilo/index.js';
 import { heroPictureOf, pictureSizes, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
+import { decodePng } from './helpers/ink.js';
+import { encodePng } from './helpers/png.js';
 import { serve } from './helpers/serve.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
@@ -117,6 +121,34 @@ The month's guides, and nothing else.
 :::`;
 
 // A series of three cards with pictures in a band across the content area (issue #38).
+// A card's symbol drawn in the accent of each Surface by its shape (issue #3): a black one-colour SVG, the same disc as a
+// WebP with transparency, and the garden's photo, which has none. Each master is named as the core names one, by the
+// first ten digits of its SHA-256.
+const MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.8"/></svg>';
+const masterName = (stem, bytes, extension) => `${stem}-${createHash('sha256').update(bytes).digest('hex').slice(0, 10)}.${extension}`;
+const SYMBOL_SURFACES = ['page', 'inverse', 'brand'];
+const symbols = (svg, webp) => SYMBOL_SURFACES.map((surface) => md`::::section{surface="${surface}" anchor="on-${surface}"}
+
+## Symbols on ${surface}
+
+:::cards{symbol="item"}
+
+### A drawn mark
+
+![A drawn mark](../media/${svg})
+
+### A mark with transparency
+
+![A mark with transparency](../media/${webp})
+
+### A photo
+
+![A photo](../media/${PICTURE})
+
+:::
+
+::::`).join('\n\n');
+
 const BEDS = md`::::section
 
 ## Kinds of bed
@@ -359,7 +391,7 @@ Trusted by
 ::::`;
 
 let site;
-before(() => {
+before(async () => {
   if (why) return;
   site = process.env.KONZILO_BUILD_OUT ? resolve(process.env.KONZILO_BUILD_OUT) : mkdtempSync(join(tmpdir(), 'kn-konzilo-build-'));
   if (process.env.KONZILO_BUILD_OUT && existsSync(site) && readdirSync(site).length > 0) throw new Error(`KONZILO_BUILD_OUT names ${site}, which is not empty`);
@@ -517,6 +549,14 @@ before(() => {
   write('content/pages/bands.md', page('Bands', BANDS));
   write('content/pages/beds.md', page('Kinds of bed', BEDS));
   write('content/pages/journal.md', page('From the journal', JOURNAL));
+  // The symbols' masters: the disc as a lossless WebP with transparency, made by the core's own image library.
+  const disc = encodePng(400, 400, (x, y) => ((x - 200) ** 2 + (y - 200) ** 2 < 180 ** 2 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
+  const webp = await createRequire(join(core, 'package.json'))('sharp')(disc).webp({ lossless: true }).toBuffer();
+  const svgName = masterName('mark', MARK_SVG, 'svg');
+  const webpName = masterName('clear', webp, 'webp');
+  writeFileSync(join(site, 'content/media', svgName), MARK_SVG);
+  writeFileSync(join(site, 'content/media', webpName), webp);
+  write('content/pages/symbols.md', page('Symbols', symbols(svgName, webpName)));
   write('content/not-found.md', '---\ntitle: "This page is not here"\n---\n\nTry the [start page](/pages/garden/).\n');
   // The core's own demo settings, which hold every group the core asks for, with the articles' meta line in a format of the
   // owner's sentence and the pictures they name.
@@ -1154,5 +1194,72 @@ test('in a designed site built by the core, a gallery\'s pictures are versions o
   for (const [, attributes] of dialog.matchAll(/<img ([^>]*?)>/g)) {
     assert.deepEqual(widths(/\bsrcset="([^"]*)"/.exec(attributes)[1]), [...lightbox.widths.filter((width) => width < 1440), 1600], 'the whole picture, up to its master');
     assert.ok(Math.abs(Number(/\bwidth="(\d+)"/.exec(attributes)[1]) / Number(/\bheight="(\d+)"/.exec(attributes)[1]) - 1.6) < 0.005, attributes);
+  }
+});
+
+// The colour a screenshot shows in the middle of an element's start square, where a card's symbol is drawn.
+async function drawnAt(tab, locator) {
+  const box = await locator.boundingBox();
+  const shot = decodePng(await tab.screenshot({ clip: { x: box.x, y: box.y, width: box.height, height: box.height } }));
+  const at = (Math.floor(shot.height / 2) * shot.width + Math.floor(shot.width / 2)) * shot.channels;
+  return [...shot.pixels.subarray(at, at + 3)];
+}
+const nearColour = (a, b) => a.every((value, i) => Math.abs(value - b[i]) <= 8);
+
+test('in a designed site built by the core, a card\'s symbol is drawn in the accent of its Surface by its shape, in both modes and every engine, and a photo as it is', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/pages/symbols/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const html = main(readFileSync(join(site, 'dist/pages/symbols/index.html'), 'utf8'));
+  const marks = [...html.matchAll(/<span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;([^"&]+)&quot;\)">(<img [^>]*>)/g)];
+  assert.equal(marks.length, 9, 'each symbol is a one-colour picture');
+  for (const [, shape, img] of marks) {
+    assert.match(img, /\salt(?=[\s>])/, 'its alternative text empty');
+    const versions = attributeOf(img, 'srcset') ? candidatesOf(img) : [];
+    assert.equal(shape, versions.length ? versions.reduce((a, b) => (b.width < a.width ? b : a)).url : attributeOf(img, 'src'), 'the mask reads the narrowest of the core\'s versions');
+  }
+  assert.match(marks[0][1], /^\/_astro\/[^"]+\.svg$/, 'an SVG as it was uploaded, from the site\'s root');
+  assert.match(marks[1][1], /^\/_astro\/[^"]+\.webp$/, 'any other picture as WebP');
+  assert.match(marks[2][1], /^\/_astro\/garden-[^"]+\.webp$/, 'the photo\'s narrowest version');
+  const server = await serve(join(site, 'dist'));
+  try {
+    for (const [engine, type] of ENGINES) {
+      const browser = await type.launch();
+      try {
+        const tab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        await tab.goto(`${server.origin}/pages/symbols/`);
+        for (const mode of ['light', 'dark']) {
+          await tab.evaluate((value) => document.documentElement.setAttribute('data-kn-mode', value), mode);
+          for (const surface of SYMBOL_SURFACES) {
+            const section = tab.locator(`#on-${surface}`);
+            await section.scrollIntoViewIfNeeded();
+            await tab.waitForFunction((id) => [...document.querySelectorAll(`#${id} .kn-card-symbol img`)].every((image) => image.complete && image.naturalWidth > 0), `on-${surface}`);
+            // A swatch of the Surface's accent, beside the series, as the screenshot draws it.
+            const fills = await section.evaluate((band) => {
+              const swatch = band.querySelector('.kn-band-content').appendChild(document.createElement('i'));
+              swatch.className = 'swatch';
+              swatch.style.cssText = 'display: block; inline-size: 2rem; block-size: 2rem; background-color: var(--kn-accent)';
+              const accent = getComputedStyle(swatch).backgroundColor;
+              return [...band.querySelectorAll('.kn-card-symbol')].map((symbol) => getComputedStyle(symbol, '::before').backgroundColor === accent);
+            });
+            const where = `${engine}, ${mode}, ${surface}`;
+            assert.deepEqual(fills, [true, true, true], `${where}: the mask is filled with the accent`);
+            await tab.waitForTimeout(100);
+            const accent = await drawnAt(tab, section.locator('.swatch'));
+            const [svg, webp, photo] = await Promise.all([1, 2, 3].map((n) => drawnAt(tab, section.locator(`.kn-card:nth-child(${n}) .kn-card-symbol`))));
+            await section.evaluate((band) => band.querySelector('.swatch').remove());
+            assert.ok(nearColour(svg, accent), `${where}: the SVG is ${svg}, the accent ${accent}`);
+            assert.ok(nearColour(webp, accent), `${where}: the WebP is ${webp}, the accent ${accent}`);
+            assert.ok(!nearColour(photo, accent), `${where}: the photo is drawn as it is, ${photo}, not in the accent`);
+          }
+        }
+        assert.equal(await tab.locator('#on-page').getByRole('img').count(), 0, `${engine}: a symbol is decorative beside its heading`);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await server.close();
   }
 });
