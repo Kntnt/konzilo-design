@@ -1,6 +1,7 @@
 @layer kn-components {
   /* Post List (docs/spec/directives.md, `::post-list`): the core's teaser cards in the presentation the site declares.
-     `cards` and `filtered` hold a series, laid out as every series is (cards.css); `filtered` puts Visitor Filters over it. */
+     `cards` and `filtered` hold a series, laid out as every series is (cards.css); `filtered` puts Visitor Filters over it.
+     `rows` holds Content Row's list, which content-loop.css lays out as Content Loop's rows, so nothing here. */
   .kn-post-list { min-inline-size: 0; }
   /* `filtered`: its pills filter the cards by CSS, as Visitor Filters does anywhere (visitor-filters.css), and need no
      "Show"; nothing here waits for a script, so nothing moves when the page has loaded. */

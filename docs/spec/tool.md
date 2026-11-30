@@ -154,13 +154,14 @@ cover its box for a photo of 3:2, as its note says; under them, Cards and teaser
 from `placeRows(resolved)` (the assistant's form, 2026-11-26, issue #44): a row for each place
 where a card's or a teaser's `sizes` differ from across a band, a section's layouts, an accordion
 in them and beside a section's head, and where no part says where it stands, each row what
-differs there, a card's by its number of cards and featured's two, a place where nothing differs
-left out; and under them, Teasers in a list of posts, the widths and `sizes` the
+differs there, a card's by its number of cards, featured's two, the one post a list asked for and a
+row's picture in rows, a place where nothing differs left out; and under them, Teasers in a list of posts, the widths and `sizes` the
 design's presentations of a post list make each teaser's picture in, from `teaserRows(resolved)`
 (issue #39, under the owner's triage of 2026-11-26): the widths and `sizes` across a band in cards
 and filtered by the number of posts and of featured's latest post and the others, the one post a
-list asked for in cards or featured, beside its words (2026-11-30, issue #17), and a lone teaser
-in cards beside a quotation, where it fills its column, each its place's, which the section around
+list asked for in cards or featured, beside its words (2026-11-30, issue #17), a lone teaser
+in cards beside a quotation, where it fills its column, and a row's picture in rows, small at its
+row's start whatever the number of posts (2026-11-30, issue #12), each its place's, which the section around
 a list tells its presentation (*built* 2026-11-30, issue #47; until then the widths of the widest
 place a list stands in), for a photo of 3:2,
 with a word that a width within a tenth below the uploaded picture's own is made at its own

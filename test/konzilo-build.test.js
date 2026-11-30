@@ -21,7 +21,7 @@ import { defaultInputs, resolve as resolveDesign, DESIGN_FORMAT } from '../src/g
 import { MATH } from '../src/fonts/catalog.js';
 import { copyFonts } from '../src/konzilo/fonts.js';
 import { imageContexts } from '../src/konzilo/index.js';
-import { heroPictureOf, pictureSizes, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
+import { heroPictureOf, pictureSizes, ratioFrom, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
 import { iconHtml } from '../src/directives/icons.js';
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
@@ -52,6 +52,7 @@ const description = {
     cards: { label: 'Cards' },
     featured: { label: 'Featured' },
     filtered: { label: 'Filtered', options: { filters: { label: 'Filters', type: 'string', control: 'text' } } },
+    rows: { label: 'Rows', options: { pictures: { label: 'Pictures', type: 'boolean', control: 'toggle' } } },
   },
   images: { smallestWidth: 400, displayWidth: 1280 },
   forms: { contact: { label: 'Write to us', fields: [{ name: 'email', label: 'Email', kind: 'email', required: true }] } },
@@ -271,6 +272,17 @@ const ONE = md`::::section
 ::post-list{type="article" include="topics:water" number="1" leaveOutShown="false" presentation="featured"}
 
 ::post-list{type="article" include="topics:water" number="3" leaveOutShown="false" presentation="cards"}
+
+::::`;
+
+// Lists of rows in a band across the content area (issue #12): three posts without pictures, and three with them.
+const ROWS = md`::::section
+
+## In rows
+
+::post-list{type="article" number="3" leaveOutShown="false" presentation="rows"}
+
+::post-list{type="article" number="3" leaveOutShown="false" presentation="rows" pictures="true"}
 
 ::::`;
 
@@ -773,6 +785,7 @@ before(async () => {
   write('content/pages/beds.md', page('Kinds of bed', BEDS));
   write('content/pages/journal.md', page('From the journal', JOURNAL));
   write('content/pages/one.md', page('The latest', ONE));
+  write('content/pages/rows.md', page('In rows', ROWS));
   // The symbols' masters: the disc as a lossless WebP with transparency, made by the core's own image library.
   const disc = encodePng(400, 400, (x, y) => ((x - 200) ** 2 + (y - 200) ** 2 < 180 ** 2 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   const webp = await createRequire(join(core, 'package.json'))('sharp')(disc).webp({ lossless: true }).toBuffer();
@@ -900,6 +913,13 @@ test('a site built by the core draws every directive with the package\'s compone
     assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">News</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/water/">Water early</a></h3>`), `${presentation} of the one post a topic holds`);
   }
   assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="\/articles\/water\/">Water early<\/a>/);
+  // Rows, in Content Row's markup: the label, the headline as the row's link, the date as the core's meta line writes
+  // it, and the teaser text; with pictures, each row's teaser picture first, linked and hidden from a screen reader
+  // (issue #12).
+  const rows = main(built.page('pages/rows')).replace(/>\s+</g, '><');
+  const row = (picture) => `<li class="kn-content-item"><article class="kn-content-row" data-kn-image-ratio="3:2">${picture}<div class="kn-content-body"><p class="kn-content-meta" data-kn-type="label" data-kn-meta="1" data-kn-separator="dot"><span class="kn-content-meta-item">Guides</span></p><h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="/articles/soil/">Know your soil</a></h3><p class="kn-content-meta" data-kn-type="label" data-kn-meta="2" data-kn-separator="dot"><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="2026-10-05T08:00:00.000Z">5 October 2026</time></span></p><p class="kn-content-text" data-kn-type="small">All about soil\\.</p></div></article></li>`;
+  assert.match(rows, new RegExp(`<div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">${row('')}(<li class="kn-content-item"><article class="kn-content-row"(?:(?!kn-content-picture).)*?</li>){2}</ul></div>`));
+  assert.match(rows, new RegExp(`<div class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">${row('<a class="kn-content-picture" href="/articles/soil/" aria-hidden="true" tabindex="-1"><img src="/_astro/[^"]+" srcset="[^"]+" sizes="[^"]+" width="\\d+" height="\\d+" alt loading="lazy" decoding="async"></a>')}`));
   // A page below it has its trail first in its hero, from the core's levels.
   assert.match(main(built.page('pages/garden/tools')), /^<section class="kn-band kn-hero"[^>]*><div class="kn-band-content kn-hero-content"><div class="kn-hero-text"><nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small"[^>]* data-kn-current="true"[^>]*><ol role="list"><li><a href="\/">.*<span class="kn-breadcrumbs-label">[^<]+<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><a href="\/pages\/garden\/"><span class="kn-breadcrumbs-label">Planning a garden<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><span aria-current="page">Tools for a garden<\/span><\/li><\/ol><\/nav><hgroup/s);
   // A page's ids once each.
@@ -1131,6 +1151,13 @@ Head gardener
   assert.match(reasons(':::section{body="split"}\n\nWords.\n\n:::').join(), /A section's body is columns, or stacked where this is left out, not split\./);
   assert.match(reasons(':::section{body="columns"}\n\n> Only a quotation.\n\n:::').join(), /one post list with presentation="cards" and one quotation/);
   assert.match(reasons(':::section{align="middle"}\n\nWords.\n\n:::').join(), /A section's alignment is start or center, and start where this is left out, not middle\./);
+  // A list of rows takes the option pictures its site declares, and the core refuses one it does not (issue #12).
+  const [{ readPostList }, { postListModel, siteDescription }] = await Promise.all([from('src/format/post-list.js'), from('src/site-description.js')]);
+  const lists = postListModel(siteDescription(description));
+  const list = (given) => readPostList({ type: 'article', presentation: 'rows', ...given }, lists, { attributes: rules.elements['post-list'].directive.attributes }).problems.map((problem) => problem.name ?? problem);
+  assert.deepEqual(list({ pictures: 'true' }), []);
+  assert.deepEqual(list({}), []);
+  assert.deepEqual(list({ picture: 'true' }), ['refusal.list-option']);
   assert.deepEqual(reasons(':::section{align="center"}\n\n## Ready?\n\nTell us where you live.\n\n::form{name="contact"}\n\n:::'), []);
   assert.deepEqual(reasons(':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::'), ['A section with a heading and paragraphs alone sets the paragraphs beside the heading, so it cannot be centred. Leave out align="center".']);
 });
@@ -1387,6 +1414,18 @@ test('in a designed site built by the core, each teaser\'s picture and an articl
     });
   }
   assert.equal(garden[2].pictures.length, 1, 'one teaser beside the quotation');
+  // The pictures of a list of rows across a band, told their place by the section around it (issue #12).
+  const inRows = [...readFileSync(join(site, 'dist/pages/rows/index.html'), 'utf8').matchAll(/<a class="kn-content-picture"[^>]*><img ([^>]*)>/g)].map(([, attributes]) => attributes);
+  assert.equal(inRows.length, 3);
+  // Made by the presentation from the master's proportions, 1600 × 1000; the section writes each its sizes from the
+  // picture's own width and height, as it does a card's, which a row's 3:2 crop draws a hair wider than 16:10 says.
+  const [row] = teaserPictures(resolved, 'rows', 3, [1.6, 1.6, 1.6], { place: 'across' });
+  const placed = teaserPictures(resolved, 'rows', 3, inRows.map((img) => ratioFrom(attributeOf(img, 'width'), attributeOf(img, 'height'))), { place: 'across' });
+  inRows.forEach((img, at) => {
+    assert.equal(attributeOf(img, 'sizes'), placed[at].sizes);
+    assert.ok(Math.abs(ratioFrom(attributeOf(img, 'width'), attributeOf(img, 'height')) - 1.6) < 0.005);
+    assert.deepEqual(candidatesOf(img).map(({ width }) => width), ofMaster(row.widths));
+  });
   // "Read more", a series of its related posts across a band, where it always stands, so it is made in the widths of an
   // item there too.
   const more = /<h2 class="kn-heading-group-heading" data-kn-type="heading-2">Read more<\/h2>[\s\S]*?<\/section>/.exec(soil)[0];
@@ -1447,6 +1486,55 @@ test('in a designed site built by the core, a teaser card\'s picture loads the v
             assert.equal(chosen, candidates.find(({ width: w }) => w >= drawn * density), where);
             if (width === 1024) assert.equal(chosen.width, [360, 720][density - 1], `${where}: across a band on a 64rem window`);
             assert.deepEqual([...requested].filter((path) => candidates.some(({ url }) => url === path)), [current], `${where}: the three teasers load that version alone`);
+            t.diagnostic(`${engine}, ${width} px, density ${density}: drawn ${drawn} px, loaded the ${chosen.width} px version`);
+            await context.close();
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+// A row's picture in a list of rows across a band, as Content Row draws it in a section's body: a browser loads the
+// narrowest version that covers it, and each row stands on its own hairline, no margin of body text's lists between them
+// (issue #12).
+test('in a designed site built by the core, a row\'s picture loads the version that covers how wide its row draws it, on two phones, a 64rem window and a wide screen, at density 1 and 2', { skip: why ?? false, timeout: 600000 }, async (t) => {
+  if (!existsSync(join(site, 'dist/pages/rows/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const [img] = [...readFileSync(join(site, 'dist/pages/rows/index.html'), 'utf8').matchAll(/<a class="kn-content-picture"[^>]*><img ([^>]*)>/g)].map(([, attributes]) => attributes);
+  const candidates = candidatesOf(img);
+  const server = await serve(join(site, 'dist'));
+  try {
+    for (const [engine, type] of ENGINES) {
+      const browser = await type.launch();
+      try {
+        for (const [width, height] of [[360, 780], [390, 844], [1024, 768], [1440, 900]]) {
+          for (const density of [1, 2]) {
+            const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density });
+            const tab = await context.newPage();
+            await tab.goto(`${server.origin}/pages/rows/`);
+            const picture = tab.locator('.kn-content-picture img').first();
+            await picture.scrollIntoViewIfNeeded();
+            await tab.waitForFunction(() => [...document.querySelectorAll('.kn-content-picture img')].every((image) => image.complete && image.naturalWidth > 0));
+            const { drawn, current, row, margins } = await picture.evaluate((image) => ({
+              drawn: image.getBoundingClientRect().width,
+              current: new URL(image.currentSrc).pathname,
+              row: image.closest('.kn-content-row').getBoundingClientRect().width,
+              margins: [...document.querySelectorAll('.kn-content-item')].map((item) => getComputedStyle(item).marginBlockStart + ' ' + getComputedStyle(item).marginBlockEnd),
+            }));
+            const chosen = candidates.find(({ url }) => url === current);
+            const where = `${engine} at ${width} px, density ${density}: drawn ${drawn} px in a row of ${row} px, ${current} loaded of ${candidates.map(({ width: w }) => w)}`;
+            assert.ok(chosen, where);
+            assert.equal(chosen, candidates.find(({ width: w }) => w >= drawn * density), where);
+            // Small beside its words: 22% of its row, at least 5rem and at most 14rem; as wide as its row on a phone of 24rem or less.
+            assert.ok(Math.abs(drawn - (width <= 24 * 16 ? row : Math.min(224, Math.max(80, 0.22 * row)))) < 1, where);
+            assert.ok(margins.every((margin) => margin === '0px 0px'), `${where}: ${margins}`);
             t.diagnostic(`${engine}, ${width} px, density ${density}: drawn ${drawn} px, loaded the ${chosen.width} px version`);
             await context.close();
           }
