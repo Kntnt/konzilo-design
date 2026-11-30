@@ -131,9 +131,29 @@ function list(attributes, blocks) {
       }
       break;
     }
+    case 'figures': {
+      for (const item of items) {
+        const fault = figureFault(item);
+        if (fault) reasons.push(`Each figure in a styled list of figures begins with its value in bold, its words after it, and at most one note under it, written as an item inside it, and ${itemText(item)} ${fault}.`);
+      }
+      break;
+    }
     default:
   }
   return reasons;
+}
+
+// What keeps a list item from being drawn as a figure, its value, its label and its note (directives.md, `type="figures"`),
+// or null: Key Figures draws the value from the bold it begins with, the label from the words after it, and the note
+// from its one sub-item.
+function figureFault(item) {
+  const [first, ...rest] = visible(item.children);
+  if (first?.type !== 'strong') return 'does not begin with its value in bold';
+  if (!textOf(rest).trim()) return 'has no words after its value';
+  const notes = item.list?.items ?? [];
+  if (notes.length > 1) return `has ${notes.length} notes`;
+  if (notes[0]?.list) return 'has a list under its note';
+  return null;
 }
 
 // The reason for a form with no heading to begin its items at.

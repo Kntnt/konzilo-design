@@ -109,6 +109,18 @@ test('a styled list holds one Markdown list, of the form its type asks', () => {
   refused('list', { type: 'logos' }, [list(item('A name'))], /Each logo in a styled list of logos is one picture, or one picture that is a link, and “A name” is not/);
 });
 
+test('a styled list of figures: each item a value in bold, its words after it, and at most one note under it', () => {
+  none('list', { type: 'figures' }, [p('In numbers'), list(item([strong('120'), ' gardens planted']), item([strong('15'), ' years in the trade'], list(item('Since the first bed in 2011.'))))]);
+  const how = /Each figure in a styled list of figures begins with its value in bold, its words after it, and at most one note under it, written as an item inside it, and “120 gardens planted” does not begin with its value in bold\./;
+  refused('list', { type: 'figures' }, [list(item('120 gardens planted'))], how);
+  refused('list', { type: 'figures' }, [list(item(['Planted ', strong('120'), ' gardens']))], /and “Planted 120 gardens” does not begin with its value in bold/);
+  refused('list', { type: 'figures' }, [list(item(strong('120')))], /and “120” has no words after its value/);
+  refused('list', { type: 'figures' }, [list(item([strong('15'), ' years'], list(item('One note.'), item('Another.'))))], /and “15 years” has 2 notes/);
+  refused('list', { type: 'figures' }, [list(item([strong('15'), ' years'], list(item('A note', list(item('Below it.'))))))], /and “15 years” has a list under its note/);
+  // The reasons name each item they refuse, once.
+  assert.equal(componentProblems('list', { type: 'figures' }, [list(item('One'), item([strong('2'), ' two']), item('Three'))]).length, 2);
+});
+
 test('a form begins its items at headings: cards, an accordion, tabs, a table of contents and a choice', () => {
   refused('cards', {}, [p('Only words.')], /Cards begin at their headings, each card at one, and these have none/);
   refused('accordion', {}, [p('Only words.')], /An accordion's items begin at their headings/);

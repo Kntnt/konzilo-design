@@ -333,7 +333,21 @@ Good soil.
 >
 > <cite>A. Gardener, resident</cite>
 
-:::`;
+:::
+
+::::section{anchor="numbers"}
+
+## In numbers
+
+:::list{type="figures"}
+
+- **120** gardens planted
+- **15** years in the trade
+  - Since the first bed in 2011.
+
+:::
+
+::::`;
 
 const QUESTIONS = md`::::section
 
@@ -667,6 +681,9 @@ test('a site built by the core draws every directive with the package\'s compone
   assert.match(plans, /<div class="kn-section-body kn-body-text"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*alt="A balcony"[^>]*><h3 class="kn-card-heading" data-kn-type="heading-5" id="small"><a class="kn-card-link" href="\/pages\/garden\/">Small<\/a><\/h3>/);
   assert.match(plans, /data-kn-contact="email">hello@<wbr>gardens<wbr>\.example<\/a>/);
   assert.match(plans, /<div class="kn-tabs" role="group" aria-labelledby="tabs-1">.*<h3 id="seeds">Seeds<\/h3>.*<dl class="kn-value-list">/s);
+  // Key figures in a section's body, as :::list{type="figures"} writes them (issue #48).
+  const numbers = /<section class="kn-band kn-section" id="numbers">[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(numbers.replace(/>\s+</g, '><'), /<div class="kn-section-body kn-body-text"><dl class="kn-key-figures"><div class="kn-key-figures-item"><dt data-kn-type="small">gardens planted<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">120<\/dd><\/div><div class="kn-key-figures-item"><dt data-kn-type="small">years in the trade<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">15<\/dd><dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in 2011\.<\/dd><\/div><\/dl><\/div>/);
   // The latest: the presentations and the core's form in the section's body, each where it was written.
   const latest = /<section class="kn-band kn-section" id="latest">[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(latest, /<header class="kn-section-head"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Latest<\/p><h2[^>]*>From the journal<\/h2><\/hgroup><\/header><div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="featured"><div class="kn-featured"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture" src="\/_astro\/[^"]+" srcset="[^"]+"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">Guides<\/p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="\/articles\/soil\/">Know your soil<\/a><\/h3><p class="kn-card-text" data-kn-type="small">All about soil\.<\/p>/);
@@ -803,6 +820,7 @@ test('in the core\'s live preview every part keeps its block\'s mark, and a sect
   assert.match(html, /<section data-konzilo-block="3" class="kn-band kn-section" id="courtyard" data-kn-body="columns">/);
   assert.match(html, /<div data-konzilo-block="3\.1" class="kn-post-list" data-kn-presentation="cards">/);
   assert.match(html, /<blockquote data-konzilo-block="3\.2">/);
+  assert.match(html, /<dl class="kn-key-figures" data-konzilo-block="4\.1\.0">[\s\S]*?<div class="kn-key-figures-item" data-konzilo-block="4\.1\.0\.1">[\s\S]*?<dd class="kn-key-figures-note" data-kn-type="small" data-konzilo-block="4\.1\.0\.1\.0">/, 'key figures keep their list\'s, items\' and notes\' marks');
   assert.match(html, /<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="1\.1">Plans<\/p>/);
   assert.doesNotMatch(html, /konzilo-preview-part/, 'no wrapper stands between a part and its band');
   assert.doesNotMatch(html, /data-directive=/);
@@ -850,6 +868,20 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
 - **[Two](/two/)**
 
 :::`), ['A styled list of actions has at most one main action, the one link in bold, and this has 2.']);
+  // A figure begins with its value in bold, and its note is a sub-item, since the core takes no second paragraph in an item.
+  assert.deepEqual(reasons(md`:::list{type="figures"}
+
+- 120 gardens planted
+
+:::`), ['Each figure in a styled list of figures begins with its value in bold, its words after it, and at most one note under it, written as an item inside it, and “120 gardens planted” does not begin with its value in bold.']);
+  assert.ok(reasons(md`:::list{type="figures"}
+
+- **15** years in the trade
+
+  Since the first bed in 2011.
+
+:::`).includes('refusal.list-item-blocks'), 'the core refuses a second paragraph in an item');
+  assert.match(reasons(':::list{type="numbers"}\n\n- One\n\n:::').join(), /A styled list is description, values, logos, actions or figures, not numbers\./);
   assert.match(reasons('::::section{surface="green"}\n\nWords.\n\n::::').join(), /A section stands on page, raised, inverse, tint, brand or accent, or on tint, brand or accent in the second or third colour, such as tint-secondary or brand-tertiary, not on green\./);
   assert.match(reasons('::::hero{height="tall"}\n\nWords.\n\n::::').join(), /An opening's height is third, half, two-thirds or full, its share of the screen, not tall\. Leave it out for the design's own\./);
   for (const height of ['third', 'half', 'two-thirds', 'full']) assert.deepEqual(reasons(`::::hero{height="${height}"}\n\nWords.\n\n::::`), [], height);
