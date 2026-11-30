@@ -211,33 +211,47 @@ test('the header\'s call to action is the design\'s own where it has one, its wo
   assert.equal(headerProps({ ...settings.header, cta: false }, { name: 'A', cta: OWN_CTA }).cta, undefined);
 });
 
-// The preview's frames, the wide end's first: the page at each end, and the large menu held open under it.
+// The preview's frames, the wide end's first: the page at each end, and the large menu held open under it. The tests
+// read them from the tool's own page, which reaches into its frames, and not through Playwright's handles on them: the
+// Start page sends each panel frame to about:blank and back, and under load Firefox may leave the handle on it where
+// nothing evaluated ever returns, though the frame itself is live and right.
 const END_NAMES = ['wide', 'narrow'];
-const ends = async (page, selector) => Promise.all(END_NAMES.map(async (end) => (await page.locator(`#view-${end} ${selector}`).elementHandle()).contentFrame()));
-// What a frame shows, for a wait that failed: its address, whether it has a header and the large menu's entries in it,
-// which say whether it has taken the design typed yet, and whether the large menu's dialog is there, open and modal.
-const frameState = (frame) => Promise.race([
-  frame.evaluate(() => {
-    const header = document.querySelector('.kn-page > .kn-header');
+const PAGES = ['#preview', '#preview-narrow'];
+const MENUS = END_NAMES.map((end) => `#view-${end} [data-panel-frame="menu"]`);
+// What each frame shows, for a wait that failed: its address, whether it has a header and the large menu's entries in
+// it, which say whether it has taken the design typed yet, and whether the large menu's dialog is there, open and modal.
+const framesSaid = async (page, frames) => (await Promise.race([
+  page.evaluate((selectors) => selectors.map((selector) => {
+    const shown = document.querySelector(selector)?.contentDocument;
+    if (!shown) return { error: 'no document' };
+    const header = shown.querySelector('.kn-page > .kn-header');
     const dialog = header?.querySelector('dialog[data-kn-panel="menu"]');
-    const words = (selector) => [...(header?.querySelectorAll(selector) ?? [])].map((node) => node.textContent.replace(/^\d+ \//, '').trim());
+    const words = (within) => [...(header?.querySelectorAll(within) ?? [])].map((node) => node.textContent.replace(/^\d+ \//, '').trim());
     return {
-      address: location.href,
-      ready: document.readyState,
+      address: shown.location.href,
+      ready: shown.readyState,
       header: Boolean(header),
       menu: [...words('.kn-megamenu-heading'), ...words('.kn-megamenu-links a')].join(', '),
       dialog: dialog ? { open: dialog.open, modal: dialog.matches(':modal') } : 'none',
     };
-  }),
+  }), frames),
   new Promise((_, reject) => { setTimeout(() => reject(new Error('no answer in 10 s')), 10000).unref(); }),
-]).catch((error) => ({ address: frame.url(), error: error.message.split('\n')[0] }));
-const framesSaid = async (frames) => (await Promise.all(frames.map(frameState))).map((state, index) => `${END_NAMES[index]}: ${JSON.stringify(state)}`).join('\n');
-// Waits for `check` in each frame, and when one does not come, says which end, after `what`, and what every frame shows.
-const inAll = (frames, check, arg, { what, timeout = 15000 } = {}) => Promise.all(frames.map(async (frame, index) => {
+]).catch((error) => frames.map(() => ({ error: error.message.split('\n')[0] })))).map((state, index) => `${END_NAMES[index]}: ${JSON.stringify(state)}`).join('\n');
+// Whether `check` holds in the frame `selector` names, run in that frame's own window, where `document` is its own.
+const holds = ([selector, source, arg]) => {
+  const shown = document.querySelector(selector)?.contentWindow;
   try {
-    await frame.waitForFunction(check, arg, { timeout });
+    return Boolean(shown && shown.Function('arg', `return (${source})(arg);`)(arg));
+  } catch {
+    return false;
+  }
+};
+// Waits for `check` in each frame, and when one does not come, says which end, after `what`, and what every frame shows.
+const inAll = (page, frames, check, arg, { what, timeout = 15000 } = {}) => Promise.all(frames.map(async (frame, index) => {
+  try {
+    await page.waitForFunction(holds, [frame, check.toString(), arg], { timeout });
   } catch (error) {
-    throw new Error(`${[what, `${END_NAMES[index]} end`].filter(Boolean).join(', ')}: ${error.message.split('\n')[0]}\n${await framesSaid(frames)}`, { cause: error });
+    throw new Error(`${[what, `${END_NAMES[index]} end`].filter(Boolean).join(', ')}: ${error.message.split('\n')[0]}\n${await framesSaid(page, frames)}`, { cause: error });
   }
 }));
 
@@ -272,15 +286,13 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     // Every field says what it takes.
     for (const own of await page.locator('[data-own]').all()) assert.ok((await page.locator(`#${await own.getAttribute('data-g-tooltip')}`).textContent()).length > 40);
 
-    const pages = await Promise.all(['#preview', '#preview-narrow'].map(async (selector) => (await page.locator(selector).elementHandle()).contentFrame()));
-    const menus = await ends(page, '[data-panel-frame="menu"]');
-    await inAll(menus, () => document.querySelector('.kn-page > .kn-header dialog[data-kn-panel="menu"]')?.matches(':modal'));
+    await inAll(page, MENUS, () => document.querySelector('.kn-page > .kn-header dialog[data-kn-panel="menu"]')?.matches(':modal'));
 
     // The menu, with a tab and pasted bullets, takes effect as it is typed: in the link menu and the large menu.
     await field('menu').click();
     await page.keyboard.type('Lamps\n\t- Desk lamps - For the late hours\n\t- Floor lamps\nWorkshop\n  Repairs');
-    await inAll(pages, () => [...document.querySelectorAll('.kn-page > .kn-header .kn-header-link-menu a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
-    await inAll(menus, () => {
+    await inAll(page, PAGES, () => [...document.querySelectorAll('.kn-page > .kn-header .kn-header-link-menu a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
+    await inAll(page, MENUS, () => {
       const columns = [...document.querySelectorAll('.kn-page > .kn-header .kn-megamenu-column')];
       return columns.map((column) => column.querySelector('.kn-megamenu-heading').textContent.replace(/^\d+ \//, '')).join() === 'Lamps,Workshop'
         && columns[0].querySelector('.kn-megamenu-description')?.textContent === 'For the late hours'
@@ -290,7 +302,7 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     });
     assert.equal(await page.evaluate(() => document.activeElement.dataset.own), 'menu', 'the large menu opening took no focus');
     // The footer's links for navigation follow the menu where the design has none of its own.
-    await inAll(pages, () => [...document.querySelectorAll('.kn-footer [data-kn-band="upper"] [data-kn-cell="b2"] a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
+    await inAll(page, PAGES, () => [...document.querySelectorAll('.kn-footer [data-kn-band="upper"] [data-kn-cell="b2"] a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
     assert.equal(await state('footer.upper.b2').textContent(), 'From the menu');
     assert.equal(await field('footer.upper.b2').getAttribute('placeholder'), 'Lamps\nWorkshop');
 
@@ -306,7 +318,7 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     // The inputs are the example's, as the tool writes any design's, with its defaults, and the fingerprint theirs.
     assert.deepEqual(saved.inputs, withDefaults(JSON.parse(await readFile(EXAMPLE, 'utf8')).inputs));
     assert.equal(saved.resolved['inputs-fingerprint'], await fingerprint(saved.inputs));
-    await inAll(pages, () => {
+    await inAll(page, PAGES, () => {
       const cell = (band, name) => document.querySelector(`.kn-footer [data-kn-band="${band}"] [data-kn-cell="${name}"]`);
       return cell('lower', 'a1')?.innerHTML.includes('1 Lantern Row<br>999 99 Nowhere')
         && cell('lower', 'b1')?.textContent.includes('Registration no.')
@@ -327,12 +339,12 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     await page.locator('#undo').click();
     saved = await settled();
     assert.equal(saved.project.footer, undefined);
-    await inAll(pages, () => document.querySelector('.kn-footer [data-kn-band="lower"] [data-kn-cell="a1"]')?.textContent.includes('Example Street'));
+    await inAll(page, PAGES, () => document.querySelector('.kn-footer [data-kn-band="lower"] [data-kn-cell="a1"]')?.textContent.includes('Example Street'));
     await page.locator('#undo').click();
     saved = await settled();
     assert.equal(saved.project.menu, undefined);
     assert.equal(await field('menu').inputValue(), '');
-    await inAll(pages, () => [...document.querySelectorAll('.kn-page > .kn-header .kn-header-link-menu a')].map((link) => link.textContent).join() === 'Products,Services,Markets');
+    await inAll(page, PAGES, () => [...document.querySelectorAll('.kn-page > .kn-header .kn-header-link-menu a')].map((link) => link.textContent).join() === 'Products,Services,Markets');
     await page.locator('#redo').click();
     saved = await settled();
     assert.equal(saved.project.menu.length, 2);
@@ -407,21 +419,20 @@ test('the Start page takes the client\'s call to action, its words and where it 
     for (const own of ['cta.label', 'cta.href']) assert.ok((await page.locator(`#${await field(own).getAttribute('data-g-tooltip')}`).textContent()).length > 40, own);
 
     // The button in the bar and the one the large menu takes when it gives way, at both ends of the preview.
-    const pages = await Promise.all(['#preview', '#preview-narrow'].map(async (selector) => (await page.locator(selector).elementHandle()).contentFrame()));
-    const shows = (frames, wanted) => inAll(frames, ([label, href]) => {
+    const shows = (wanted) => inAll(page, PAGES, ([label, href]) => {
       const buttons = [...document.querySelectorAll('.kn-page > .kn-header .kn-header-cta')];
       return buttons.length === 2 && buttons.some((button) => button.dataset.knMoved === 'cta')
         && buttons.every((button) => button.textContent.trim() === label && button.getAttribute('href') === href);
     }, wanted);
-    await shows(pages, ['Contact', '#contact']);
+    await shows(['Contact', '#contact']);
     await field('cta.label').click();
     await page.keyboard.type('Book  a lamp ');
-    await shows(pages, ['Book a lamp', '#book-a-lamp']);
+    await shows(['Book a lamp', '#book-a-lamp']);
     // Without an address of its own the button leads to a fragment named for its words, which the address's grey text says.
     assert.equal(await field('cta.href').getAttribute('placeholder'), '#book-a-lamp');
     await field('cta.href').click();
     await page.keyboard.type(' /visit ');
-    await shows(pages, ['Book a lamp', '/visit']);
+    await shows(['Book a lamp', '/visit']);
     await page.locator('[data-page="start"] h1').click();
     let saved = await settled();
     assert.deepEqual(saved.project.cta, { label: 'Book a lamp', href: '/visit' });
@@ -430,9 +441,9 @@ test('the Start page takes the client\'s call to action, its words and where it 
     assert.equal(await field('cta.href').inputValue(), '/visit');
     assert.equal(await state.textContent(), 'The client’s own, in the header');
     // The preview does not follow the client's address away from the sample page.
-    await pages[0].evaluate(() => document.querySelector('.kn-header-bar .kn-header-cta').click());
+    await page.evaluate(() => document.getElementById('preview').contentDocument.querySelector('.kn-header-bar .kn-header-cta').click());
     await page.waitForTimeout(500);
-    assert.equal(new URL(pages[0].url()).pathname, '/preview.html');
+    assert.equal(await page.evaluate(() => document.getElementById('preview').contentWindow.location.pathname), '/preview.html');
 
     // A header that shows no call to action says so where its words are written.
     await page.locator('.chapter[data-chapter="frame"]').click();
@@ -440,7 +451,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
     await page.locator('[data-flag="inputs.header.cta"]').click();
     await page.locator('.chapter[data-chapter="start"]').click();
     await page.waitForFunction(() => /CTA button/.test(document.querySelector('[data-own-state="cta"]').textContent));
-    await inAll(pages, () => !document.querySelector('.kn-page > .kn-header .kn-header-cta'));
+    await inAll(page, PAGES, () => !document.querySelector('.kn-page > .kn-header .kn-header-cta'));
 
     // Undo brings it back, on the page where it was turned off; emptied, the call to action leaves the file, and the
     // sample's shows again.
@@ -454,7 +465,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
     saved = await settled();
     assert.equal(saved.project.cta, undefined);
     assert.equal(saved.inputs.header.cta, true);
-    await shows(pages, ['Contact', '#contact']);
+    await shows(['Contact', '#contact']);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -491,15 +502,12 @@ test('keys typed on the Start page as the large menu opens under it all arrive, 
         // A frame takes each design the tool sent as the keys came, in turn, and on a busy machine it falls behind by many
         // seconds. It opens the large menu with the first design it takes, so once it shows the menu typed last, the large
         // menu must be open.
-        const menus = await ends(page, '[data-panel-frame="menu"]');
-        await inAll(menus, () => {
-          const words = (selector) => [...document.querySelectorAll(`.kn-page > .kn-header ${selector}`)].map((node) => node.textContent.replace(/^\d+ \//, '').trim()).join();
-          return words('.kn-megamenu-heading') === 'Round 3' && words('.kn-megamenu-links a') === 'Another';
-        }, undefined, { what: `${engine.name()}, the menu typed last`, timeout: 90000 });
-        for (const [index, frame] of menus.entries()) {
-          if (await frame.evaluate(() => document.querySelector('.kn-page > .kn-header dialog[data-kn-panel="menu"]')?.matches(':modal'))) continue;
-          assert.fail(`${engine.name()}, ${END_NAMES[index]} end: the frame shows the menu typed last, but the large menu is not open\n${await framesSaid(menus)}`);
-        }
+        await inAll(page, MENUS, () => {
+          const header = document.querySelector('.kn-page > .kn-header');
+          const words = (selector) => [...(header?.querySelectorAll(selector) ?? [])].map((node) => node.textContent.replace(/^\d+ \//, '').trim()).join();
+          return words('.kn-megamenu-heading') === 'Round 3' && words('.kn-megamenu-links a') === 'Another'
+            && header.querySelector('dialog[data-kn-panel="menu"]')?.matches(':modal');
+        }, undefined, { what: `${engine.name()}, the menu typed last, with the large menu open`, timeout: 90000 });
       } finally {
         await browser.close();
       }
