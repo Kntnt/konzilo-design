@@ -129,7 +129,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `section` | `section` | container, blocks | Section | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start`; `type`: `cta`, no default, an ordinary section where it is left out |
 | `aside` | `aside` | container, blocks | Fact box | `anchor`: the fact box's id, as a section's |
 | `list` | `list-directive` | container, blocks | Styled list | `type`: `description`, `values`, `logos`, `actions` or `figures`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below) |
-| `cards` | `cards` | container, blocks | Cards | `type`: `navigation`, no default; `markers`: one value, a sign, a numbering or `heading`; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
+| `cards` | `cards` | container, blocks | Cards | `type`: `navigation` or `people`, no default; `markers`: one value, a sign, a numbering or `heading`; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
 | `accordion` | `accordion` | container, blocks | Accordion | `first`: `open` or `closed`, default `closed`; `expand`: `one` or `many`, default `many` |
 | `tabs` | `tabs` | container, blocks | Tabs | none |
 | `toc` | `toc` | container, blocks | Table of contents | none |
@@ -152,7 +152,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns; with `type="cta"`, anything but an eyebrow, the `##` heading, at most one paragraph and one styled list of actions, in that order, a missing heading or actions, a heading not written as `##`, and `body="columns"` or `align="center"` |
 | `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
 | `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
-| `cards` | With `type="navigation"`, a heading that is not one link, or another link in the card; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol` |
+| `cards` | With `type="navigation"`, a heading that is not one link, or another link in the card; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol`; with `type="people"`, a link in a heading, and `markers`, `picture` or `symbol` |
 | `cards` with `markers="heading"` | `picture` or `symbol`; a step with a picture or a gallery |
 
 ## The page parts
@@ -939,7 +939,7 @@ An intro before the first heading stands before the timeline, as with numbered s
 
 ### `markers` with a check or a cross, no pictures: reasons
 
-**Markup.** Where no item has a picture and the series has neither `picture`, `symbol` nor `type="navigation"`:
+**Markup.** Where no item has a picture and the series has neither `picture`, `symbol` nor a `type`:
 
 ```html
 <ul class="kn-reasons" role="list" data-kn-sign="check">
@@ -990,6 +990,60 @@ What each plan holds.
 ```
 
 **Read from content.** As for cards. **Behaviour.** None. **Component.** Card's `link` variant in Card Grid.
+
+### `type="people"`
+
+***Built* 2026-11-30** (issue #49; the owner settled on 2026-11-29 that people's cards are a type of `cards`, each card a person).
+
+**Markup.** People's cards: a series as for cards, every card a Card of the `person` variant. Its picture is the portrait, its heading the name, never a link, and its paragraphs its text, the first the role. A paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, is a contact: the contacts stand together in `.kn-card-contacts`, where the first of them is written, each an item holding its link as written, with the Icon of its kind, `mail` or `phone`, before its words, an address breaking as in a card. The intro stands before the series as written.
+
+```html
+<div class="kn-card-grid kn-cards">
+  <article class="kn-card" data-kn-variant="person">
+    <img class="kn-card-picture" src="…" alt="Anna in the greenhouse">
+    <h3 class="kn-card-heading" data-kn-type="heading-5">Anna Lind</h3>
+    <p class="kn-card-text" data-kn-type="small">Head gardener</p>
+    <ul class="kn-card-contacts" data-kn-type="small">
+      <li><a href="mailto:anna@example.com"><svg class="kn-icon" …>…</svg>anna@<wbr>example<wbr>.com</a></li>   <!-- iconHtml('mail') -->
+      <li><a href="tel:+442079460000"><svg class="kn-icon" …>…</svg>+44 20 7946 0000</a></li>               <!-- iconHtml('phone') -->
+    </ul>
+  </article>
+  <article class="kn-card" data-kn-variant="person">
+    <h3 class="kn-card-heading" data-kn-type="heading-5">Erik Berg</h3>
+    <p class="kn-card-text" data-kn-type="small">Designer</p>
+  </article>
+</div>
+```
+
+- A contact's link carries no `data-kn-contact`, since a person's contacts are ordinary links, not a card's key fact. A link whose words are no number or address, such as "Call Anna", stays a paragraph of the card's text.
+- In the live preview each contact's item keeps its paragraph's mark; the list around them is drawn for no block and has none.
+- A person's card takes no Surface: it is open, with the design's hairline, or its portrait in its place, as Card's `person` variant without one. An action card among cards without takes `surfaceOf('action-card', ground)` as in any series.
+
+**Markdown.**
+
+```markdown
+:::cards{type="people"}
+
+![Anna in the greenhouse](../media/anna.webp)
+### Anna Lind
+Head gardener
+
+[anna@example.com](mailto:anna@example.com)
+
+### Erik Berg
+Designer
+:::
+```
+
+A card's picture is its own written before its heading or after it, as for cards.
+
+*The contacts stand where the first is written* (the assistant's choice, 2026-11-30, for the owner to veto): the issue named the contacts but not their place among a card's other paragraphs. Card's `person` variant draws them last, after the role; drawn where the editor first writes one, they stand there too in the usual case, and a paragraph written after them stays after them.
+
+**Read from content.** *(CSS)* As Card's `person` variant draws it (components.md): the portrait cropped to a square, the name in the heading-5 look, the role and the text small and muted, and the contacts in `link`, each an ordinary link and a tab stop, its icon 0.5em before its words. The number of people sets the columns, as for cards. The portrait takes the `sizes` of the width it is drawn at, an item of a series of so many in the place it stands in, as wide as its proportions make its square crop (Pictures, above; konzilo.md, Each picture's own sizes).
+
+**What it takes.** A person's card holds no link in its heading, and the series takes no `markers`, `picture` or `symbol`: the checks refuse each, saying what would be dropped. Drawn all the same, a link in a heading stays a link in the heading, not over the card, and the attributes are left out.
+
+**Behaviour.** None. **Component.** Card's `person` variant in Card Grid, with the series' readings above.
 
 ### `picture="behind"`
 

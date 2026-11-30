@@ -221,6 +221,7 @@ function form(name, attributes, blocks) {
   if (name === 'toc' && (intro.length > 1 || (intro.length === 1 && intro[0].type !== 'paragraph'))) {
     reasons.push('A table of contents takes one paragraph before its first heading, its label, and nothing else there.');
   }
+  if (name === 'cards' && attributes.type === 'people') return [...reasons, ...people(attributes, items)];
   if (name === 'cards') {
     const numbered = !!markerAttributes(attributes.markers, 1, true)['data-kn-numbering'];
     const marked = attributes.markers === 'heading';
@@ -237,6 +238,19 @@ function form(name, attributes, blocks) {
       if (attributes.symbol && !own.some((block) => block.type === 'image')) reasons.push(`Each card shows its picture as a symbol here, and the card ${heading} has no picture.`);
       if (marked && own.some((block) => block.type === 'image' || block.type === 'gallery')) reasons.push(`A step marked by its heading holds words and no picture, and the step ${heading} has one, which would stand among the words with no place of its own. Leave out the picture, or the markers to draw cards.`);
     }
+  }
+  return reasons;
+}
+
+// People's cards are Card's person variant (directives.md, `type="people"`): a portrait above the name, which is no link,
+// and no number, mark or symbol, so each of these would be dropped.
+function people(attributes, items) {
+  const reasons = [];
+  if (attributes.markers !== undefined) reasons.push(`People's cards take no markers: a person's card has no number or mark, so markers="${attributes.markers}" would be dropped. Leave it out.`);
+  if (attributes.picture !== undefined) reasons.push(`People's cards show each picture as a portrait above the name, so picture="${attributes.picture}" would be dropped. Leave it out.`);
+  if (attributes.symbol !== undefined) reasons.push(`People's cards show each picture as a portrait, not as a symbol, so symbol="${attributes.symbol}" would be dropped. Leave it out.`);
+  for (const item of items) {
+    if (linksIn(item.heading.children).length) reasons.push(`A person's name is not a link, and the card ${quoted(textOf(item.heading.children))} has one, which would stand in its heading and not lead from the card. Write the link as a paragraph of its own under the name: an email address or a phone number is drawn as a contact.`);
   }
   return reasons;
 }

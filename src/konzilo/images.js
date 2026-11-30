@@ -225,7 +225,7 @@ export const GALLERY = Object.freeze({ minimum: 12, ratio: '4:3' });
 // A series of cards' least column (cards.css). A card's picture has no one ratio: 16:9, `box` its height over its width,
 // a person's square, and behind the text the card's own, at least `behind` rem high (card.css, cards.css), so the card
 // crops it, and the core does not.
-export const CARD = Object.freeze({ minimum: 15, box: 9 / 16, behind: 20 });
+export const CARD = Object.freeze({ minimum: 15, box: 9 / 16, person: 1, behind: 20 });
 // The factor by which a series' CSS turns a length into a switch (cards.css, konzilo.css).
 export const SWITCH = 999;
 // The widest window, in rem, on which a hero's picture beside its text stands above it instead (hero.css).
@@ -587,7 +587,7 @@ function heroBeside(r, side, { height, ratio } = {}) {
 // How wide the package's CSS draws each picture it draws from a body or a teaser, and whether that is at most the
 // picture's own width, its display width where the editor gave it one (`capped`), or stretched to its box whatever that
 // is.
-function pictureDrawing(r, picture, { layout, side, ratio, height, count, behind = false, list = false, within = [], place } = {}) {
+function pictureDrawing(r, picture, { layout, side, ratio, height, count, behind = false, person = false, list = false, within = [], place } = {}) {
   const { contentArea: area, narrow, columnGap: gap } = measures(r);
   const beside = (then, otherwise = area) => fromWindow(SECTION.beside, then, otherwise);
   const half = halfOf(area, gap);
@@ -626,12 +626,12 @@ function pictureDrawing(r, picture, { layout, side, ratio, height, count, behind
     // A figure a part passes through as the core wrote it, in a part drawn from its tree, at most its width and the room
     // the part leaves it.
     case 'figure': return { drawn: roomOf(r, within), capped: true };
-    // A card's picture fills its item of a series of `count`: cropped to 16:9 of its width, or behind its text, to the
-    // card, at least 20rem high (card.css, cards.css).
+    // A card's picture fills its item of a series of `count`: cropped to 16:9 of its width, a person's portrait to a
+    // square, or behind its text, to the card, at least 20rem high (card.css, cards.css).
     case 'series': {
       const item = seriesDrawn(r, count, { list, within, place });
       const a = proportions(ratio);
-      return { drawn: behind ? greatest(item, fixed(CARD.behind * a)) : times(item, Math.max(1, a * CARD.box)) };
+      return { drawn: behind ? greatest(item, fixed(CARD.behind * a)) : times(item, Math.max(1, a * (person ? CARD.person : CARD.box))) };
     }
     // A hero's picture beside its text fills its media (hero.css).
     case 'hero': return { drawn: heroBeside(r, side ?? 'end', { height, ratio }) };
@@ -685,7 +685,7 @@ export function displayWidthOf(sizes) {
  * hero; `section-photo`, by its `layout`, `cropped`, `badges` or `offered`; `section-body`, a figure in a section's body,
  * by the body's `layout`, `across`, `beside`, `corners`, `narrow` or `form`; `figure`, a figure a part passes through,
  * by the parts it stands `within`; `series`, a card's picture, by its series' `count`, whether it stands `behind` the
- * text, the parts it stands `within`, and `list` for a post list's teaser; `hero`, a hero's picture beside its text, by
+ * text or is a `person`'s portrait, the parts it stands `within`, and `list` for a post list's teaser; `hero`, a hero's picture beside its text, by
  * its `side` and the hero's `height`; `hero-logo` and `badge`, by the picture's `ratio` and, for a logo, whether the hero
  * has a picture at its `side`; `logo`, in a list of logos, by its `ratio`; and `symbol`, a card's, by its `layout`, `item`
  * or `heading`. A picture the CSS crops to cover its box says how wide its `ratio` makes it there, which it requires:
@@ -694,7 +694,7 @@ export function displayWidthOf(sizes) {
  * @param {object} r A design file's `resolved`.
  * @param {string} picture
  * @param {{ layout?: string, side?: string, ratio?: number, height?: string, count?: number, behind?: boolean,
- *   list?: boolean, within?: (string | { series: number })[], display?: number | null }} [options] `ratio` its width
+ *   person?: boolean, list?: boolean, within?: (string | { series: number })[], display?: number | null }} [options] `ratio` its width
  *   over its height, required where the CSS crops the picture, and where it shows it whole and it is not known, the
  *   widest the CSS allows; `display` the editor's display width in px.
  * @returns {string}
@@ -752,8 +752,9 @@ export function bandPictureRatio(component, { srcset, pictureWidth, pictureHeigh
  * whose proportions Astro's import gives, and one that is not is made in no versions and written as given.
  * @param {object} r A design file's `resolved`.
  * @param {number} count The number of items the series draws, at least one.
- * @param {{ list?: boolean, ratio?: number, behind?: boolean, within?: (string | { series: number })[] }} [options]
- *   `list`: a post list's, in the places a post list stands in, which leave out an accordion's.
+ * @param {{ list?: boolean, ratio?: number, behind?: boolean, person?: boolean, within?: (string | { series: number })[] }} [options]
+ *   `list`: a post list's, in the places a post list stands in, which leave out an accordion's; `person`: a person's
+ *   portrait, which its card crops to a square.
  * @returns {{ widths: number[], sizes: string } | null}
  */
 export function seriesPicture(r, count, options = {}) {

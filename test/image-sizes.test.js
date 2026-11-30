@@ -810,6 +810,27 @@ test('a card\'s picture says as wide as its proportions make its 16:9 crop, and 
   }
 });
 
+// A person's card crops its portrait to a square (card.css), so a picture wider than that is drawn as wide as its
+// proportions make the square's crop, and one narrower at the item's width (issue #49).
+test('a person\'s portrait says as wide as its proportions make its square crop', () => {
+  for (const [name, inputs] of Object.entries(DESIGNS)) {
+    const r = design(inputs);
+    for (const count of [1, 2, 3, 4, 7]) {
+      for (const ratio of [1.5, 1, 0.75]) {
+        const { sizes } = seriesPicture(r, count, { ratio, person: true });
+        for (let px = 320; px <= 3200; px += 2.5) {
+          const drawn = widestItem(r, px, count) * Math.max(1, ratio);
+          const jumps = Math.abs(widestItem(r, px - 0.1, count) - widestItem(r, px + 0.1, count)) > 0.3;
+          const said = sizesAt(sizes, px);
+          const why = `${name}, ${count} people of ${ratio} at ${px}px: says ${said}, drawn ${drawn}`;
+          assert.ok(said > drawn - 0.2, why);
+          if (!jumps) assert.ok(said < drawn + 0.2, why);
+        }
+      }
+    }
+  }
+});
+
 // The widest an item of a series of `count` is drawn in any row up to `room` px wide, at either gap, by brute force.
 function widestWithin(r, px, room, count) {
   const { column, component } = gaps(r, px);
@@ -1087,6 +1108,14 @@ test('a section writes on each series in its body, and in an accordion there, th
   // Behind their text, and of navigation, the cards say their place's too.
   assert.deepEqual(sizesOf(rendered(`::::section\n\n## Plans\n\n${cardsMd('s', 4, 3, { attributes: '{picture="behind"}' })}\n\n::::`, ctx), 's-'), Array(4).fill(seriesPicture(r, 4, { ratio: 16 / 9, behind: true, place: 'across' }).sizes));
   assert.deepEqual(sizesOf(rendered(`::::section\n\n## Plans\n\n${cardsMd('s', 2, 3, { attributes: '{type="navigation"}' })}\n\n::::`, ctx), 's-'), Array(2).fill(seriesPicture(r, 2, { ratio: 16 / 9, place: 'across' }).sizes));
+  // People's portraits say their place's, cropped to a square, from the section's slot and from its tree, and in a tab
+  // its room's upper bound (issue #49).
+  const people = `::::section\n\n## Our team\n\n${cardsMd('s', 3, 3, { attributes: '{type="people"}' })}\n\n::::`;
+  const square = Array(3).fill(seriesPicture(r, 3, { ratio: 16 / 9, person: true, place: 'across' }).sizes);
+  assert.deepEqual(sizesOf(rendered(people, ctx), 's-'), square);
+  const peopleTree = treeOf(people);
+  assert.deepEqual(sizesOf(renderDirective('section', peopleTree.attributes, htmlToHast(withVersions(peopleTree.body), { fragment: true }), ctx), 's-'), square);
+  assert.deepEqual(sizesOf(rendered(`:::::section\n\n::::tabs\n\n### Team\n\n${cardsMd('s', 3, 3, { attributes: '{type="people"}' })}\n\n### Prices\n\nWords.\n\n::::\n\n:::::`, ctx), 's-'), Array(3).fill(seriesPicture(r, 3, { ratio: 16 / 9, person: true, within: ['tabs'] }).sizes));
   // A series in a tab, deeper than the places a section knows, keeps the room's upper bound.
   assert.deepEqual(sizesOf(rendered(`:::::section\n\n::::tabs\n\n### Plans\n\n${cardsMd('s', 3)}\n\n### Prices\n\nWords.\n\n::::\n\n:::::`, ctx), 's-'), Array(3).fill(seriesPicture(r, 3, { ratio: 16 / 9, within: ['tabs'] }).sizes));
   // A post list in a section's body, which only its slot holds, says its place's, each teaser by its own proportions; an
@@ -1564,9 +1593,10 @@ const PART_PLACES = {
 // The other pictures, by id: a section's photo cropped, beside short words and beside words taller than it may grow,
 // with badges and offered; a figure in a section's body in each layout; a hero's logo and its picture beside or behind
 // its text, where the design puts it; badges, logos and symbols of several proportions; a series of cards with its
-// pictures behind their text, one of navigation and one of panoramas, each across a band; and the pictures a part passes
-// through and a series in a tab, deeper than the places a series is counted in, a figure in a card's words in an
-// accordion of questions beside a section's photo among them, whose card is as wide as a series' item in any place.
+// pictures behind their text, one of navigation, one of people and one of panoramas, each across a band; and the
+// pictures a part passes through and a series in a tab, deeper than the places a series is counted in, a figure in a
+// card's words in an accordion of questions beside a section's photo among them, whose card is as wide as a series'
+// item in any place.
 const TALL = Array.from({ length: 40 }, (_, i) => `Words, line ${i}.`).join('\n\n');
 const OTHERS_MD = [
   `::::hero\n\n${pic('hero-logo', 1000, 250)}\n\nStart small.\n\n${pic('hero-picture')}\n\n::::`,
@@ -1577,6 +1607,7 @@ const OTHERS_MD = [
   `::::section\n\n${pic('photo-short')}\n\n## Plans\n\nWords.\n\n::::`,
   `::::section\n\n## Plans\n\n${cardsMd('behind-3', 3, 3, { attributes: '{picture="behind"}' })}\n\n::::`,
   `::::section\n\n## Plans\n\n${cardsMd('nav-3', 3, 3, { attributes: '{type="navigation"}' })}\n\n::::`,
+  `::::section\n\n## Our team\n\n${cardsMd('people-3', 3, 3, { attributes: '{type="people"}' })}\n\n::::`,
   `::::section\n\n## Plans\n\n${cardsMd('wide-3', 3, 3, { width: 2880, height: 1080 })}\n\n::::`,
   `:::::section\n\n::::accordion{first="open"}\n\n### Plans\n\nWords.\n\n${pic('f-answer')}\n\n::::\n\n:::::`,
   `:::::section\n\n::::tabs\n\n### Plans\n\n${pic('f-tab')}\n\n### Prices\n\nWords.\n\n::::\n\n:::::`,
@@ -1643,7 +1674,7 @@ for (const name of ['default', 'other', 'small', 'large', 'inverted']) {
     const r = design(DESIGNS[name]);
     const { sizes, html } = await picturesPage(r);
     const ids = Object.keys(sizes);
-    for (const required of ['hero-logo', 'hero-picture', 'photo-offered', 'photo-badged', 'photo-cropped', 'photo-tall', 'photo-short', 'badge-wide', 'figure-across', 'figure-narrow', 'figure-form', 'figure-beside', 'logo-wide', 'symbol-item', 'symbol-heading', 's-band-3-0', 's-head-7-0', 'behind-3-0', 'nav-3-0', 'wide-3-0', 'f-answer', 'f-tab', 'f-deep', 'f-card', 'f-accordion-lead', 'f-accordion-card', 'd-tab-3-0', ...Object.keys(TITLE_BANDS)]) assert.ok(ids.includes(required), `${name}: ${required} is drawn with versions`);
+    for (const required of ['hero-logo', 'hero-picture', 'photo-offered', 'photo-badged', 'photo-cropped', 'photo-tall', 'photo-short', 'badge-wide', 'figure-across', 'figure-narrow', 'figure-form', 'figure-beside', 'logo-wide', 'symbol-item', 'symbol-heading', 's-band-3-0', 's-head-7-0', 'behind-3-0', 'nav-3-0', 'people-3-0', 'wide-3-0', 'f-answer', 'f-tab', 'f-deep', 'f-card', 'f-accordion-lead', 'f-accordion-card', 'd-tab-3-0', ...Object.keys(TITLE_BANDS)]) assert.ok(ids.includes(required), `${name}: ${required} is drawn with versions`);
     // Corner to corner, a photo beside words taller than 85% of the window, as beside the tall words, a figure or a
     // series, is drawn wider than its sizes says, which the sizes leaves out, since it cannot know the words' height
     // (konzilo.md, Images); beside short words it is drawn no wider.
@@ -1679,6 +1710,8 @@ for (const name of ['default', 'other', 'small', 'large', 'inverted']) {
         // A series of navigation is laid out as any series, and a panorama's crop as wide as its proportions make it; a
         // card with its picture of 16:9 behind its text, and words shorter than it, is 20rem high.
         assert.ok(Math.abs(drawn['nav-3-0'] - drawn['s-band-3-0']) <= near, where('nav-3-0', drawn['nav-3-0']));
+        // A person's portrait of 16:9 is cropped to a square of its item, so drawn as wide as its proportions make it.
+        assert.ok(Math.abs(drawn['people-3-0'] - drawn['s-band-3-0'] * 16 / 9) <= near * 2, where('people-3-0', drawn['people-3-0']));
         assert.ok(Math.abs(drawn['behind-3-0'] - Math.max(drawn['s-band-3-0'], 20 * 16 * 16 / 9)) <= near, where('behind-3-0', drawn['behind-3-0']));
         assert.ok(Math.abs(told['wide-3-0'] - panorama * told['s-band-3-0']) <= 2 * near, where('wide-3-0', drawn['wide-3-0']));
       }

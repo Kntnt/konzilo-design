@@ -172,6 +172,46 @@ test('a number or an address alone in its paragraph is drawn as one, and "Call u
   }
 });
 
+test('people\'s cards: a square portrait, a name that is no link, and contacts as ordinary links with their icons, each a tab stop', { timeout: 120000 }, async () => {
+  for (const [name, browser] of browsers) for (const width of [1440, 390]) {
+    const tab = await page(browser, { width });
+    const cards = await tab.$$eval('#people .kn-card', (all) => all.map((card) => {
+      const picture = card.querySelector('.kn-card-picture')?.getBoundingClientRect();
+      const list = card.querySelector('.kn-card-contacts');
+      return {
+        square: picture ? Math.abs(picture.width - picture.height) < 1 && Math.abs(picture.width - card.getBoundingClientRect().width) < 1 : null,
+        heading: !!card.querySelector('.kn-card-heading a'),
+        list: list && { padding: getComputedStyle(list).paddingInlineStart, marker: getComputedStyle(list).listStyleType, muted: getComputedStyle(list).color === getComputedStyle(card.querySelector('.kn-card-text')).color },
+        links: [...card.querySelectorAll('.kn-card-contacts a')].map((link) => {
+          const icon = link.querySelector('svg.kn-icon').getBoundingClientRect();
+          const words = document.createRange();
+          words.selectNodeContents(link);
+          words.setStartAfter(link.querySelector('svg'));
+          return { color: getComputedStyle(link).color, gap: words.getBoundingClientRect().left - icon.right, em: parseFloat(getComputedStyle(link).fontSize) / 2 };
+        }),
+      };
+    }));
+    const where = `${name} at ${width}`;
+    assert.deepEqual(cards.map(({ square }) => square), [true, true, null], `${where}: each portrait a square as wide as its card`);
+    assert.ok(cards.every(({ heading }) => !heading), `${where}: no name is a link`);
+    for (const { list } of cards.slice(0, 2)) assert.deepEqual(list, { padding: '0px', marker: 'none', muted: true }, `${where}: the contacts a list without bullets`);
+    const link = await tab.evaluate(() => getComputedStyle(document.body).getPropertyValue('--kn-link').trim());
+    for (const one of cards.flatMap(({ links }) => links)) {
+      assert.ok(Math.abs(one.gap - one.em) < 1, `${where}: the icon 0.5em before the words, ${one.gap} against ${one.em}`);
+      assert.equal(one.color, await tab.evaluate((value) => { const probe = document.body.appendChild(document.createElement('i')); probe.style.color = value; const color = getComputedStyle(probe).color; probe.remove(); return color; }, link), `${where}: in link`);
+    }
+    // Tab steps through each contact in turn, and through no name and no card.
+    await tab.evaluate(() => { const intro = document.querySelector('#people p'); intro.tabIndex = -1; intro.focus(); });
+    const stops = [];
+    for (let i = 0; i < 3; i++) {
+      await tab.keyboard.press(name === 'webkit' ? 'Alt+Tab' : 'Tab');
+      stops.push(await tab.evaluate(() => document.activeElement.getAttribute('href')));
+    }
+    assert.deepEqual(stops, ['mailto:anna@example.com', 'tel:+442079460000', 'mailto:erik@example.com'], where);
+    await tab.close();
+  }
+});
+
 test('the picture fills a card behind its text, under the picture Surface\'s checked scrim; a card without one is ordinary', { timeout: 120000 }, async () => {
   for (const [name, browser] of browsers) for (const width of [1440, 390]) {
     const tab = await page(browser, { width });

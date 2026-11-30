@@ -97,8 +97,8 @@
       "type": {
         "type": "string",
         "label": "Type",
-        "values": ["navigation"],
-        "refusal": "Cards are of the type navigation, or of none, not {value}."
+        "values": ["navigation", "people"],
+        "refusal": "Cards are of the type navigation or people, or of none, not {value}."
       },
       "markers": {
         "type": "string",
