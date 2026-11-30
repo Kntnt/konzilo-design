@@ -412,6 +412,9 @@ test('DESIGN.md draws the directives\' components by recipe: sections, series, q
   assert.match(body, /^  3\. \*\*Another form, or a choice:\*\* the head and the body at the start edge, in a column at most Narrow wide\.$/m);
   assert.doesNotMatch(body, /the whole section centred/);
   assert.doesNotMatch(body, /none of these:[^\n]*\b(tabs|timeline)\b/, 'tabs and a timeline are components now');
+  // A timeline marked by its headings, such as years (issue #50): the heading on the number's plate, with no number.
+  assert.match(body, /^- \*\*Timeline:\*\* Steps in order, numbered as the editor writes them or marked by their headings, such as years\./m);
+  assert.match(body, /Marked by its headings, each step's heading stands on the number's plate in its place, in the h6 style, keeping its element and level, and wraps where it is long; there is no number\./);
   assert.match(body, /^- `brand-instagram`: /m);
   assert.match(body, /^- `brand-x`: /m);
   // Where the line across the tabs stands is the design's (the owner, 2026-11-12), and the recipe gives that one alone.

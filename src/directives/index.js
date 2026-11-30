@@ -8,4 +8,4 @@ export * from './panels.js';
 export * from './markers.js';
 export * from './actions.js';
 export * from './cards.js';
-export { oneColour } from '../components/one-colour.js';
+export { narrowestVersion, oneColor } from '../components/one-color.js';

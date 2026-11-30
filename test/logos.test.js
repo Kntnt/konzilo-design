@@ -1,7 +1,7 @@
 // The colours of a design's logos (issue #9; docs/spec/directives.md, `hero` and `type="logos"`): the design's
 // `logos.colors`, written by the core as --kn-logos-colors, which logos.css reads by a style query, since a site writes
 // its logos' HTML itself. In one colour, the default, a hero's logo and each logo of a list of logos is a one-colour
-// picture (one-colour.css) in the text's colour of the Surface it stands on; in their own colours, each is drawn as its
+// picture (one-color.css) in the text's colour of the Surface it stands on; in their own colours, each is drawn as its
 // file, as before. Drawn by the real stylesheet, with no script, in every engine Playwright has here.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import { componentsCss } from '../src/css/components.js';
 import { derive, defaultInputs, validateInputs } from '../src/generator/index.js';
 import { LOGO_COLORS, withDefaults } from '../src/generator/defaults.js';
 import { designMd } from '../src/design-md/index.js';
-import { oneColour } from '../src/components/one-colour.js';
+import { oneColor } from '../src/components/one-color.js';
 import schema from '../schema/design-file.schema.json' with { type: 'json' };
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
@@ -79,7 +79,7 @@ after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
 
 // A logo as the renderer writes it: its <img> in `.kn-logo`, a one-colour picture of it (src/directives/render/render.js).
 const logo = (file, alt, img = '') => {
-  const attributes = Object.entries(oneColour(`/${file}`, { class: 'kn-logo' })).map(([name, value]) => `${name}="${value.replace(/"/g, '&quot;')}"`).join(' ');
+  const attributes = Object.entries(oneColor(`/${file}`, { class: 'kn-logo' })).map(([name, value]) => `${name}="${value.replace(/"/g, '&quot;')}"`).join(' ');
   return `<span ${attributes}><img${img} src="/${file}" alt="${alt}"></span>`;
 };
 // On each Surface, a list of logos, one of them a link, and a hero for each picture; and a hero with a picture behind its

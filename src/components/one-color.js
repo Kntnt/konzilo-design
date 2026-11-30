@@ -1,6 +1,7 @@
-// A picture drawn in one colour by its own shape (one-colour.css): the attributes of the element round its <img>,
+// A picture drawn in one colour by its own shape (one-color.css): the attributes of the element round its <img>,
 // which name the picture as the mask's source. A card's symbol is drawn so (docs/spec/directives.md, `symbol="item"`
-// and `symbol="heading"`), and any other picture a design draws in one colour may be.
+// and `symbol="heading"`), and a hero's logo and each logo of a list of logos (`type="logos"`), where the design draws
+// its logos in one colour; any other picture a design draws in one colour may be.
 
 // A CSS string of any text: a quotation mark and a backslash escaped, and a line break as its code point.
 const cssString = (text) => `"${String(text).replace(/[\\"]/g, '\\$&').replace(/\r\n|[\n\r\f]/g, '\\a ')}"`;
@@ -11,17 +12,17 @@ const SETTLED = /^(?:[a-z][a-z\d+.-]*:|\/)/i;
 
 /**
  * The attributes that draw the picture at `src` in one colour, with the classes and the style given: the class
- * `kn-one-colour` and the custom property `--kn-one-colour-shape`. Without a `src`, or with one relative to the page,
+ * `kn-one-color` and the custom property `--kn-one-color-shape`. Without a `src`, or with one relative to the page,
  * the attributes stay as they are, and the picture is drawn as its file.
  * @param {string | undefined} src The picture's address, as the <img> inside has it.
  * @param {{ class?: string, style?: string, [name: string]: unknown }} [attributes]
  */
-export function oneColour(src, { class: own, style, ...rest } = {}) {
+export function oneColor(src, { class: own, style, ...rest } = {}) {
   if (typeof src !== 'string' || !SETTLED.test(src)) return { ...(own === undefined ? {} : { class: own }), ...(style === undefined ? {} : { style }), ...rest };
   return {
     ...rest,
-    class: [own, 'kn-one-colour'].filter(Boolean).join(' '),
-    style: [style, `--kn-one-colour-shape: url(${cssString(src)})`].filter(Boolean).join('; '),
+    class: [own, 'kn-one-color'].filter(Boolean).join(' '),
+    style: [style, `--kn-one-color-shape: url(${cssString(src)})`].filter(Boolean).join('; '),
   };
 }
 

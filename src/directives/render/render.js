@@ -28,7 +28,7 @@ import { surfaceOf } from '../surfaces.js';
 import { RANK_KINDS } from '../../generator/surface.js';
 import { breadcrumbProps } from '../../components/design-props.js';
 import { heroAttributes } from '../../components/hero-attributes.js';
-import { narrowestVersion, oneColour } from '../../components/one-colour.js';
+import { narrowestVersion, oneColor } from '../../components/one-color.js';
 import { LOGO, LOGOS, SERIES_ROWS, cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../../konzilo/directives.js';
 import {
@@ -507,7 +507,7 @@ const LOGO_MASK = Object.freeze({ hero: 2 * 16 * LOGO.widest, list: 2 * 16 * LOG
 // draws it in the text's colour by its shape, or as its file, by its `logos.colors`, which the stylesheet reads, so the
 // HTML is the same for both (logos.css, issue #9).
 function drawnLogo({ src, srcset }, img, least) {
-  return tag('span', oneColour(narrowestVersion(src, srcset, least), { class: 'kn-logo' }), img);
+  return tag('span', oneColor(narrowestVersion(src, srcset, least), { class: 'kn-logo' }), img);
 }
 
 // ---------- hero ----------
@@ -602,9 +602,10 @@ function bandSurface(kind, ctx, name) {
 
 // A call to action, `type="cta"` (directives.md, A call to action): CTA Band's markup, on the section's Surface and with
 // its anchor. Its text is the eyebrow and the heading in a heading group, as CTA Band's HeadingGroup writes them, over
-// its paragraph; its actions stand after the text, at the end side. All it holds is drawn from its tree, so it asks the
-// core for no slot. What the check refuses, a block that has no place among its words, columns and centring, it draws
-// with a warning: such a block in its text, in order, and the band neither in columns nor centred.
+// its paragraph; its actions stand after the text, at the end side. All that has its place is drawn from its tree, so
+// such a call to action asks the core for no slot. What the check refuses, a block that has no place among its words,
+// columns and centring, it draws with a warning: such a block in its text, in order, as any item's block, through its
+// slot where it is a form, a post list, a component or a picture, and the band neither in columns nor centred.
 function callToAction(attrs, blocks, ctx, surface) {
   const band = within(ctx, surface);
   const actions = blocks.filter(isActions);
@@ -856,9 +857,9 @@ function card(item, { behind, symbol, navigation, people = false, actionCards, c
       : hasActions && actionCards ? surfaceOf('action-card', ctx.ground) : undefined;
   if (whole) link.properties = { className: ['kn-card-link'], ...link.properties };
   // A symbol is decorative beside the heading that names the card, so its alternative text is empty. It is drawn in the
-  // accent by its own shape, the narrowest of the core's versions the mask's source (one-colour.js).
+  // accent by its own shape, the narrowest of the core's versions the mask's source (one-color.js).
   const { src: symbolSrc, srcset: symbolSrcset } = pictureBlock ? imageAttributes(pictureBlock) : {};
-  const mark = symbol && pictureBlock ? tag('span', oneColour(narrowestVersion(symbolSrc, symbolSrcset), { class: 'kn-card-symbol' }), picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
+  const mark = symbol && pictureBlock ? tag('span', oneColor(narrowestVersion(symbolSrc, symbolSrcset), { class: 'kn-card-symbol' }), picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
   const inside = placed(within(ctx, surface ?? ctx.ground), { series: count });
   const heading = headingAttributes(item.heading);
   const contacts = people ? rest.filter((node) => contactIn(node)) : [];
