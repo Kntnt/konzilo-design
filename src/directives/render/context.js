@@ -106,3 +106,17 @@ export function contextOf(Astro) {
  * @param {object} Astro The component's Astro global.
  */
 export const contextIfAny = (Astro) => Astro?.locals?.[KEY];
+
+/**
+ * The HTML the Konzilo core renders for each of a component's slots named where it gives one, by name: the slots of the
+ * blocks a directive draws as the core draws them (render.js, blockSlots()). Rendered one after another, in the order
+ * named, so that the ids and dialogs of the blocks are counted in the order they stand.
+ * @param {object} Astro The component's Astro global.
+ * @param {string[]} names
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function renderedSlots(Astro, names) {
+  const slots = {};
+  for (const name of names) if (Astro.slots.has(name)) slots[name] = String((await Astro.slots.render(name)) ?? '');
+  return slots;
+}

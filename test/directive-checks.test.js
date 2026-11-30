@@ -81,14 +81,13 @@ test('a centred section stacks its parts: align="center" is refused where the la
   none('section', {}, [h(2, 'Our story'), p('One.'), p('Two.')]);
 });
 
-test('an item cannot hold a post list, a form or a site\'s own component until the core can draw them there, but a picture and the package\'s own parts', () => {
-  for (const [name, part] of [['cards', 'Cards'], ['accordion', 'An accordion'], ['tabs', 'Tabs'], ['toc', 'A table of contents'], ['choice', 'A choice'], ['aside', 'A fact box'], ['hero', 'An opening']]) {
-    const blocks = [h(3, 'One'), directive('form', { name: 'contact' }), h(3, 'Two'), directive('post-list', { type: 'article' }), directive('timeline-of-our-own')];
-    const reasons = componentProblems(name, {}, blocks);
-    assert.ok(reasons.includes(`${part} cannot hold a form yet, since only a section can hold one directly: put it in a section of its own.`), name);
-    assert.ok(reasons.includes(`${part} cannot hold a post list yet, since only a section can hold one directly: put it in a section of its own.`), name);
-    assert.ok(reasons.includes(`${part} cannot hold the component timeline-of-our-own yet, since only a section can hold one directly: put it in a section of its own.`), name);
+test('an item holds a post list, a form, a site\'s own component, a picture and the package\'s own parts, at any depth', () => {
+  for (const name of ['cards', 'accordion', 'tabs', 'toc', 'choice', 'aside']) {
+    none(name, {}, [h(3, 'One'), directive('form', { name: 'contact' }), h(3, 'Two'), directive('post-list', { type: 'article' }), directive('timeline-of-our-own'), image('A picture')]);
   }
+  none('hero', {}, [p('Words.'), directive('form', { name: 'contact' }), directive('post-list', { type: 'article' }), directive('timeline-of-our-own'), image('A picture')]);
+  none('accordion', {}, [h(3, 'One'), directive('aside', {}, [directive('form', { name: 'contact' })])]);
+  none('list', {}, [list(item('One')), directive('form', { name: 'contact' })]);
   none('tabs', {}, [h(3, 'One'), image('A picture'), directive('accordion', {}, [h(4, 'Q'), p('A')]), h(3, 'Two'), directive('list', { type: 'values' }, [list(item('A label', list(item('A value'))))])]);
 });
 

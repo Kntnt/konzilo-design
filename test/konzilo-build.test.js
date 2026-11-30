@@ -34,11 +34,13 @@ const why = !core ? 'set KONZILO_CORE to a checkout of the Konzilo core with its
 const md = String.raw;
 // The core's package, by the name a site imports it by, put together so that this file is not taken for an import of it.
 const CORE = ['@kntnt', 'konzilo'].join('/');
-const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math', 'table'];
+const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math', 'table', 'note'];
 const description = {
   language: 'en_GB',
   componentsFrom: '@kntnt/konzilo-design/directives/components.json',
   componentChecks: '@kntnt/konzilo-design/directives/checks',
+  // A component of the site's own, beside the package's.
+  components: { note: { label: 'Note', form: 'leaf', body: 'text' } },
   types: {
     page: { collection: 'pages', hierarchical: true, address: '/pages/{path}/', elements: ELEMENTS },
     article: { collection: 'articles', address: '/articles/{slug}/', elements: ['paragraph', 'heading', 'list', 'aside', 'image', 'gallery'] },
@@ -237,6 +239,78 @@ const JOURNAL = md`::::section
 ::post-list{type="article" number="3" presentation="cards"}
 
 ::::`;
+
+// What an item holds that only the core draws, each through its block's slot (issue #16): a form in a choice's answer,
+// a post list in a card, a component of the site's own in a tab, a picture with its lightbox in an accordion's answer,
+// and a form in a fact box there, which the fact box takes through a slot of its own; and a form in a card beside its
+// symbol, which is drawn from the tree in the accent (issue #3).
+const SLOTS = md`::::::section
+
+:::::choice
+
+Shall we write to you?
+
+### Yes
+
+::form{name="contact"}
+
+### No
+
+Then we will not.
+
+:::::
+
+:::::cards
+
+### Latest
+
+::post-list{type="article" number="2" presentation="cards"}
+
+### Older
+
+In the archive.
+
+:::::
+
+:::::tabs
+
+### Notes
+
+::note[A note of the site's own]
+
+### More
+
+Words.
+
+:::::
+
+:::::accordion
+
+### A picture
+
+![A bed in the answer](../media/${PICTURE})
+
+### A form in a fact box
+
+::::aside
+
+::form{name="contact"}
+
+::::
+
+:::::
+
+:::::cards{symbol="item"}
+
+### Signed up
+
+![A mark](../media/${PICTURE})
+
+::form{name="contact"}
+
+:::::
+
+::::::`;
 
 // A page with no hero, as a legal page is written: its blocks loose at the top.
 // Formulas in a page's body, in the text and as a block, which the core writes as Temml's MathML (issue #33).
@@ -486,7 +560,7 @@ before(async () => {
     "  cacheDir: './.astro-cache', vite: { cacheDir: './.astro-cache/vite' },",
     '  integrations: [konzilo({',
     "    ...await fromDesign('./design/site.design.json'),",
-    `    directives: { ...DESIGN_DIRECTIVES, form: '${CORE}/astro/Form.astro' },`,
+    `    directives: { ...DESIGN_DIRECTIVES, form: '${CORE}/astro/Form.astro', note: './src/components/Note.astro' },`,
     '    presentations: { ...DESIGN_PRESENTATIONS },',
     "    termPage: './src/components/TermPage.astro',",
     "    searchPage: './src/components/SearchPage.astro',",
@@ -579,6 +653,7 @@ before(async () => {
     '<html lang="en"><head><meta charset="utf-8"><title>{page.data.title}</title></head><body><main><PageBody><Body post={page}><Content /></Body></PageBody></main></body></html>',
     '',
   ].join('\n'));
+  write('src/components/Note.astro', '---\n// A component of the site\'s own: a note, its label as its slot.\n---\n<p class="site-note"><slot /></p>\n');
   write('src/components/TermPage.astro', [
     '---',
     `import { termPages } from '${CORE}/astro/post-lists';`,
@@ -624,6 +699,7 @@ before(async () => {
   writeFileSync(join(site, 'content/media', webpName), webp);
   write('content/pages/symbols.md', page('Symbols', symbols(svgName, webpName)));
   write('content/pages/logos.md', page('Logos', logos(svgName, webpName)));
+  write('content/pages/slots.md', page('In the items', SLOTS));
   write('content/not-found.md', '---\ntitle: "This page is not here"\n---\n\nTry the [start page](/pages/garden/).\n');
   // The core's own demo settings, which hold every group the core asks for, with the articles' meta line in a format of the
   // owner's sentence and the pictures they name.
@@ -722,6 +798,20 @@ test('a site built by the core draws every directive with the package\'s compone
   // A page's ids once each.
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(ids, [...new Set(ids)]);
+  // What an item holds that only the core draws, each through its slot as a page's body draws it (issue #16).
+  const slots = main(built.page('pages/slots'));
+  assert.doesNotMatch(slots, /data-directive=/);
+  assert.match(slots, /<summary class="kn-choice-answer" data-kn-surface="raised">Yes<\/summary><div class="kn-choice-panel"><form class="konzilo-form[^"]*"/, 'a form in a choice\'s answer, its panel with no Surface');
+  assert.match(slots, /<h3 class="kn-card-heading" data-kn-type="heading-5" id="latest">Latest<\/h3><div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards">.*?<a class="kn-card-link" href="\/articles\//s, 'a post list in a card');
+  assert.match(slots, /<summary class="kn-tabs-tab">Notes<\/summary><div class="kn-tabs-panel"><p class="site-note">A note of the site's own<\/p><\/div>/, 'a component of the site\'s own in a tab');
+  const answer = /<div class="kn-body-text kn-accordion-content"><figure><button class="konzilo-lightbox-open"[^>]*><img ([^>]*)><\/button><\/figure><dialog class="konzilo-modal konzilo-lightbox"/.exec(slots)?.[1];
+  assert.ok(answer, 'a picture with its lightbox in an accordion\'s answer');
+  const { resolved } = JSON.parse(readFileSync(join(site, 'design/site.design.json'), 'utf8'));
+  assert.equal(attributeOf(`<img ${answer}>`, 'sizes'), pictureSizes(resolved, 'figure', { within: ['accordion'] }), 'the picture takes the room of its answer');
+  assert.match(slots, /<div class="kn-body-text kn-accordion-content"><aside class="kn-fact-box" data-kn-surface="tint"><form class="konzilo-form[^"]*"[\s\S]*?<\/form><\/aside><\/div>/, 'a form in a fact box in an answer');
+  assert.match(slots, /<article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/_astro\/garden-[^"&]+\.webp&quot;\)"><img [^>]*><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form[^"]*"/, 'a form in a card beside its symbol, drawn in the accent');
+  // A card's own picture is drawn from its tree, with no lightbox.
+  assert.doesNotMatch(plans, /<article class="kn-card"[^>]*><button/);
   // The other parts, each drawn, none left as the core's plain rendering.
   const questions = main(built.page('pages/garden/questions'));
   assert.doesNotMatch(questions, /data-directive=/);
@@ -839,6 +929,14 @@ test('in the core\'s live preview every part keeps its block\'s mark, and a sect
   assert.match(html, /<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="1\.1">Plans<\/p>/);
   assert.doesNotMatch(html, /konzilo-preview-part/, 'no wrapper stands between a part and its band');
   assert.doesNotMatch(html, /data-directive=/);
+  // Every block an item takes through its slot keeps its mark, and no element carries two.
+  const slots = main(built.page('pages/slots'));
+  for (const [element, mark] of [['form', '0.0.2'], ['div class="kn-post-list"', '0.1.1'], ['p class="site-note"', '0.2.1'], ['figure', '0.3.1'], ['aside class="kn-fact-box"', '0.3.3'], ['form', '0.3.3.0'], ['form', '0.4.2']]) {
+    const [name, ...rest] = element.split(' ');
+    const look = rest.length ? `(?=[^>]*${rest.join(' ')})` : '';
+    assert.match(slots, new RegExp(`<${name}${look}[^>]* data-konzilo-block="${mark.replaceAll('.', '\\.')}"`), `${element} ${mark}`);
+  }
+  assert.doesNotMatch(slots, /<[^>]*\sdata-konzilo-block="[^"]*"[^>]*\sdata-konzilo-block=/);
 });
 
 // The core's own body check, as its intake reads a post, with the package's declarations and checks: the core's modules
@@ -851,7 +949,8 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   ]);
   const declared = JSON.parse(readFileSync(join(repo, 'src/directives/components.json'), 'utf8'));
   const problems = [];
-  const components = readComponents(declared, rules, 'componentsFrom', problems, (label) => label);
+  // The package's components, and the site's own beside them.
+  const components = readComponents({ ...declared, ...description.components }, rules, 'componentsFrom', problems, (label) => label);
   assert.deepEqual(problems, [], 'the core takes the declarations as they are');
   const hands = {
     reader, rules: withComponents(rules, components), elements: ELEMENTS, embedOf, adminHost: null, declared: { forms: ['contact'] },
@@ -866,7 +965,8 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
 
 ::form{name="contact"}
 
-::::`), ['Tabs cannot hold a form yet, since only a section can hold one directly: put it in a section of its own.']);
+::::`), []);
+  assert.deepEqual(reasons(SLOTS), []);
   assert.deepEqual(reasons(md`:::list{type="actions"}
 
 - **[One](/one/)**

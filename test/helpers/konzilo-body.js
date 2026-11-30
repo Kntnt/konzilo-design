@@ -5,21 +5,24 @@
 // alignment as `data-align`), with the live
 // preview's marks where asked, and its Body: the body's
 // HTML split at each directive this package draws, each given its attributes typed with their defaults, its tree, and
-// for a section its slot, the core's own rendering of its body again, with the lightbox's dialog after each figure.
-// What the core alone draws, a post list and a form, stands in the slot as a stand-in element.
+// for a container the slot of each block it asks for, `block-<index>`, the core's own rendering of that block again,
+// with the lightbox's dialog after each figure. What the core alone draws, a post list, a form and a site's own
+// component, stands in a slot as a stand-in element.
 //
 // The core's own reader is the core's (src/astro/reader.js, directives.js, figures.js, block-marks.js, Body.astro,
 // lightbox.js). This is a model of it, held to the core's real build by test/konzilo-build.test.js where the core is at hand.
 import { htmlToHast, markdownToHtml } from 'satteri';
 import components from '../../src/directives/components.json' with { type: 'json' };
 import { pageContext } from '../../src/directives/render/context.js';
-import { renderDirective } from '../../src/directives/render/render.js';
+import { blockSlots, renderDirective } from '../../src/directives/render/render.js';
 import { endOf, nextTag } from '../../src/directives/render/scan.js';
 import { outer } from '../../src/directives/render/html.js';
 import { derive, defaultInputs } from '../../src/generator/index.js';
 
 const FEATURES = Object.freeze({ gfm: true, rawHtml: true, smartPunctuation: false, directive: true });
-const CORE = ['post-list', 'form'];
+// What a body may hold beside this package's directives: the core's post list and form, and `note`, a component of a
+// site's own, a leaf with a label.
+const CORE = ['post-list', 'form', 'note'];
 const property = (name) => `data${name[0].toUpperCase()}${name.slice(1)}`;
 
 // The core's plain rendering of a directive, with its attributes' defaults written.
@@ -253,12 +256,14 @@ function withLightboxes(html, page) {
 }
 
 /**
- * What the core's Body renders of a body's HTML, with this package's components for its directives: a section given its
- * slot, a post list and a form as stand-ins, `<div class="test-post-list" …>` and `<form class="konzilo-form" …>`, or a
- * post list as `page.postList(attributes)` draws it, as its presentation would.
+ * What the core's Body renders of a body's HTML, with this package's components for its directives: a container given
+ * the slots of the blocks it asks for, a post list and a form as stand-ins, `<div class="test-post-list" …>` and
+ * `<form class="konzilo-form" …>`, or a post list as `page.postList(attributes)` draws it, as its presentation would, and
+ * a site's own component as the site's would, `<p class="test-own" data-component="note">…</p>`.
  * @param {string} html A body's HTML, as bodyHtml() gives it.
  * @param {object} ctx The page's context.
- * @param {{ dialogs: number, postList?: (attributes: object) => string }} [page]
+ * @param {{ dialogs: number, postList?: (attributes: object) => string, slots?: false }} [page] `slots: false`: no container is given its blocks' slots, as the core gives none where raw
+ *   HTML in its body reads otherwise than its tree.
  */
 export function renderBody(html, ctx, page = { dialogs: 0 }) {
   return parts(html).map((part) => {
@@ -267,11 +272,22 @@ export function renderBody(html, ctx, page = { dialogs: 0 }) {
     if (part.name === 'post-list' && page.postList) return page.postList(part.attributes);
     if (part.name === 'post-list') return `<div class="test-post-list"${mark} data-presentation="${part.attributes.presentation}"></div>`;
     if (part.name === 'form') return `<form class="konzilo-form"${mark} data-name="${part.attributes.name}"></form>`;
-    if (!components[part.name]) return `<div data-directive="${part.name}"${mark}>${part.body ?? ''}</div>`;
+    if (!components[part.name]) return `<p class="test-own"${mark} data-component="${part.name}">${part.body ?? ''}</p>`;
     const content = part.body === null ? undefined : htmlToHast(part.body, { fragment: true });
-    const body = part.name === 'section' ? renderBody(part.body, ctx, page) : undefined;
-    return renderDirective(part.name, part.attributes, content, ctx, { body, block: part.block });
+    const slots = components[part.name].body === 'blocks' && page.slots !== false ? blockSlotsOf(part.name, part.attributes, content, ctx, page) : undefined;
+    return renderDirective(part.name, part.attributes, content, ctx, { slots, block: part.block });
   }).join('');
+}
+
+// The slots a container's component asks for, `block-<index>` by the block's index in its tree, each rendered as the
+// core's Body renders the block: a node of white space or a comment has none, as the core gives it none. Only those the
+// component asks for are rendered, as Astro renders a slot only when the component asks for it.
+function blockSlotsOf(name, attributes, content, ctx, page) {
+  const blocks = new Map((content?.children ?? []).map((node, index) => [`block-${index}`, node])
+    .filter(([, node]) => node.type === 'element' || (node.type === 'text' && node.value.trim() !== '')));
+  const slots = {};
+  for (const slot of blockSlots(name, attributes, content, ctx)) if (blocks.has(slot)) slots[slot] = renderBody(outer(blocks.get(slot)), ctx, page);
+  return slots;
 }
 
 // A design for the tests: the default one, with `hero` and `breadcrumbs` settings of the test's over it.

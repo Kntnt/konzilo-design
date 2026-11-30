@@ -1,9 +1,12 @@
 ---
-// The directive `choice` (docs/spec/directives.md): A choice of answers, drawn from its tree with the page's context. A Konzilo
-// site registers it by DESIGN_DIRECTIVES of @kntnt/konzilo-design/konzilo.
-import { contextOf } from '../render/context.js';
-import { renderDirective } from '../render/render.js';
+// The directive `choice` (docs/spec/directives.md): A choice of answers, drawn from its tree with the page's context,
+// and the blocks the core draws better through their slots. A Konzilo site registers it by DESIGN_DIRECTIVES of
+// @kntnt/konzilo-design/konzilo.
+import { contextOf, renderedSlots } from '../render/context.js';
+import { blockSlots, renderDirective } from '../render/render.js';
 
 const { content, 'data-konzilo-block': block, ...attributes } = Astro.props;
+const ctx = contextOf(Astro);
+const slots = await renderedSlots(Astro, blockSlots('choice', attributes, content, ctx));
 ---
-<Fragment set:html={renderDirective('choice', attributes, content, contextOf(Astro), { block })} />
+<Fragment set:html={renderDirective('choice', attributes, content, ctx, { block, slots })} />
