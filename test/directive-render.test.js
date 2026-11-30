@@ -428,6 +428,32 @@ Trusted by
 :::`), new RegExp(`<a class="kn-action" href="https://www\\.linkedin\\.com/company/example" data-kn-service="linkedin">${iconHtml('linkedin').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<span class="kn-action-label">LinkedIn</span></a>`));
 });
 
+test('a list of figures is Key Figures: the label before the value, the value without its bold, and a note from the item\'s sub-item, every mark kept', () => {
+  const markdown = md`:::list{type="figures"}
+
+In numbers
+
+- **120** gardens planted
+- **15** years in [the trade](/trade/)
+  - Since the first bed in *2011*.
+
+:::`;
+  assert.equal(tight(page(markdown)), [
+    '<p data-kn-type="label">In numbers</p><dl class="kn-key-figures">',
+    '<div class="kn-key-figures-item"><dt data-kn-type="small">gardens planted</dt><dd class="kn-key-figures-value" data-kn-type="heading-1">120</dd></div>',
+    '<div class="kn-key-figures-item"><dt data-kn-type="small">years in <a href="/trade/">the trade</a></dt><dd class="kn-key-figures-value" data-kn-type="heading-1">15</dd>',
+    '<dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in <em>2011</em>.</dd></div></dl>',
+  ].join(''));
+  const preview = page(markdown, { preview: true });
+  const given = [...bodyHtml(markdown, { preview: true }).matchAll(/data-konzilo-block="([^"]+)"/g)].map((match) => match[1]);
+  const kept = new Set([...preview.matchAll(/data-konzilo-block="([^"]+)"/g)].map((match) => match[1]));
+  // The directive's own level has no element but its list's, and the list's mark stands there.
+  for (const mark of given) if (mark !== '0') assert.ok(kept.has(mark), `the mark ${mark} is kept`);
+  assert.match(preview, /<p data-kn-type="label" data-konzilo-block="0\.0">In numbers<\/p><dl class="kn-key-figures" data-konzilo-block="0\.1"><div class="kn-key-figures-item" data-konzilo-block="0\.1\.0">/);
+  assert.match(preview, /<dd class="kn-key-figures-note" data-kn-type="small" data-konzilo-block="0\.1\.1\.0">/);
+  assert.equal(unmarked(preview), page(markdown));
+});
+
 test('cards: open, a link as a whole, an action card, a number and an address, steps, reasons, navigation, behind and symbols', () => {
   const html = page(md`::::cards
 

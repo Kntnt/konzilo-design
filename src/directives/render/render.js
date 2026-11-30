@@ -533,6 +533,21 @@ function actions(list) {
   }));
 }
 
+// A figure of Key Figures from a list item (directives.md, `type="figures"`): the bold it begins with is the value, the
+// words after it the label, before the value in document order, and its sub-item the note. An item that begins with no
+// bold, which the checks refuse, is drawn as a label alone.
+function figure(item, ctx) {
+  const { own, subs } = itemParts(item);
+  const at = own.findIndex((node) => !(node.type === 'text' && node.value.trim() === ''));
+  const bold = isElement(own[at], 'strong') ? own[at] : null;
+  if (!bold) ctx.warn(`a figure in a :::list of the type figures begins with no value in bold: ${textOf({ children: own }).trim()}`);
+  const label = bold ? own.slice(at + 1) : own;
+  return tag('div', { class: 'kn-key-figures-item', ...markOf(item) },
+    tag('dt', { 'data-kn-type': 'small' }, ownHtml(label)),
+    bold ? tag('dd', { class: 'kn-key-figures-value', 'data-kn-type': 'heading-1' }, inner(bold)) : '',
+    subs.map((sub) => tag('dd', { class: 'kn-key-figures-note', 'data-kn-type': 'small', ...markOf(sub) }, ownHtml(itemParts(sub).own))));
+}
+
 function list(attrs, blocks, ctx) {
   const at = blocks.findIndex((node) => isElement(node, 'ul', 'ol'));
   if (at < 0) {
@@ -568,6 +583,8 @@ function list(attrs, blocks, ctx) {
     }
     case 'actions':
       return labels(intro, ctx) + actions(body) + after;
+    case 'figures':
+      return labels(intro, ctx) + tag('dl', { class: 'kn-key-figures', ...markOf(body) }, itemsOfList(body).map((item) => figure(item, ctx))) + after;
     default:
       if (attrs.type) ctx.warn(`a :::list of the type ${attrs.type}, which this package does not draw, stands as a plain list`);
       if (attrs.markers) markList(body, attrs.markers);

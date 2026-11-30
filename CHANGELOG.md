@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A body holds key figures: `:::list{type="figures"}`. Each item of its Markdown list is a figure, the bold text it begins with the value and the words after it the label, and the item's one sub-item, where it has one, the note. It is drawn as Key Figures draws it, `.kn-key-figures`, the label before the value in document order, the value shown first in the heading-1 look, the label and the note small and muted, in four columns, or two, or one; an intro before the list stands as its label. In the live preview the list, each item and each note keep their marks.
+- The check refuses an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note, saying how a figure is written: "Each figure in a styled list of figures begins with its value in bold, its words after it, and at most one note under it, written as an item inside it, and “120 gardens planted” does not begin with its value in bold." The declaration's refusal of another type now names figures: "A styled list is description, values, logos, actions or figures, not {value}."
+- The note is a sub-item, not a second paragraph in the item, since the Konzilo core refuses a list item of more than one paragraph and a list with blank lines between its items. The gallery shows key figures among the lists. This builds issue #48.
+
 ## [0.16.1] – 2026-11-28
 
 ### Fixed
