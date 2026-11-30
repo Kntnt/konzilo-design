@@ -148,7 +148,7 @@ function partsOf(place) {
 }
 
 // A series at the top of some HTML, `element` an element there: a :::cards' series, one of navigation, or a post list a
-// presentation of this package's drew, with the number of posts it asked for where it says one (issue #17), each card's
+// presentation of this package's drew, its rows' pictures in `rows`, with the number of posts it asked for where it says one (issue #17), each card's
 // picture, its <img class="kn-card-picture">, or null, whether its pictures stand behind the text, and whether its cards
 // are people's, whose portraits a card crops to a square. Every card counts towards its columns, as the series' CSS
 // counts its items.
@@ -161,6 +161,7 @@ function seriesAt(html, element) {
   else if (element.name === 'div' && hasClass(element, 'kn-post-list') && Object.hasOwn(DESIGN_PRESENTATIONS, element.attributes['data-kn-presentation'])) {
     list = element.attributes['data-kn-presentation'];
     number = element.attributes['data-kn-number'] === '1' ? 1 : undefined;
+    if (list === 'rows') return rowsAt(html, element);
     series = childElements(html, element).find((one) => hasClass(one, 'kn-cards') || hasClass(one, 'kn-featured')) ?? null;
   }
   if (!series) return null;
@@ -168,6 +169,19 @@ function seriesAt(html, element) {
   const pictures = cards.map((card) => (card ? childElements(html, card).find((one) => one.name === 'img' && hasClass(one, 'kn-card-picture')) ?? null : null));
   const person = cards.some((card) => card?.attributes['data-kn-variant'] === 'person');
   return { list, number, behind: series.attributes['data-kn-picture'] === 'behind', person, pictures };
+}
+
+// A post list of `rows` (issue #12): each row's picture, the <img> in its `.kn-content-picture`, or null for a row without
+// one, as a series' pictures.
+function rowsAt(html, element) {
+  const rows = childElements(html, element).find((one) => hasClass(one, 'kn-content-rows'));
+  if (!rows) return null;
+  const pictures = childElements(html, rows).map((item) => {
+    const row = childElements(html, item).find((one) => hasClass(one, 'kn-content-row'));
+    const box = row ? childElements(html, row).find((one) => hasClass(one, 'kn-content-picture')) : null;
+    return box ? childElements(html, box).find((one) => one.name === 'img') ?? null : null;
+  });
+  return { list: 'rows', behind: false, person: false, pictures };
 }
 
 // The sizes of each picture of a series in `place`: a card's by its series' number of cards, behind the text or not, a

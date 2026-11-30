@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pageContext } from '../src/directives/render/context.js';
-import { filterRowsOf, ownSummary, pagerHtml, presentationHtml, teaserCard, teaserOf, termsOf } from '../src/presentations/teasers.js';
+import { filterRowsOf, ownSummary, pagerHtml, presentationHtml, teaserCard, teaserOf, teaserRow, termsOf } from '../src/presentations/teasers.js';
+import { render } from './helpers/render.js';
 import { iconHtml } from '../src/directives/icons.js';
 import { teaserPictures } from '../src/konzilo/images.js';
 import { testDesign } from './helpers/konzilo-body.js';
@@ -16,8 +17,8 @@ const getEntry = async ({ collection, id }) => ({ id, collection, data: { name: 
 const getImage = async ({ src, widths }) => ({ src: `/_astro/${src.name}.webp`, srcSet: { attribute: widths.map((width) => `/_astro/${src.name}-${width}.webp ${width}w`).join(', ') }, attributes: { width: 1200, height: 800 } });
 const article = (id, data) => ({ entry: { id, collection: 'articles', data: { title: id, ...data } }, url: `/${id}/` });
 const POSTS = [
-  article('soil', { headline: 'Know your soil', excerpt: 'What  lies\nbelow.', category: [ref('categories', 'guides')], topics: [ref('topics', 'soil')], image: { src: { name: 'soil', width: 1200, height: 800 }, alt: 'A spade in soil' } }),
-  article('tools', { headline: 'The right tools', teaser: { text: 'Fewer, better.' }, category: [ref('categories', 'guides')], topics: [ref('topics', 'tools'), ref('topics', 'soil')] }),
+  article('soil', { headline: 'Know your soil', date: new Date('2026-10-01T08:00:00Z'), excerpt: 'What  lies\nbelow.', category: [ref('categories', 'guides')], topics: [ref('topics', 'soil')], image: { src: { name: 'soil', width: 1200, height: 800 }, alt: 'A spade in soil' } }),
+  article('tools', { headline: 'The right tools', date: new Date('2026-09-14T08:00:00Z'), teaser: { text: 'Fewer, better.' }, category: [ref('categories', 'guides')], topics: [ref('topics', 'tools'), ref('topics', 'soil')] }),
   article('water', { headline: 'Water early', standfirst: 'Before the heat.', eyebrow: 'A note', topics: [ref('topics', 'water')] }),
 ];
 const context = (options) => pageContext({ design: testDesign(), title: 'T', warn: () => {}, ...options });
@@ -78,7 +79,7 @@ test('cards and featured write one root, the mark on it, the pager after the car
   assert.ok(featured.includes(`srcset="${[360, 509, 720, 1018, 1200].map((width) => `/_astro/soil-${width}.webp ${width}w`).join(', ')}" sizes="${latest.sizes}"`));
   assert.equal((featured.match(/data-kn-type="heading-5"/g) ?? []).length, 2);
   assert.equal(await presentationHtml('filtered', { posts: [], options: {}, empty: 'Nothing yet.', 'data-konzilo-block': '4' }, ctx), '<div data-konzilo-block="4" class="kn-post-list" data-kn-presentation="filtered"><p>Nothing yet.</p></div>');
-  await assert.rejects(presentationHtml('rows', { posts: [] }, ctx), /no presentation rows/);
+  await assert.rejects(presentationHtml('table', { posts: [] }, ctx), /no presentation table/);
 });
 
 test('a presentation given the place its list stands in makes its teasers\' pictures in that place\'s widths and sizes, and given none or one it does not know, in the widest place\'s (issue #47)', async () => {
@@ -227,4 +228,78 @@ test('a list draws its teaser across its row where the core\'s list.number says 
   }
   // Filtered keeps its column though it asked for one.
   assert.doesNotMatch(await presentationHtml('filtered', { posts: [soil], options: {}, list: { number: 1, total: 1 } }, ctx, { getEntry, getImage }), /data-kn-number|kn-card-body/);
+});
+
+// ---------- rows (issue #12) ----------
+
+test('rows draws each post as Content Row draws it: its label over its headline, which is the row\'s link, its date in the site\'s words and its teaser text, with no picture', async () => {
+  const pager = { label: 'Pages', items: [{ number: 1, url: '/', label: 'Page 1', current: true }, { number: 2, url: '/page/2/', label: 'Page 2', current: false }], previous: null, next: { url: '/page/2/', label: 'Next page' } };
+  const html = await presentationHtml('rows', { posts: POSTS, options: { pictures: false }, empty: 'Nothing yet.', pager, 'data-konzilo-block': '3' }, context(), { getEntry, getImage });
+  const row = (body) => `<li class="kn-content-item"><article class="kn-content-row" data-kn-image-ratio="3:2"><div class="kn-content-body">${body}</div></article></li>`;
+  const label = (text) => `<p class="kn-content-meta" data-kn-type="label" data-kn-meta="1" data-kn-separator="dot"><span class="kn-content-meta-item">${text}</span></p>`;
+  const date = (datetime, text) => `<p class="kn-content-meta" data-kn-type="label" data-kn-meta="2" data-kn-separator="dot"><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="${datetime}">${text}</time></span></p>`;
+  const heading = (href, text) => `<h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="${href}">${text}</a></h3>`;
+  const text = (words) => `<p class="kn-content-text" data-kn-type="small">${words}</p>`;
+  assert.equal(html.replace(/<nav class="konzilo-pager".*<\/nav>/, '<nav/>'), '<div data-konzilo-block="3" class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">'
+    + row(label('Guides') + heading('/soil/', 'Know your soil') + date('2026-10-01T08:00:00.000Z', '1 October 2026') + text('What lies below.'))
+    + row(label('Guides') + heading('/tools/', 'The right tools') + date('2026-09-14T08:00:00.000Z', '14 September 2026') + text('Fewer, better.'))
+    + row(label('A note') + heading('/water/', 'Water early') + text('Before the heat.'))
+    + '</ul><nav/></div>');
+  assert.match(html, /<\/ul><nav class="konzilo-pager" aria-label="Pages">.*<\/nav><\/div>$/);
+  // The date in the site's words, which a site gives in its language; and a list that matches nothing, its text.
+  const swedish = await presentationHtml('rows', { posts: POSTS.slice(0, 1), options: {} }, context({ words: { date: (day) => new Intl.DateTimeFormat('sv-SE', { dateStyle: 'long', timeZone: 'UTC' }).format(day) } }), { getEntry });
+  assert.match(swedish, /<time datetime="2026-10-01T08:00:00.000Z">1 oktober 2026<\/time>/);
+  assert.equal(await presentationHtml('rows', { posts: [], options: {}, empty: 'Nothing yet.' }, context()), '<div class="kn-post-list" data-kn-presentation="rows"><p>Nothing yet.</p></div>');
+});
+
+test('a post with no address is a row without a link, and a list that asked for one post keeps its row', async () => {
+  const open = { entry: { id: 'event', collection: 'events', data: { title: 'An open day', date: '2026-11-02T09:00:00Z', image: { src: { name: 'day', width: 1200, height: 800 }, alt: 'A gate' } } }, url: null };
+  for (const pictures of [false, true]) {
+    const html = await presentationHtml('rows', { posts: [open], options: { pictures }, list: { number: 1, total: 1 } }, context(), { getEntry, getImage });
+    assert.doesNotMatch(html, /<a\b|data-kn-number/, String(pictures));
+    assert.match(html, /<h3 class="kn-content-heading" data-kn-type="heading-5">An open day<\/h3><p class="kn-content-meta" data-kn-type="label" data-kn-meta="2" data-kn-separator="dot"><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="2026-11-02T09:00:00.000Z">2 November 2026<\/time><\/span><\/p><\/div><\/article>/, String(pictures));
+  }
+});
+
+test('rows with the option pictures start each row with its teaser picture, small, made in the widths and sizes a row draws it at, and a post without one with Content Row\'s plate', async () => {
+  const ctx = context();
+  const r = ctx.design.resolved;
+  for (const place of [undefined, 'beside']) {
+    const html = await presentationHtml('rows', { posts: POSTS, options: { pictures: true }, place }, ctx, { getEntry, getImage });
+    const [drawn] = teaserPictures(r, 'rows', POSTS.length, [1.5], { place });
+    assert.equal((html.match(/<article class="kn-content-row"/g) ?? []).length, 3);
+    // The first post's picture, linked as its heading is, hidden from a screen reader, which reads the heading.
+    assert.ok(html.includes(`<article class="kn-content-row" data-kn-image-ratio="3:2"><a class="kn-content-picture" href="/soil/" aria-hidden="true" tabindex="-1"><img src="/_astro/soil.webp" srcset="${drawn.widths.map((width) => `/_astro/soil-${width}.webp ${width}w`).join(', ')}" sizes="${drawn.sizes}" width="1200" height="800" alt loading="lazy" decoding="async"></a><div class="kn-content-body"><p class="kn-content-meta"`), String(place));
+    // The others have none: Content Row's plate.
+    assert.equal((html.match(/<article class="kn-content-row" data-kn-image-ratio="3:2"><div class="kn-content-picture" data-kn-placeholder aria-hidden="true"><\/div><div class="kn-content-body">/g) ?? []).length, 2, String(place));
+  }
+  // A picture far smaller than a card's: 14rem at most beside its words.
+  const [row] = teaserPictures(r, 'rows', 3, [1.5], { place: 'across' });
+  assert.match(row.sizes, /14rem/);
+  // Given as text, as a template may hand it.
+  assert.match(await presentationHtml('rows', { posts: POSTS, options: { pictures: 'true' } }, ctx, { getEntry, getImage }), /kn-content-picture/);
+});
+
+test('a row of rows is Content Row\'s markup, as ContentRow.astro writes it from the same parts', async () => {
+  // Astro writes the white space of its template between tags, and an empty alternative as alt="".
+  const same = (html) => html.replace(/>\s+</g, '><').replace(/>\s+/g, '>').replace(/\s+</g, '<').replace(/ alt=""/g, ' alt');
+  const words = context().words;
+  const date = new Date('2026-10-01T08:00:00Z');
+  const picture = { src: '/_astro/soil.webp', srcset: '/_astro/soil-360.webp 360w, /_astro/soil-720.webp 720w', sizes: '14rem', width: 1200, height: 800, alt: 'A spade', loading: 'lazy', decoding: 'async' };
+  const teaser = { href: '/soil/', headline: 'Know <your> soil', text: 'What lies below.', label: 'Guides', picture, terms: {} };
+  const parts = { title: 'Know <your> soil', href: '/soil/', meta1: [{ text: 'Guides' }], meta2: [{ text: '1 October 2026', datetime: date.toISOString(), kind: 'date' }], text: 'What lies below.' };
+  for (const [pictures, given] of [[false, picture], [true, picture], [true, null]]) {
+    const row = teaserRow({ ...teaser, picture: given }, { date, pictures, words });
+    assert.equal(same(row), same(await render('ContentRow', { ...parts, images: pictures, picture: given ?? undefined })), `${pictures} ${!!given}`);
+  }
+});
+
+test('rows without pictures read no post\'s image, whose original Astro\'s build would keep wherever its address is read', async () => {
+  let read = 0;
+  const image = { alt: 'A spade', get src() { read += 1; return { name: 'soil', width: 1200, height: 800 }; } };
+  const post = { entry: { id: 'soil', collection: 'articles', data: { title: 'Soil', image } }, url: '/soil/' };
+  await presentationHtml('rows', { posts: [post], options: {} }, context(), { getEntry, getImage });
+  assert.equal(read, 0);
+  await presentationHtml('rows', { posts: [post], options: { pictures: true } }, context(), { getEntry, getImage });
+  assert.ok(read > 0);
 });

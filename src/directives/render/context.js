@@ -29,6 +29,10 @@ export const WORDS = Object.freeze({
   posts: 'posts',
   // The legend of a filtered list's row of pills, by the taxonomy's name; another taxonomy's is its name.
   taxonomies: Object.freeze({ category: 'Category', topics: 'Topic', authors: 'Author' }),
+  // A post's date in a row of `rows`, a Date, as the core's meta line writes a date: a long date in UTC, as Intl's
+  // `dateStyle: 'long'` writes it in the site's language. A site in another language gives its own, such as
+  // `(date) => longDate(date, Astro.url)` from the core's helpers.
+  date: (date) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(date),
   // What a filtered list says it shows: `count` posts on this page of `total` in all, `type` the type's `label` and
   // `plural`, as the core names them, which the sentence takes its noun from.
   count: (count, total, { label, plural }) => {

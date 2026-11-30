@@ -589,6 +589,13 @@ test('the directive chapters show every directive and variant as the contract wr
   for (const presentation of ['cards', 'featured', 'filtered']) assert.ok(has(tree, `.kn-post-list[data-kn-presentation="${presentation}"]`, '.kn-card-link'), presentation);
   // A list that asked for one post, in cards and featured, its words together beside its picture (issue #17).
   for (const presentation of ['cards', 'featured']) assert.ok(has(tree, `.kn-post-list[data-kn-presentation="${presentation}"][data-kn-number="1"]`, '.kn-card', '.kn-card-body', 'h3.kn-card-heading[data-kn-type="heading-3"]'), `${presentation} of one post asked for`);
+  // Rows, as Content Row draws them, without pictures and with them, one post with no picture of its own (issue #12).
+  const rows = all(tree, '.kn-post-list[data-kn-presentation="rows"]');
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((list) => has(list, 'ul.kn-content-items.kn-content-rows', 'li.kn-content-item', 'article.kn-content-row', '.kn-content-body', 'h3.kn-content-heading', 'a.kn-content-link') && one(list, '.kn-content-meta[data-kn-meta="2"] time[datetime]')));
+  assert.equal(all(rows[0], '.kn-content-picture').length, 0);
+  assert.ok(all(rows[1], '.kn-content-row').every((row) => one(row, '.kn-content-picture')));
+  assert.ok(one(rows[1], 'a.kn-content-picture > img') && one(rows[1], 'div.kn-content-picture[data-kn-placeholder]'));
   const filtered = one(tree, '.kn-post-list[data-kn-presentation="filtered"]');
   assert.ok(all(filtered, '[data-kn-item][data-kn-matches]').length > 4);
   // A row of categories and one of topics, four pills each, and a search row that sends them with what the list settles.

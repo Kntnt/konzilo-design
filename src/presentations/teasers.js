@@ -1,10 +1,11 @@
 // The presentations of a post list (docs/spec/directives.md, ::post-list): what the Konzilo core hands a presentation,
 // `{ posts, options, empty, pager }`, each post `{ entry, url }`, and, from a version of the core that gives it, `list`,
 // what the list is of, `{ type: { name, label, plural }, total, terms: { <taxonomy>: [{ id, name, count, url }] }, search }`,
-// drawn as teaser cards. A term's page calls a presentation itself, with `settled: { taxonomy, term }`, the term it lists.
+// drawn as teaser cards, or in `rows` as Content Loop's rows. A term's page calls a presentation itself, with
+// `settled: { taxonomy, term }`, the term it lists.
 //
 // Plain JavaScript with no import of Astro's or the core's: the presentation's component hands it Astro's getEntry() and
-// getImage() (Cards.astro, Featured.astro, Filtered.astro), and the tests their own.
+// getImage() (Cards.astro, Featured.astro, Filtered.astro, Rows.astro), and the tests their own.
 import { isPlace, masterWidths, ratioFrom, teaserPictures } from '../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../konzilo/directives.js';
 import { iconHtml } from '../directives/icons.js';
@@ -90,9 +91,10 @@ export async function postPicture(image, drawn, getImage) {
  * @param {{ entry: object, url: string | null }} post
  * @param {object} [options] `list`, `getEntry` and `getImage` as the presentation has them; `picture`, the widths and sizes
  *   its picture is made in, `{ widths, sizes }` as teaserPictures() gives them; `taxonomies`, the taxonomies whose terms the
- *   teaser carries.
+ *   teaser carries; `pictured` false for a teaser with no picture, as a row of `rows` without pictures, whose image is
+ *   then not read, since Astro's build keeps an image's original file wherever its address is read.
  */
-export async function teaserOf({ entry, url }, { list, getEntry, getImage, picture, taxonomies = [] } = {}) {
+export async function teaserOf({ entry, url }, { list, getEntry, getImage, picture, taxonomies = [], pictured = true } = {}) {
   const data = entry?.data ?? {};
   const [category] = termsOf(entry, 'category');
   const label = category ? await termName(category, 'category', { list, getEntry }) : (typeof data.eyebrow === 'string' && data.eyebrow.trim() ? data.eyebrow : undefined);
@@ -101,7 +103,7 @@ export async function teaserOf({ entry, url }, { list, getEntry, getImage, pictu
     headline: data.teaser?.headline ?? data.headline ?? data.title ?? '',
     text: ownSummary(data),
     label,
-    picture: await postPicture(teaserImageOf(entry), picture, getImage),
+    picture: pictured ? await postPicture(teaserImageOf(entry), picture, getImage) : null,
     terms: Object.fromEntries(taxonomies.map((taxonomy) => [taxonomy, termsOf(entry, taxonomy).map((reference) => reference.id)])),
   };
 }
@@ -124,6 +126,47 @@ export function teaserCard(teaser, { ground, type = 'heading-5', values = {}, bo
     teaser.picture ? voidTag('img', { class: 'kn-card-picture', ...teaser.picture }) : '',
     body ? tag('div', { class: 'kn-card-body' }, ...words) : words);
 }
+
+/**
+ * A post's date, its `date` as its content collection holds it, a Date, or its text where a test or a template hands one;
+ * null where it has none that reads as a moment.
+ * @param {object | undefined} entry The post's entry.
+ * @returns {Date | null}
+ */
+export function dateOf(entry) {
+  const given = entry?.data?.date;
+  const date = given instanceof Date ? given : typeof given === 'string' && given !== '' ? new Date(given) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+// One line of Content Row's metadata, as ContentMetadata.astro writes it: `place` 1 over the heading, 2 under it.
+const metaLine = (place, item) => tag('p', { class: 'kn-content-meta', 'data-kn-type': 'label', 'data-kn-meta': String(place), 'data-kn-separator': 'dot' }, item);
+
+/**
+ * A teaser as a row of `rows` (directives.md, `presentation="rows"`), in Content Row's markup, as ContentRow.astro writes
+ * it from the same parts, so that what styles Content Loop's rows styles these: where the list asks for pictures, the
+ * picture first, linked as the heading is but hidden from a screen reader, or Content Row's plate where the post has
+ * none; then its label, its headline as the row's link, its date in the site's words and its text. A post with no
+ * address is a row with no link.
+ * @param {object} teaser As teaserOf() gives it.
+ * @param {{ date?: Date | null, pictures?: boolean, words: { date: (date: Date) => string } }} options
+ */
+export function teaserRow(teaser, { date = null, pictures = false, words }) {
+  const linked = typeof teaser.href === 'string';
+  const image = teaser.picture ? voidTag('img', { src: teaser.picture.src, srcset: teaser.picture.srcset, sizes: teaser.picture.sizes, width: teaser.picture.width, height: teaser.picture.height, alt: '', loading: teaser.picture.loading ?? 'lazy', decoding: teaser.picture.decoding }) : '';
+  let picture = '';
+  if (pictures && !image) picture = tag('div', { class: 'kn-content-picture', 'data-kn-placeholder': '', 'aria-hidden': 'true' });
+  else if (pictures) picture = linked ? tag('a', { class: 'kn-content-picture', href: teaser.href, 'aria-hidden': 'true', tabindex: '-1' }, image) : tag('div', { class: 'kn-content-picture', 'aria-hidden': 'true' }, image);
+  return tag('article', { class: 'kn-content-row', 'data-kn-image-ratio': '3:2' }, picture,
+    tag('div', { class: 'kn-content-body' },
+      teaser.label ? metaLine(1, tag('span', { class: 'kn-content-meta-item' }, escapeText(teaser.label))) : '',
+      tag('h3', { class: 'kn-content-heading', 'data-kn-type': 'heading-5' }, linked ? tag('a', { class: 'kn-content-link', href: teaser.href }, escapeText(teaser.headline)) : escapeText(teaser.headline)),
+      date ? metaLine(2, tag('span', { class: 'kn-content-meta-item', 'data-kn-meta-kind': 'date' }, tag('time', { datetime: date.toISOString() }, escapeText(words.date(date))))) : '',
+      teaser.text ? tag('p', { class: 'kn-content-text', 'data-kn-type': 'small' }, escapeText(teaser.text)) : ''));
+}
+
+// Whether a list asks for its rows' pictures: the option `pictures`, a toggle, as the core hands it, true, or its text.
+const asksForPictures = (options) => options?.pictures === true || options?.pictures === 'true';
 
 /**
  * The core's pager from its data, as its Pager.astro writes it: nothing for a list of one page.
@@ -254,7 +297,7 @@ export function numberAsked({ posts = [], list, pager } = {}) {
 /**
  * A post list as a presentation of this package's draws it: one root, `div.kn-post-list`, with the pager, where the
  * list has pages, after its cards, and the list's text in place of them where it matches nothing.
- * @param {'cards' | 'featured' | 'filtered'} name
+ * @param {'cards' | 'featured' | 'filtered' | 'rows'} name
  * @param {object} props What the core hands the presentation: `posts`, `options`, `empty`, `pager`, `list`,
  *   `settled`, `place`, where the part around the list says where it stands (isPlace()), and, in the live preview,
  *   `data-konzilo-block`. A list that asked for one post (numberAsked()) draws it across its row in `cards` and
@@ -269,17 +312,26 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
   const block = props['data-konzilo-block'];
   // A list that asked for one post, in `cards` or `featured`, says so, and draws its teaser across its row, its picture
   // beside its words where the list is wide enough (issue #17); every other lone teaser keeps its column.
-  const one = name !== 'filtered' && posts.length === 1 && numberAsked(props) === 1;
+  const one = ['cards', 'featured'].includes(name) && posts.length === 1 && numberAsked(props) === 1;
   const root = (...content) => withMark(tag('div', { class: 'kn-post-list', 'data-kn-presentation': name, 'data-kn-number': one ? '1' : undefined }, ...content), block);
   if (posts.length === 0) return root(empty ? tag('p', {}, escapeText(empty)) : '');
-  const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
   // Each teaser's picture as wide as the design draws it in this post-list presentation with so many posts, by its
   // proportions, in the place the part around the list says it stands in, and where none says, or says a place that is
   // none of this package's, the widest place a list stands in (issue #47).
   const known = given === undefined || isPlace(given);
   if (!known) ctx.warn(`a post list's presentation ${name} was given the place ${JSON.stringify(given)}, which is none of this package's: it makes its teasers' pictures for the widest place a list stands in`);
   const place = known ? given : undefined;
-  const pictures = teaserPictures(ctx.design.resolved, name, posts.length, posts.map((post) => ratioOf(teaserImageOf(post.entry))), { place, number: one ? 1 : undefined });
+  const ratiosOf = () => posts.map((post) => ratioOf(teaserImageOf(post.entry)));
+  // A row takes its picture only where the list asks for pictures (issue #12).
+  if (name === 'rows') {
+    const pictures = asksForPictures(options);
+    const drawn = pictures ? teaserPictures(ctx.design.resolved, name, posts.length, ratiosOf(), { place }) : [];
+    const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, picture: drawn[at], pictured: pictures })));
+    return root(tag('ul', { class: 'kn-content-items kn-content-rows', role: 'list' }, teasers.map((teaser, at) => tag('li', { class: 'kn-content-item' },
+      teaserRow(teaser, { date: dateOf(posts[at].entry), pictures, words: ctx.words })))), pagerHtml(pager));
+  }
+  const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
+  const pictures = teaserPictures(ctx.design.resolved, name, posts.length, ratiosOf(), { place, number: one ? 1 : undefined });
   const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, taxonomies, picture: pictures[at] })));
   if (one) {
     const card = teaserCard(teasers[0], { ground: ctx.ground, type: 'heading-3', body: true });

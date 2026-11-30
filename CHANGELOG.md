@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A post list has a fourth presentation, `rows`: Content Loop's rows, for posts read by their facts. Each row holds the post's label, its category else its eyebrow, over its teaser headline, which is the row's link and its heading, then the post's date as `<time datetime>`, then its teaser text, in Content Row's markup, `ul.kn-content-items.kn-content-rows` in the list's `div.kn-post-list[data-kn-presentation="rows"]`, so a site that styles Content Loop's rows styles these. A post of a type with no address is a row with no link. As the other presentations it writes one root with its mark in the live preview, the core's pager last, and the list's text where nothing matches.
+- `rows` takes the option `pictures`, a toggle, off by default. On, `pictures="true"`, each row starts with the post's teaser picture, its teaser image else its featured image, small, made by `getImage()` in the widths and `sizes` of where a row draws it: 22% of the row, at least 5rem and at most 14rem, and the row's width on a window of 24rem or less, cropped to 3:2, in the place the part around the list tells it (`teaserPictures(resolved, 'rows', …)`, `ROW`). A post without one gets Content Row's plate for a missing picture. Off, a row has no picture element and the post's image is not read, so the build makes no file of it for the list.
+- A site registers it as `DESIGN_PRESENTATIONS.rows`, `@kntnt/konzilo-design/presentations/Rows.astro`, and declares it with its option: `"rows": { "label": "Rows", "options": { "pictures": { "label": "Pictures", "type": "boolean", "control": "toggle" } } }`. The core refuses an option the description does not declare.
+- The date is written in the words of the page's context's new `words.date`, a function of a `Date`, which writes it as the core's meta line does, a long date in UTC, in British English by default, "5 October 2026"; a site in another language gives `designPage(Astro, { words: { date: (date) => longDate(date, Astro.url) } })` with the core's helper.
+- The presentation's Details page lists a row's picture among the teasers' pictures, across a band and in each place where it differs. `docs/spec/directives.md`, `components.md` and `konzilo.md` describe it, and the gallery shows rows without pictures and with them. This builds issue #12.
+
+### Changed
+
+- Content Row writes a picture's `srcset`, `sizes`, `width`, `height` and `decoding` where its `picture` gives them, so a picture made by `getImage()` keeps them.
+
+### Fixed
+
+- A Content Loop in body text, as a list of rows in a section's body, no longer takes the 0.35em margin `.kn-body-text li` gives a list's items between its items.
+
 ## [0.18.0] – 2026-11-30
 
 ### Added

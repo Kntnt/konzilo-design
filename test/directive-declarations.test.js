@@ -148,7 +148,7 @@ test('the exports a site names resolve from the site, as the core finds a packag
     const file = require.resolve(specifier);
     assert.match(readFileSync(file, 'utf8'), new RegExp(`renderDirective\\('${name}'`), name);
   }
-  assert.deepEqual(Object.keys(DESIGN_PRESENTATIONS), ['cards', 'featured', 'filtered']);
+  assert.deepEqual(Object.keys(DESIGN_PRESENTATIONS), ['cards', 'featured', 'filtered', 'rows']);
   for (const [name, specifier] of Object.entries(DESIGN_PRESENTATIONS)) assert.match(readFileSync(require.resolve(specifier), 'utf8'), new RegExp(`presentationHtml\\('${name}'`), name);
 });
 

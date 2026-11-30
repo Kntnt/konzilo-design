@@ -7,7 +7,8 @@ export interface ContentCta { label: string; style: 'link' | 'button'; icon?: 'â
 export interface ContentParts {
   title: string; href: string; level?: Level;
   type?: 'display' | 'heading-1' | 'heading-2' | 'heading-3' | 'heading-4' | 'heading-5' | 'heading-6';
-  picture?: { src: string; alt?: string; loading?: 'lazy' | 'eager' };
+  // A picture made in several widths, as Astro's getImage() gives it, keeps its srcset, sizes and size.
+  picture?: { src: string; alt?: string; loading?: 'lazy' | 'eager'; srcset?: string; sizes?: string; width?: number; height?: number; decoding?: 'async' | 'sync' | 'auto' };
   meta1?: ContentMeta[]; meta2?: ContentMeta[]; metaSeparator?: MetaSeparator;
   text?: string; excerpt?: string; cta?: ContentCta; linkAttributes?: HTMLAttributes<'a'>;
   kind?: 'article' | 'document' | 'video'; fileType?: string; fileSize?: string;

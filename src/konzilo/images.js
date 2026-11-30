@@ -790,6 +790,12 @@ function featuredItem(row, gap, first) {
 export const ONE_POST = Object.freeze({ beside: 40 });
 const onePostItem = (row, gap) => switched(row, fixed(ONE_POST.beside), halfOf(row, gap), row);
 
+// A row of `rows` draws its picture at its start as Content Row does (content-loop.css), the row as wide as the list:
+// `share` of the row, at least `least` and at most `most` rem, beside its words, and as wide as the row on a window of
+// `stacked` rem or less, where the row stacks; its box is 3:2, `box` its height over its width (issue #12).
+export const ROW = Object.freeze({ least: 5, share: 0.22, most: 14, stacked: 24, box: 2 / 3 });
+const rowPicture = (row) => fromWindow(ROW.stacked, least(fixed(ROW.most), greatest(fixed(ROW.least), times(row, ROW.share))), row, { strict: true });
+
 /**
  * The widths and sizes of each teaser's picture in a post list of `count` posts as the package's post-list presentation
  * `presentation` draws it, the widest it is drawn in any place a post list stands in, as a series' (seriesPicture()): in
@@ -804,9 +810,11 @@ const onePostItem = (row, gap) => switched(row, fixed(ONE_POST.beside), halfOf(r
  * there: in an accordion at the top of a body, the widest of every place an accordion stands in, and deeper, the room's
  * upper bound. A list that asked for one post, `number` 1, in `cards` or `featured`, draws its one teaser across its own
  * width, its picture beside its words from ONE_POST.beside rem, half the list less half the column gap, and stacked as
- * wide as the list under it, in its place as `featured`'s are (issue #17).
+ * wide as the list under it, in its place as `featured`'s are (issue #17). In `rows` each row's picture stands at its
+ * start, small, whatever the number of posts, by the list's width in its place as `featured`'s, cropped to 3:2 of its
+ * box (ROW; issue #12).
  * @param {object} r A design file's `resolved`.
- * @param {'cards' | 'featured' | 'filtered'} presentation
+ * @param {'cards' | 'featured' | 'filtered' | 'rows'} presentation
  * @param {number} count The number of posts the list draws.
  * @param {(number | undefined)[]} [ratios] Each teaser's picture's width over its height.
  * @param {{ place?: string | { accordion: string, questions?: boolean } | { within: (string | { series: number })[] }, number?: number }} [options]
@@ -816,7 +824,11 @@ const onePostItem = (row, gap) => switched(row, fixed(ONE_POST.beside), halfOf(r
  */
 export function teaserPictures(r, presentation, count, ratios = [], { place, number } = {}) {
   if (count < 1) return [];
-  const crop = (drawn, at) => (isRatio(ratios[at]) ? drawnPicture(r, times(drawn, Math.max(1, ratios[at] * CARD.box))) : null);
+  const crop = (drawn, at, box = CARD.box) => (isRatio(ratios[at]) ? drawnPicture(r, times(drawn, Math.max(1, ratios[at] * box))) : null);
+  if (presentation === 'rows') {
+    const drawn = byListWidth(r, place, rowPicture, 0);
+    return Array.from({ length: count }, (_, at) => crop(drawn, at, ROW.box));
+  }
   if (number === 1 && count === 1 && ['cards', 'featured'].includes(presentation)) return [crop(byListWidth(r, place, onePostItem, ONE_POST.beside), 0)];
   if (presentation === 'featured') {
     const [first, other] = [true, false].map((latest) => byListWidth(r, place, (row, gap) => featuredItem(row, gap, latest), latest ? FEATURED.three : FEATURED.two));
@@ -916,8 +928,8 @@ function placeKey(place) {
  * none where no part says where a series stands, and `key` its name in the page's HTML, `accordion-<row>`, with
  * `-questions` for one of questions, for an accordion standing there, and `unknown` where no part says; its `entries` a
  * card's picture by its number of cards, from one to eight, those of one sizes together, which a
- * teaser in `cards` and `filtered` takes too, and where a list may stand, `featured`'s latest post and the others and the
- * one post a list asked for (issue #17); and
+ * teaser in `cards` and `filtered` takes too, and where a list may stand, `featured`'s latest post and the others, the
+ * one post a list asked for (issue #17) and a row's picture in `rows` (issue #12); and
  * where no part says, a list's teasers by their number, which differ there from a card's. Each for a photo of 3:2.
  * @param {object} r A design file's `resolved`.
  * @returns {{ key: string, place?: string | object, entries: { key: string, picture: string, counts?: number[], sizes: string }[] }[]}
@@ -940,6 +952,8 @@ export function placeRows(r) {
       });
       const [oneAcross, oneHere] = [one('across'), one(place)];
       if (oneHere.sizes !== oneAcross.sizes) entries.push({ key: 'teaser-one', picture: 'teaser-one', sizes: oneHere.sizes });
+      const [rowAcross, rowHere] = [teasers('rows', 1, 'across')[0], teasers('rows', 1, place)[0]];
+      if (rowHere.sizes !== rowAcross.sizes) entries.push({ key: 'teaser-row', picture: 'teaser-row', sizes: rowHere.sizes });
     }
     return { key: placeKey(place), place, entries };
   }).filter(({ entries }) => entries.length > 0);
@@ -949,8 +963,8 @@ export function placeRows(r) {
  * Every teaser's picture a resolved design makes in its post-list presentations, its widths and its sizes, for the
  * presentation's Details page (tool.md, Pictures at the right size): in `cards` and `filtered` by the number of posts,
  * from one to eight, those of the same sizes together, the one post a list asked for in `cards` or `featured`, beside
- * its words (issue #17), and the latest post of `featured` and another, across a band; and a lone teaser of `cards`
- * beside a quotation, where it fills its column. Each is made in the widths and sizes of its
+ * its words (issue #17), the latest post of `featured` and another, and a row's picture in `rows` (issue #12), across a
+ * band; and a lone teaser of `cards` beside a quotation, where it fills its column. Each is made in the widths and sizes of its
  * place, which the section around the list tells its presentation (issue #47); the other places are placeRows()'. Each
  * for a photo of 3:2, which its 16:9 crop draws as wide as its card.
  * @param {object} r A design file's `resolved`.
@@ -963,6 +977,6 @@ export function teaserRows(r) {
   const rows = byCounts((count) => inPlace('filtered', count, 'across')[0]).map(({ counts, widths, sizes }) => ({ key: `teaser-${counts.join('-')}`, picture: 'teaser', counts, widths, sizes }));
   const [first, other] = inPlace('featured', 2, 'across');
   const [one] = teaserPictures(r, 'cards', 1, [SHOWN_RATIO], { place: 'across', number: 1 }).map(({ widths, sizes }) => ({ widths, sizes }));
-  rows.push({ key: 'teaser-lone', picture: 'teaser-lone', ...inPlace('cards', 1, 'columns')[0] }, { key: 'teaser-one', picture: 'teaser-one', ...one }, { key: 'featured-first', picture: 'featured-first', ...first }, { key: 'featured-other', picture: 'featured-other', ...other });
+  rows.push({ key: 'teaser-lone', picture: 'teaser-lone', ...inPlace('cards', 1, 'columns')[0] }, { key: 'teaser-one', picture: 'teaser-one', ...one }, { key: 'featured-first', picture: 'featured-first', ...first }, { key: 'featured-other', picture: 'featured-other', ...other }, { key: 'teaser-row', picture: 'teaser-row', ...inPlace('rows', 1, 'across')[0] });
   return rows;
 }

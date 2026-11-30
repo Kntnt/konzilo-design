@@ -93,7 +93,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | The renderer | `src/directives/render/` | Plain JavaScript with no dependency, which the components call: a directive's tree to its HTML, and a writer of the core's tree as HTML. |
 | The declarations | `@kntnt/konzilo-design/directives/components.json` | What a site description takes by `componentsFrom`: each directive's label, form, body and attributes, below. |
 | The checks | `@kntnt/konzilo-design/directives/checks` | `componentProblems(name, attributes, blocks)`, which the core's intake runs for a site that names it by `componentChecks`: what each directive may hold, below. |
-| The presentations | `@kntnt/konzilo-design/presentations/<Name>.astro`: `Cards`, `Featured`, `Filtered` | The post list's presentations `cards`, `featured` and `filtered` (`::post-list`, below), registered by name in `konzilo({ presentations })` (`DESIGN_PRESENTATIONS`). |
+| The presentations | `@kntnt/konzilo-design/presentations/<Name>.astro`: `Cards`, `Featured`, `Filtered`, `Rows` | The post list's presentations `cards`, `featured`, `filtered` and `rows` (`::post-list`, below), registered by name in `konzilo({ presentations })` (`DESIGN_PRESENTATIONS`). |
 | The page's context | `designPage(Astro, { design, title, breadcrumbs, … })` in `design-props` | What a component is not handed by the core, which a page's template gives once, before its body (konzilo.md, How a site takes its design). |
 
 **What the core hands a component** (the core's `docs/site-design.md`): its attributes as props, typed, those not written at their defaults; its body as a tree, a hast root in `content`, the package's own directives within it as the core's plain renderings holding their bodies; its body again as its default slot, rendered by the core, the site's components within it drawn by their components, post lists by their presentations, forms by the site's form and pictures with their lightbox; each block at the top of its body as a slot of its own, `block-<index>` by the block's index in `content.children`, rendered as the default slot renders it, with no slot for white space, a comment or a leaf's label, and none at all where raw HTML in the body reads otherwise than its tree (the core's ADR 0068, since its 0.10.0); and in the live preview its block's mark, `data-konzilo-block`. Nothing else: no post, no title, no trail and no design, which the page's context holds.
@@ -1416,7 +1416,7 @@ In a section's body, which the core draws, eyebrows right before a heading join 
 
 ## `::post-list`
 
-The core lists the posts at each build and gives them to the presentation the site declares. Each presentation writes teaser cards: a post's teaser image, its category over its teaser headline as a label, its teaser headline as the card's only link, and its teaser text.
+The core lists the posts at each build and gives them to the presentation the site declares. `cards`, `featured` and `filtered` write teaser cards: a post's teaser image, its category over its teaser headline as a label, its teaser headline as the card's only link, and its teaser text. `rows` writes the same parts and the post's date as Content Loop's rows (`presentation="rows"`, below).
 
 ```html
 <article class="kn-card" data-kn-surface="raised">
@@ -1431,7 +1431,7 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 
 - **Its parts** (the assistant's choices, 2026-11-12): the picture is the post's teaser image, else its featured image, made by Astro's `getImage()` with `srcset` and `sizes`, in the widths and with the `sizes` of where the design draws it in its presentation, by the number of posts the list draws (konzilo.md, Images, A post list's teasers; issue #39, 2026-11-26), in the place the part around the list tells the presentation as it renders the list's slot, the prop `place` (issue #47), and where none tells it, in the widest place a list stands in, the section around the list writing the `sizes` of the place it stands in (issue #44); the label is the name of its category, else its eyebrow; the headline is its teaser headline, else its main headline, else its title; the text is the core's `ownSummary()`: its excerpt, else its teaser's text, else its standfirst.
 - **One post asked for** (***built* 2026-11-30**, issue #17, *decided* by the owner on 2026-11-29). A list whose `number` is 1, in `cards` or `featured`, writes `data-kn-number="1"` on its root, its card's heading as `heading-3`, and the card's eyebrow, heading and text together in `div.kn-card-body` after its picture. The presentation knows the number from the core's `list.number`, how many posts one page of the list asks for, which Konzilo 0.15.0 hands every presentation (***built* 2026-11-30**, issue #53): a list of `number="1"` draws so whatever it matches, one post or more. Where a core hands no `list.number`, as one before Konzilo 0.15.0, the presentation works it out from the core's `list.total` and pager: one post shown of more the list matches was asked for alone, and a list that matches one post in all, whose number nothing then tells, is drawn as before (konzilo.md, A post list's teasers, The one post a list asked for). Beyond that it goes by the number asked, not the number found: a list that asked for more and found one, and `filtered`, keep the series' markup.
-- **One root.** Each presentation writes one `div.kn-post-list`, with its mark in the live preview. The core's pager, where the list has pages of its own, stands last in it, after the cards, as the core's `Pager.astro` writes it, from the pager's data. A list that matches nothing writes the list's text in it, `<p>`, and nothing else.
+- **One root.** Each presentation writes one `div.kn-post-list`, with its mark in the live preview. The core's pager, where the list has pages of its own, stands last in it, after the cards or the rows, as the core's `Pager.astro` writes it, from the pager's data. A list that matches nothing writes the list's text in it, `<p>`, and nothing else.
 
 **Markdown,** the core's own: the presentation by its name, and its options after the list's attributes:
 
@@ -1479,6 +1479,45 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 ```
 
 **Read from content.** *(CSS)* The first large, the next two small beside it; any further posts follow as the small ones. A list that asked for one post writes `data-kn-number="1"` and draws its one teaser across its width as `presentation="cards"` does, its picture beside its words from 40rem and stacked under it (issue #17). The columns follow the list's own width: one under 32rem, two from 32rem, the latest across both, and three from 50rem, the latest over two columns and two rows. The latest post's picture and the others' are made in widths and `sizes` of their own, each in the place the part around the list tells the presentation (issue #47), and where none tells it, the widest each is drawn in any place a list stands in, the section around the list writing each the `sizes` of the place it stands in (konzilo.md, Images, A post list's teasers, The place it stands in). **Behaviour.** None. **Component.** Post List.
+
+### `presentation="rows"`
+
+(***built* 2026-11-30**, issue #12, *settled* by the owner on 2026-11-30.) Content Loop's rows, for posts read by their facts: each post's label, its category else its eyebrow, as a card's, over its teaser headline, which is the row's link and its heading; then the post's date; then its teaser text. Pictures only where the list asks for them.
+
+**Markup.** Content Row's list and Content Row's markup, as `ContentRow.astro` writes it from the same parts (`teaserRow()`, which a test holds to the component), so a site that styles Content Loop's rows styles these.
+
+```html
+<div class="kn-post-list" data-kn-presentation="rows">
+  <ul class="kn-content-items kn-content-rows" role="list">
+    <li class="kn-content-item">
+      <article class="kn-content-row" data-kn-image-ratio="3:2">
+        <a class="kn-content-picture" href="…" aria-hidden="true" tabindex="-1"><img src="…" srcset="…" sizes="…" alt="" …></a> <!-- with pictures="true" -->
+        <div class="kn-content-body">
+          <p class="kn-content-meta" data-kn-type="label" data-kn-meta="1" data-kn-separator="dot"><span class="kn-content-meta-item">A category</span></p>
+          <h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="…">A teaser headline</a></h3>
+          <p class="kn-content-meta" data-kn-type="label" data-kn-meta="2" data-kn-separator="dot"><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="2026-10-05T08:00:00.000Z">5 October 2026</time></span></p>
+          <p class="kn-content-text" data-kn-type="small">A teaser text.</p>
+        </div>
+      </article>
+    </li>
+  </ul>
+</div>
+```
+
+- **The date** is the post's `date` as `<time datetime>`, its moment in ISO form, in the site's language's words as the core's meta line writes a date, a long date in UTC: the page's context's `words.date`, British English by default, which a site in another language gives as the core's `longDate()` (konzilo.md, The page's context). A post without a date has no second line.
+- **`pictures`**, an option the site declares as a toggle, off by default, `pictures="true"`. On, each row starts with the post's teaser picture, its teaser image else its featured image, small, linked as its heading is but hidden from a screen reader, which reads the heading, made by Astro's `getImage()` with `srcset` and `sizes` in the widths and `sizes` of where a row draws it, in the place the part around the list tells the presentation, and where none tells it, in the widest place a list stands in, the section around the list writing the `sizes` of the place it stands in, as for a card's (konzilo.md, A post list's teasers, In `rows`); a post without one gets Content Row's plate for a missing picture, `div.kn-content-picture[data-kn-placeholder]`. Off, a row has no picture element.
+- **A post with no address** is a row with no link: its heading is text, and its picture, with `pictures`, stands in a `div`.
+- **Beyond that as the other presentations:** one root with its mark, the core's pager last, the list's text where nothing matches, and the number from the core's `list.number`; a list that asked for one post keeps its row, since a row is drawn the same whatever the number.
+
+***The assistant's choices*** (2026-11-30, which the owner may veto): the option is named `pictures`, a toggle, declared as `filtered` declares `filters`; the date is the post's `date`, in the words of `words.date`, the page's context's, since the package cannot read the page's language without the core; the heading is `h3` with `heading-5`, as a card's; the label carries no `data-kn-meta-kind`, since it may be an eyebrow rather than a category, and the date `date`; the row writes Content Row's markup itself rather than through the component, since every presentation writes its HTML in plain JavaScript, and a test renders `ContentRow.astro` from the same parts and holds the two equal; Content Row takes a picture's `srcset`, `sizes`, `width`, `height` and `decoding` for it.
+
+**Read from content.** *(CSS)* Content Loop's rows (`content-loop.css`): each row on its own hairline, the picture at the start, 22% of the row, at least 5rem and at most 14rem, in its 3:2 box, the words beside it, and on a window of 24rem or less the picture stacked over the words as wide as the row. In a section's body no margin of body text's lists stands between the rows (fixed with this issue: `.kn-body-text li` gave Content Loop's items 0.35em above and below). **Behaviour.** None. **Component.** Post List, of Content Row.
+
+**Markdown.**
+
+```markdown
+::post-list{type="article" number="5" presentation="rows" pictures="true"}
+```
 
 ### `presentation="filtered"`
 

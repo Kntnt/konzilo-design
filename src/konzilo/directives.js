@@ -23,6 +23,7 @@ export const DESIGN_PRESENTATIONS = Object.freeze({
   cards: `${PACKAGE}/presentations/Cards.astro`,
   featured: `${PACKAGE}/presentations/Featured.astro`,
   filtered: `${PACKAGE}/presentations/Filtered.astro`,
+  rows: `${PACKAGE}/presentations/Rows.astro`,
 });
 
 // Where a site's description takes the declarations and the checks of the directives from.
