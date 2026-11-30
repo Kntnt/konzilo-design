@@ -558,6 +558,14 @@ test('the directive chapters show every directive and variant as the contract wr
   assert.ok(all(tree, '.kn-cards-nav').some((nav) => nav.attributes['aria-labelledby'] && one(nav, '.kn-cards-label')));
   assert.ok(all(tree, '.kn-cards-nav').some((nav) => !nav.attributes['aria-labelledby'] && !one(nav, '.kn-cards-label')));
   assert.ok(all(one(tree, '#directive-cards'), 'a[href^="tel:"]').some((link) => !link.attributes['data-kn-contact']), 'Call us stays an ordinary link');
+  // People's cards as :::cards{type="people"} writes them: portraits, names that are no links, and contacts, each an
+  // ordinary link with its icon, one person without a portrait (issue #49).
+  const people = one(tree, '#directive-people');
+  const persons = all(people, '.kn-cards > .kn-card[data-kn-variant="person"]');
+  assert.ok(persons.length >= 3);
+  assert.ok(persons.some((person) => one(person, '.kn-card-picture')) && persons.some((person) => !one(person, '.kn-card-picture')));
+  assert.ok(persons.every((person) => !person.attributes['data-kn-surface'] && all(person, '.kn-card-link, [data-kn-contact]').length === 0));
+  assert.ok(has(people, '.kn-card-contacts', 'a[href^="mailto:"] > svg.kn-icon') && has(people, '.kn-card-contacts', 'a[href^="tel:"] > svg.kn-icon'));
   for (const part of ['.kn-timeline[data-kn-numbering="decimal"]', '.kn-timeline[data-kn-numbering="upper-latin"][data-kn-punctuation="period"]', '.kn-timeline[data-kn-numbering="lower-roman"][data-kn-punctuation="brackets"]', '.kn-reasons[data-kn-sign="cross"]']) assert.ok(one(tree, part), part);
   for (const presentation of ['cards', 'featured', 'filtered']) assert.ok(has(tree, `.kn-post-list[data-kn-presentation="${presentation}"]`, '.kn-card-link'), presentation);
   const filtered = one(tree, '.kn-post-list[data-kn-presentation="filtered"]');

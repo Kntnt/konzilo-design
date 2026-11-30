@@ -589,6 +589,76 @@ Its text.
     /<article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form" data-name="contact" data-from-slot><\/form><\/article>/);
 });
 
+test('people\'s cards: each a person, the portrait first, the name never a link, the role and the contacts as Card\'s person variant draws them, every mark kept', () => {
+  const markdown = md`:::cards{type="people"}
+
+Our team
+
+![Anna in the greenhouse](/media/anna.webp)
+### Anna Lind
+Head gardener
+
+[anna@example.com](mailto:anna@example.com)
+
+[+44 20 7946 0000](tel:+442079460000)
+
+[Call Anna](tel:+442079460000)
+
+### Erik Berg
+Designer
+:::`;
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.equal(tight(page(markdown)), [
+    '<p>Our team</p><div class="kn-card-grid kn-cards">',
+    '<article class="kn-card" data-kn-variant="person"><img class="kn-card-picture" src="/media/anna.webp" alt="Anna in the greenhouse">',
+    '<h3 class="kn-card-heading" data-kn-type="heading-5" id="anna-lind">Anna Lind</h3><p class="kn-card-text" data-kn-type="small">Head gardener</p>',
+    `<ul class="kn-card-contacts" data-kn-type="small"><li><a href="mailto:anna@example.com">${tight(iconHtml('mail'))}anna@<wbr>example<wbr>.com</a></li>`,
+    `<li><a href="tel:+442079460000">${tight(iconHtml('phone'))}+44 20 7946 0000</a></li></ul>`,
+    '<p class="kn-card-text" data-kn-type="small"><a href="tel:+442079460000">Call Anna</a></p></article>',
+    '<article class="kn-card" data-kn-variant="person"><h3 class="kn-card-heading" data-kn-type="heading-5" id="erik-berg">Erik Berg</h3><p class="kn-card-text" data-kn-type="small">Designer</p></article>',
+    '</div>',
+  ].join(''));
+  // In the live preview each contact's item keeps its paragraph's mark, and every other block its own.
+  const preview = page(markdown, { preview: true });
+  const given = [...bodyHtml(markdown, { preview: true }).matchAll(/data-konzilo-block="([^"]+)"/g)].map((match) => match[1]);
+  const kept = new Set([...preview.matchAll(/data-konzilo-block="([^"]+)"/g)].map((match) => match[1]));
+  for (const mark of given) assert.ok(kept.has(mark), `the mark ${mark} is kept`);
+  assert.match(preview, new RegExp(`<ul class="kn-card-contacts" data-kn-type="small"><li data-konzilo-block="0\\.4"><a href="mailto:anna@example\\.com">${escape(iconHtml('mail'))}`));
+  assert.equal(unmarked(preview), page(markdown));
+  // What a person's card cannot hold is not drawn so: a link in the heading stays a link of its own, never one over the
+  // card, and markers, a picture behind and a symbol leave a series of people as it is.
+  const linked = page(md`:::cards{type="people" markers="1." picture="behind" symbol="item"}
+
+### [Anna Lind](/anna/)
+
+![Anna](/media/anna.webp)
+
+Head gardener
+:::`);
+  assert.match(linked, /^<div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-variant="person"><img class="kn-card-picture" src="\/media\/anna\.webp" alt="Anna"><h3 class="kn-card-heading" data-kn-type="heading-5" id="anna-lind"><a href="\/anna\/">Anna Lind<\/a><\/h3>/);
+  // A person's card takes no Surface, but an action card among cards without takes its own, as in any series.
+  assert.match(page(md`::::cards{type="people"}
+
+### Anna Lind
+
+:::list{type="actions"}
+
+- **[Book Anna](/book/)**
+
+:::
+
+### Erik Berg
+
+::::`), /^<div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-variant="person" data-kn-surface="tint">.*<article class="kn-card" data-kn-variant="person"><h3/);
+  // A portrait with versions takes the sizes of its square crop in an item of so many people, as wide as its
+  // proportions make it.
+  const ctx = pageContext({ design: testDesign(), title: 'T' });
+  const content = htmlToHast('<h3>Anna Lind</h3><p><img src="/_astro/a.webp" srcset="/_astro/a.400.webp 400w, /_astro/a.800.webp 800w" sizes="100vw" width="800" height="600" alt="Anna"></p><h3>Erik Berg</h3>', { fragment: true });
+  const sizes = seriesPicture(ctx.design.resolved, 2, { ratio: 4 / 3, person: true }).sizes;
+  assert.notEqual(sizes, seriesPicture(ctx.design.resolved, 2, { ratio: 4 / 3 }).sizes);
+  assert.match(renderDirective('cards', { type: 'people' }, content, ctx), new RegExp(`<img class="kn-card-picture" src="/_astro/a\\.webp" srcset="[^"]+" sizes="${escape(sizes)}"`));
+});
+
 test('a card\'s picture and eyebrow are its own written before its heading or after it', () => {
   const card = (html) => [...html.matchAll(/<article class="kn-card"[^>]*>(.*?)<\/article>/g)].map((match) => [...match[1].matchAll(/src="([^"]+)"|kn-card-eyebrow"[^>]*>([^<]+)|<h3[^>]*>(?:<a[^>]*>)?([^<]+)/g)].map((one) => one[1] ?? one[2] ?? one[3]).join(' '));
   const after = page(md`::::cards

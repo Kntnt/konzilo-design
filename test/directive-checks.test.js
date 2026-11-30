@@ -149,6 +149,20 @@ test('cards: those that lead on are links as a whole, symbols need pictures, and
   none('cards', { markers: 'v', symbol: 'item' }, [h(3, 'One'), image('One')]);
 });
 
+test('people\'s cards: each a person, its name no link, with no markers, picture behind or symbol', () => {
+  none('cards', { type: 'people' }, [p('Our team'), image('Anna'), h(3, 'Anna Lind'), p('Head gardener'), p(a('mailto:anna@example.com', 'anna@example.com')), p(a('tel:+442079460000', '+44 20 7946 0000')), h(3, 'Erik Berg'), p('Designer')]);
+  refused('cards', { type: 'people' }, [h(3, a('/anna/', 'Anna Lind')), p('Head gardener')], /^A person's name is not a link, and the card “Anna Lind” has one, which would stand in its heading and not lead from the card\. Write the link as a paragraph of its own under the name: an email address or a phone number is drawn as a contact\.$/);
+  refused('cards', { type: 'people' }, [h(3, 'Anna ', a('/lind/', 'Lind'))], /the card “Anna Lind” has one/);
+  refused('cards', { type: 'people', markers: '1.' }, [h(3, 'Anna Lind')], /^People's cards take no markers: a person's card has no number or mark, so markers="1\." would be dropped\. Leave it out\.$/);
+  refused('cards', { type: 'people', picture: 'behind' }, [h(3, 'Anna Lind'), image('Anna')], /^People's cards show each picture as a portrait above the name, so picture="behind" would be dropped\. Leave it out\.$/);
+  refused('cards', { type: 'people', symbol: 'item' }, [h(3, 'Anna Lind'), image('Anna')], /^People's cards show each picture as a portrait, not as a symbol, so symbol="item" would be dropped\. Leave it out\.$/);
+  // A numbering is refused once, for people, and not as steps, which people's cards are never drawn as.
+  assert.deepEqual(componentProblems('cards', { type: 'people', markers: '1', symbol: 'heading' }, [h(3, 'Anna Lind'), image('Anna')]), [
+    'People\'s cards take no markers: a person\'s card has no number or mark, so markers="1" would be dropped. Leave it out.',
+    'People\'s cards show each picture as a portrait, not as a symbol, so symbol="heading" would be dropped. Leave it out.',
+  ]);
+});
+
 test('the checks take what the core gives them and nothing more', () => {
   assert.deepEqual(componentProblems('cards'), ['Cards begin at their headings, each card at one, and these have none.']);
   assert.deepEqual(componentProblems('list', undefined, undefined), ['A styled list holds one Markdown list, and this holds none.']);

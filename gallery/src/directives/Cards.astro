@@ -1,10 +1,10 @@
 ---
 import Section from './Section.astro';
 import Card from './Card.astro';
-import { landscape } from '../samples.js';
+import { landscape, portrait } from '../samples.js';
 import { symbols } from '../directive-samples.js';
 import { iconHtml, markerAttributes } from '../../../src/directives/index.js';
-// :::cards in each of its forms, steps and reasons, and the three presentations of ::post-list.
+// :::cards in each of its forms, people's cards, steps and reasons, and the three presentations of ::post-list.
 const picture = (alt: string) => ({ src: landscape, alt });
 const counts = [1, 2, 3, 4, 5, 6, 7];
 const words = ['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'];
@@ -22,6 +22,14 @@ const posts = [
   ['Costs', 'Our checklist for a series', ['costs', 'planning']],
 ] as const;
 const teaser = 'A short teaser text that says what the field note holds.';
+// People's cards, as :::cards{type="people"} draws them: a portrait, the name, the role and the contacts, one person
+// without a portrait and one without contacts.
+const people = [
+  { picture: { src: portrait, alt: 'Anna in the greenhouse' }, heading: 'Anna Lind', texts: ['Head gardener'], contacts: [{ href: 'mailto:anna@example.invalid', text: 'anna@example.invalid' }, { href: 'tel:+12025550148', text: '+1 202 555 0148' }] },
+  { picture: { src: portrait, alt: 'Erik at the drawing table' }, heading: 'Erik Berg', texts: ['Designer'], contacts: [{ href: 'mailto:erik@example.invalid', text: 'erik@example.invalid' }] },
+  { heading: 'Noor Sahin', texts: ['Planting, on weekdays'], contacts: [{ href: 'tel:+12025550149', text: '+1 202 555 0149' }] },
+  { picture: { src: portrait, alt: 'Rowan by the shed' }, heading: 'Rowan Vale', texts: ['Apprentice'] },
+];
 const kinds = (ground?: string) => [
   { picture: picture('A desk by a window'), eyebrow: 'Studio notes', heading: 'A link as a whole', href: '#directive-cards', texts: ['The whole card is one link, on its own plate.'] },
   { heading: 'The studio', texts: ['12 Orchard Lane', { href: 'tel:+12025550148', text: '+1 202 555 0148' }, { href: 'mailto:studio@example.invalid', text: 'studio@example.invalid' }, { href: 'tel:+12025550148', text: 'Call us' }], list: ['Open on weekdays', 'Parking at the back'] },
@@ -59,6 +67,10 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
       {(labelled ? ['Workshops', 'Plans', 'About the studio', 'Visiting'] : ['Workshops', 'Plans', 'Visiting']).map((title) => <li><Card navigation ground="tint" heading={title} href="#directive-cards" texts={['Where this page leads.']} /></li>)}
     </ul>
   </nav>)}
+</Section>
+<Section id="directive-people" surface="raised" heading="52 / Cards · People" deck={'type="people": each card a person, the portrait first, the name, the role and the contacts as ordinary links.'}>
+  <p>Our team</p>
+  <div class="kn-card-grid kn-cards">{people.map((card) => <Card person ground="raised" {...card} />)}</div>
 </Section>
 <Section heading="52 / Cards · Pictures behind" deck={'picture="behind": the text on the picture, and a card without one drawn as an ordinary card.'}>
   <div class="kn-card-grid kn-cards" data-kn-picture="behind">

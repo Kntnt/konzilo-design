@@ -7,7 +7,10 @@ import { context } from './context.js';
 import { t, ownPictures } from '../data.js';
 const { id, project, resolved, catalogue } = Astro.props;
 const { list, people, landscapes } = context(project, resolved, ownPictures);
-const person = (index) => ({ heading: ['Team lead', 'Project adviser', 'Support specialist'][index], variant: 'person', personRole: 'Service team', picture: { src: people[index], alt: 'Abstract head and shoulders in tints' } });
+// A person's card as a Konzilo body writes it, `:::cards{type="people"}`: a portrait, the name, the role and the contacts,
+// each an ordinary link with its icon (directives.md, `type="people"`).
+const contacts = [{ email: 'lead@example.invalid', phone: '+1 202 555 0148' }, { email: 'adviser@example.invalid' }, { phone: '+1 202 555 0149' }];
+const person = (index) => ({ heading: ['Team lead', 'Project adviser', 'Support specialist'][index], variant: 'person', personRole: 'Service team', picture: { src: people[index], alt: 'Abstract head and shoulders in tints' }, ...contacts[index] });
 // The design tool's catalogue shows each kind of card with a plate and without one, side by side and named.
 const kinds = [
   ['Link · On a plate', { heading: list[0].title, text: list[0].text, href: '#services', picture: { src: landscapes[0], alt: '' }, surface: 'raised' }],

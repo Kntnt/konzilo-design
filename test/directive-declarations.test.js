@@ -80,6 +80,15 @@ test('a styled list takes the types description, values, logos, actions and figu
   assert.equal(type.refusal.replaceAll('{value}', 'numbers'), 'A styled list is description, values, logos, actions or figures, not numbers. Leave the type out for a list with the design\'s bullets or markers.');
 });
 
+// Cards' types (directives.md, `cards`), people's cards among them since issue #49.
+test('cards take the types navigation and people, and refuse any other by name', () => {
+  const { type } = components.cards.attributes;
+  assert.equal(type.label, 'Type');
+  assert.deepEqual(type.values, ['navigation', 'people']);
+  assert.equal(Object.hasOwn(type, 'default'), false);
+  assert.equal(type.refusal.replaceAll('{value}', 'team'), 'Cards are of the type navigation or people, or of none, not team.');
+});
+
 test('only the list is named as an element of the core\'s, so its element is list-directive', () => {
   const elements = Object.keys(components).map((name) => (CORE_ELEMENTS.includes(name) ? `${name}-directive` : name));
   assert.deepEqual(elements, ['hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs']);
