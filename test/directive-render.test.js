@@ -643,6 +643,23 @@ Facts.
   assert.match(renderDirective('choice', attributes, content, pageContext({ design: testDesign(), title: 'T' })), /<div class="kn-choice-panel" data-kn-surface="raised"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="page">/);
 });
 
+// A logo's colours where it stands (issue #52; directives.md, `hero` and `type="logos"`): the attribute is written as
+// `data-kn-colors` on the logo or the list of logos, which logos.css reads over the design's `logos.colors`; left out, or
+// with a value the core refuses, nothing is written, and the HTML is as it was.
+test('a hero\'s logoColors and a list of logos\' colors are written as data-kn-colors, and nothing where left out', () => {
+  const hero = (attributes) => page(`::::hero${attributes}\n\n![Example Gardens](/media/logo.svg)\n\nWords.\n\n::::`);
+  const logos = (attributes) => page(`:::list{type="logos"${attributes}}\n\n- ![A name](/media/a.svg)\n\n:::`);
+  for (const colors of ['one', 'own']) {
+    assert.match(hero(`{logoColors="${colors}"}`), new RegExp(`<span class="kn-logo kn-one-color" data-kn-colors="${colors}" style="--kn-one-color-shape: url\\(&quot;/media/logo\\.svg&quot;\\)"><img class="kn-hero-logo"`));
+    assert.match(logos(` colors="${colors}"`), new RegExp(`<div class="kn-logos" data-kn-colors="${colors}"><ul class="kn-logos-list" role="list"><li><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url\\(&quot;/media/a\\.svg&quot;\\)"><img src="/media/a\\.svg" alt="A name"></span></li></ul></div>`));
+  }
+  assert.equal(hero('{logoColors="two"}'), hero(''));
+  assert.equal(logos(' colors="two"'), logos(''));
+  assert.doesNotMatch(hero('') + logos(''), /data-kn-colors/);
+  // A hero without a logo has none to colour.
+  assert.doesNotMatch(page('::::hero{logoColors="own"}\n\nWords.\n\n::::'), /data-kn-colors/);
+});
+
 test('a list is drawn by its type: markers, description, values, logos and actions with a known service', () => {
   assert.match(page(md`:::list{markers="1./a)"}
 

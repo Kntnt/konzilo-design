@@ -5,7 +5,8 @@ import Actions from './Actions.astro';
 import KeyFigures from '../../../src/components/KeyFigures.astro';
 import { markerAttributes as level, oneColor } from '../../../src/directives/index.js';
 import { logos } from '../directive-samples.js';
-// A logo as the renderer draws it, a one-colour picture in the text's colour, or as its file by the design's Logos control.
+// A logo as the renderer draws it, a one-colour picture in the text's colour, or as its file by the design's Logos control,
+// or by a list's own `colors`, which the renderer writes as `data-kn-colors` (issue #52).
 const logo = (src: string) => oneColor(src, { class: 'kn-logo' });
 // :::list without a type, in every form of markers, task lists, and the types description, values, figures, logos and
 // actions. Figures are Key Figures, as the renderer draws :::list{type="figures"}.
@@ -75,6 +76,16 @@ const mixed = [{ label: 'Book a place', href: '#directive-choice', main: true },
       <li><span {...logo(logos.wide)}><img src={logos.wide} alt="Orchard Hall"></span></li>
       <li><a href="#directive-logos"><span {...logo(logos.square)}><img src={logos.square} alt="North Bench"></span></a></li>
       <li><span {...logo(logos.tall)}><img src={logos.tall} alt="Ridge"></span></li>
+      <li><span {...logo(logos.press)}><img src={logos.press} alt="River Press"></span></li>
+    </ul>
+  </div>
+</Section>)}
+{(['one', 'own'] as const).map((colors) => <Section id={`directive-logos-${colors}`} surface="inverse">
+  <div class="kn-logos" data-kn-colors={colors}>
+    <p class="kn-logos-label" id={`directive-logos-label-${colors}`} data-kn-type="label">{`51 / Logos · On inverse · colors="${colors}", ${colors === 'one' ? 'in one colour' : 'in their own colours'} whatever the design's Logos`}</p>
+    <ul class="kn-logos-list" role="list" aria-labelledby={`directive-logos-label-${colors}`}>
+      <li><span {...logo(logos.wide)}><img src={logos.wide} alt="Orchard Hall"></span></li>
+      <li><span {...logo(logos.square)}><img src={logos.square} alt="North Bench"></span></li>
       <li><span {...logo(logos.press)}><img src={logos.press} alt="River Press"></span></li>
     </ul>
   </div>

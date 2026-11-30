@@ -90,6 +90,22 @@ test('a styled list takes the types description, values, logos, actions and figu
   assert.equal(type.refusal.replaceAll('{value}', 'numbers'), 'A styled list is description, values, logos, actions or figures, not numbers. Leave the type out for a list with the design\'s bullets or markers.');
 });
 
+// A logo's colours where it stands (issue #52; directives.md, `hero` and `type="logos"`): `one` or `own`, and the
+// design's `logos.colors` where it is left out, so neither has a default. The core names an attribute in camelCase.
+test('a hero takes logoColors and a styled list colors, one or own, the design\'s where left out, and refuse any other by name', () => {
+  const { logoColors } = components.hero.attributes;
+  const { colors } = components.list.attributes;
+  for (const setting of [logoColors, colors]) {
+    assert.equal(setting.type, 'string');
+    assert.deepEqual(setting.values, ['one', 'own']);
+    assert.equal(Object.hasOwn(setting, 'default'), false);
+  }
+  assert.equal(logoColors.label, 'Logo\'s colours');
+  assert.equal(colors.label, 'Logos\' colours');
+  assert.equal(logoColors.refusal.replaceAll('{value}', 'two'), 'An opening\'s logo is drawn in one colour, one, or in its own colours, as its file has them, own, not two. Leave it out for the design\'s own.');
+  assert.equal(colors.refusal.replaceAll('{value}', 'two'), 'A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not two. Leave it out for the design\'s own.');
+});
+
 // Cards' types (directives.md, `cards`), people's cards among them since issue #49.
 test('cards take the types navigation and people, and refuse any other by name', () => {
   const { type } = components.cards.attributes;

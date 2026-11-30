@@ -510,10 +510,16 @@ const LOGO_MASK = Object.freeze({ hero: 2 * 16 * LOGO.widest, list: 2 * 16 * LOG
 
 // A hero's logo or a logo in a list of logos, its <img> as drawn, in `.kn-logo`, a one-colour picture of it: the design
 // draws it in the text's colour by its shape, or as its file, by its `logos.colors`, which the stylesheet reads, so the
-// HTML is the same for both (logos.css, issue #9).
-function drawnLogo({ src, srcset }, img, least) {
-  return tag('span', oneColor(narrowestVersion(src, srcset, least), { class: 'kn-logo' }), img);
+// HTML is the same for both (logos.css, issue #9). `colors` is the hero's own choice, written as `data-kn-colors`.
+function drawnLogo({ src, srcset }, img, least, colors) {
+  const one = oneColor(narrowestVersion(src, srcset, least), { class: 'kn-logo' });
+  return tag('span', { class: one.class, 'data-kn-colors': colors, ...one }, img);
 }
+
+// A hero's or a list's own choice of its logos' colours, `one` or `own`, over the design's `logos.colors` (issue #52), or
+// none: left out, and for a value the core refuses, which reaches the renderer all the same, the design's holds.
+const LOGO_COLORS = components.list.attributes.colors.values;
+const logoColors = (value) => (LOGO_COLORS.includes(value) ? value : undefined);
 
 // ---------- hero ----------
 
@@ -552,7 +558,7 @@ function hero(attrs, blocks, ctx) {
     tag('div', { class: 'kn-hero-text' },
       // Where the H1 stands under the hero, the trail stands before it there, which PageBody writes.
       trail && !below ? withMark(breadcrumbsHtml(ctx), markOf(trail)[BLOCK]) : '',
-      logo ? drawnLogo(imageAttributes(logo), picture(logo, { class: 'kn-hero-logo', loading: 'eager', ...drawnSizes(imageAttributes(logo), ctx, 'hero-logo', { side }) }), LOGO_MASK.hero) : '',
+      logo ? drawnLogo(imageAttributes(logo), picture(logo, { class: 'kn-hero-logo', loading: 'eager', ...drawnSizes(imageAttributes(logo), ctx, 'hero-logo', { side }) }), LOGO_MASK.hero, logoColors(attrs.logoColors)) : '',
       group,
       renderBlocks(rest, band)),
     main && !behind ? tag('div', { class: 'kn-hero-media' }, picture(main, { loading: 'eager', ...drawnSizes(imageAttributes(main), ctx, 'hero', { side, height }) })) : ''),
@@ -774,7 +780,7 @@ function list(attrs, blocks, ctx) {
       })) + after;
     case 'logos': {
       const id = intro.length ? ctx.id('logos') : undefined;
-      return tag('div', { class: 'kn-logos' },
+      return tag('div', { class: 'kn-logos', 'data-kn-colors': logoColors(attrs.colors) },
         intro.length ? tag('p', { class: 'kn-logos-label', id, 'data-kn-type': 'label', ...markOf(intro[0]) }, intro.map((node) => inner(node)).join(' ')) : '',
         tag('ul', { class: 'kn-logos-list', role: 'list', 'aria-labelledby': id, ...markOf(body) }, itemsOfList(body).map((item) => {
           const link = [...walk(item)].find((node) => node.tagName === 'a');
