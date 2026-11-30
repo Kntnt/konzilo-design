@@ -8,7 +8,7 @@ import CtaBand from '../../../src/components/CtaBand.astro';
 import KeyFigures from '../../../src/components/KeyFigures.astro';
 import Actions from '../../../src/page-parts/Actions.astro';
 import { logoSamples, sample } from '../samples.js';
-import { oneColour } from '../../../src/components/one-colour.js';
+import { oneColor } from '../../../src/components/one-color.js';
 import { context } from './context.js';
 import { ownPictures } from '../data.js';
 import { heroProps, nextHeadingProps, breadcrumbProps } from '../frame.js';
@@ -31,7 +31,7 @@ const pictured = [
 // its logos in (directives.md, `type="logos"`; issue #9): each a one-colour picture, `.kn-logo`, the second a link.
 const attributes = (pairs) => Object.entries(pairs).map(([name, value]) => `${name}="${escapeHtml(value)}"`).join(' ');
 const logoBands = ['page', 'inverse'].map((surface) => `<section class="kn-band kn-section"${surface === 'page' ? '' : ` data-kn-surface="${surface}"`}><div class="kn-band-content"><div class="kn-section-body kn-body-text"><div class="kn-logos"><p class="kn-logos-label" data-kn-type="label">Trusted by</p><ul class="kn-logos-list" role="list">${logoSamples.map(({ name, src }, index) => {
-  const logo = `<span ${attributes(oneColour(src, { class: 'kn-logo' }))}><img src="${escapeHtml(src)}" alt="${escapeHtml(name)}"></span>`;
+  const logo = `<span ${attributes(oneColor(src, { class: 'kn-logo' }))}><img src="${escapeHtml(src)}" alt="${escapeHtml(name)}"></span>`;
   return `<li>${index === 1 ? `<a href="#logos">${logo}</a>` : logo}</li>`;
 }).join('')}</ul></div></div></div></section>`).join('');
 const trail = resolved.breadcrumbs.show ? breadcrumbProps(resolved.breadcrumbs, project) : undefined;

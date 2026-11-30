@@ -1,35 +1,49 @@
-// The one-colour picture (src/components/one-colour.js and one-colour.css): a picture drawn in one colour by its own
+// The one-colour picture (src/components/one-color.js and one-color.css): a picture drawn in one colour by its own
 // shape, as a CSS mask filled with the colour of the text round it, which a card's symbol uses (docs/spec/directives.md,
 // `symbol="item"` and `symbol="heading"`), read in every engine Playwright has here on a card's symbol.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { derive, defaultInputs } from '../src/generator/index.js';
 import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
-import { narrowestVersion, oneColour } from '../src/components/one-colour.js';
+import { narrowestVersion, oneColor } from '../src/components/one-color.js';
 import * as directives from '../src/directives/index.js';
 
-test('oneColour names the picture as the mask\'s source, beside the classes and the style it is given', () => {
-  assert.deepEqual(oneColour('/media/mark.svg'), { class: 'kn-one-colour', style: '--kn-one-colour-shape: url("/media/mark.svg")' });
-  assert.deepEqual(oneColour('/_astro/mark.H4sh_400w.webp', { class: 'kn-card-symbol', style: 'inline-size: 4rem' }),
-    { class: 'kn-card-symbol kn-one-colour', style: 'inline-size: 4rem; --kn-one-colour-shape: url("/_astro/mark.H4sh_400w.webp")' });
+test('oneColor names the picture as the mask\'s source, beside the classes and the style it is given', () => {
+  assert.deepEqual(oneColor('/media/mark.svg'), { class: 'kn-one-color', style: '--kn-one-color-shape: url("/media/mark.svg")' });
+  assert.deepEqual(oneColor('/_astro/mark.H4sh_400w.webp', { class: 'kn-card-symbol', style: 'inline-size: 4rem' }),
+    { class: 'kn-card-symbol kn-one-color', style: 'inline-size: 4rem; --kn-one-color-shape: url("/_astro/mark.H4sh_400w.webp")' });
   // An address with a quotation mark, a backslash or a line break stays one string in CSS.
-  assert.equal(oneColour('/media/a"b\\c\nd.svg').style, '--kn-one-colour-shape: url("/media/a\\"b\\\\c\\a d.svg")');
+  assert.equal(oneColor('/media/a"b\\c\nd.svg').style, '--kn-one-color-shape: url("/media/a\\"b\\\\c\\a d.svg")');
   // An address relative to the page is left as it is, drawn as its file: a browser reads one in a custom property from
   // the folder of the stylesheet that uses it. The core writes every address from the site's root.
-  assert.deepEqual(oneColour('media/mark.svg', { class: 'kn-card-symbol' }), { class: 'kn-card-symbol' });
-  assert.deepEqual(oneColour('../media/mark.svg'), {});
-  assert.equal(oneColour('https://cdn.example/mark.svg').class, 'kn-one-colour');
-  assert.equal(oneColour('data:image/svg+xml,%3Csvg%3E').class, 'kn-one-colour');
-  assert.equal(oneColour('//cdn.example/mark.svg').class, 'kn-one-colour');
+  assert.deepEqual(oneColor('media/mark.svg', { class: 'kn-card-symbol' }), { class: 'kn-card-symbol' });
+  assert.deepEqual(oneColor('../media/mark.svg'), {});
+  assert.equal(oneColor('https://cdn.example/mark.svg').class, 'kn-one-color');
+  assert.equal(oneColor('data:image/svg+xml,%3Csvg%3E').class, 'kn-one-color');
+  assert.equal(oneColor('//cdn.example/mark.svg').class, 'kn-one-color');
   // Without a picture there is nothing to draw, and the attributes stay as they were.
-  assert.deepEqual(oneColour(undefined, { class: 'kn-card-symbol' }), { class: 'kn-card-symbol' });
-  assert.deepEqual(oneColour('', { class: 'kn-card-symbol' }), { class: 'kn-card-symbol' });
-  assert.equal(directives.oneColour, oneColour, 'the directives module exports it');
+  assert.deepEqual(oneColor(undefined, { class: 'kn-card-symbol' }), { class: 'kn-card-symbol' });
+  assert.deepEqual(oneColor('', { class: 'kn-card-symbol' }), { class: 'kn-card-symbol' });
+  assert.equal(directives.oneColor, oneColor, 'the directives module exports it');
+  assert.equal(directives.narrowestVersion, narrowestVersion, 'the directives module exports narrowestVersion too');
+});
+
+// Identifiers follow CSS's own spelling, `color`, and prose keeps British spelling (docs/spec/names.md, Naming
+// principles): no class, custom property or file the package writes is spelt "colour", nor a name a module exports.
+test('no class, custom property, file or export of the package is spelt colour', async () => {
+  const root = new URL('../src/', import.meta.url);
+  const files = readdirSync(root, { recursive: true }).map(String);
+  assert.deepEqual(files.filter((file) => /colour/i.test(file)), [], 'file names');
+  const css = files.filter((file) => /\.(css|js)$/.test(file)).flatMap((file) =>
+    [...readFileSync(new URL(file, root), 'utf8').matchAll(/(?:--|\.|\b)kn-[\w-]*colour[\w-]*/gi)].map(([name]) => `${file}: ${name}`));
+  assert.deepEqual(css, [], 'classes and custom properties');
+  const modules = ['directives/index.js', 'components/one-color.js'];
+  for (const module of modules) assert.deepEqual(Object.keys(await import(new URL(module, root))).filter((name) => /colour/i.test(name)), [], module);
 });
 
 test('narrowestVersion takes the narrowest version a srcset names, or the src where it names none', () => {
@@ -70,7 +84,7 @@ after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
 
 // A card with each picture as its symbol, by the card, on each Surface, as the renderer writes it; and beside each
 // series a swatch of the accent, which the symbol's shape is to take.
-const symbol = (file, alt = '') => `<span ${Object.entries(oneColour(`/${file}`, { class: 'kn-card-symbol' })).map(([name, value]) => `${name}="${value.replace(/"/g, '&quot;')}"`).join(' ')}><img src="/${file}" alt="${alt}"></span>`;
+const symbol = (file, alt = '') => `<span ${Object.entries(oneColor(`/${file}`, { class: 'kn-card-symbol' })).map(([name, value]) => `${name}="${value.replace(/"/g, '&quot;')}"`).join(' ')}><img src="/${file}" alt="${alt}"></span>`;
 const series = (surface) => `<section class="kn-band kn-section" data-kn-surface="${surface}" id="on-${surface}"><div class="kn-band-content">
   <i class="swatch" style="display: block; inline-size: 2rem; block-size: 2rem; background: var(--kn-accent)"></i>
   <div class="kn-card-grid kn-cards" data-kn-symbol="item">${Object.keys(FILES).map((file) => `<article class="kn-card">${symbol(file)}<h3 class="kn-card-heading" data-kn-type="heading-5">${file}</h3></article>`).join('')}</div>
@@ -172,7 +186,7 @@ test('in a page written from right to left the symbol stands at the start of its
 
 test('without its shape, where a site\'s policy refuses the style, the picture is drawn as its file and no fill shows', { timeout: 120000 }, async () => {
   for (const [name, browser] of browsers) {
-    const tab = await page(browser, 'light', series('page').replace(/ style="--kn-one-colour-shape: [^"]*"/g, ''));
+    const tab = await page(browser, 'light', series('page').replace(/ style="--kn-one-color-shape: [^"]*"/g, ''));
     for (const [n, colour] of [[1, [0, 0, 0]], [3, GREEN]]) {
       const shown = await drawn(tab, `#on-page .kn-card:nth-child(${n}) .kn-card-symbol`);
       assert.ok(near(shown, colour), `${name}, card ${n}: ${shown}`);
