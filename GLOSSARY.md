@@ -174,6 +174,8 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **Item**: A part of a form that begins at a heading: a card, an accordion's item, a tab, an entry of a table of contents or a choice's answer. Every heading at the level of the form's first begins one, and what stands before the first is the form's intro. _Avoid_: child, entry.
 
+**One-colour picture**: A picture drawn in one colour by its own shape, a fill in a Role masked by the picture, so that it follows the Surface and the Mode: a card's symbol, in the accent. A picture with no transparency, such as a photo, is drawn as it is. `.kn-one-colour` and `oneColour`. _Avoid_: icon, silhouette, tinted image.
+
 **Page context**: What a page's template gives the directives' components and the post lists' presentations once, before its body, with `designPage(Astro, …)`: the design, the post's title, the trail's levels, the site's own words and the page's count of ids, none of which the core hands a component. _Avoid_: props, globals.
 
 **Page part**: A component a site's template places around a body, which no directive gives and the core does not draw: a page's bands and title band, an article's opening, body and "Read more", and a term's opening (`docs/spec/directives.md`, The page parts). _Avoid_: template, which is the site's own.

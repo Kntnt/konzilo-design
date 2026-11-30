@@ -17,9 +17,10 @@ export const logos = {
 // A badge beside a section's picture. Its file states its size: Firefox draws a badge without one at no size at all.
 export const badge = svg(120, 120, '<circle cx="60" cy="60" r="54" fill="#f3d28d"/><circle cx="60" cy="60" r="40" fill="none" stroke="#8a6a21" stroke-width="5"/><path d="m60 34 7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2Z" fill="#8a6a21"/>', true);
 
-// Symbols: a square, a wide and a very large file, which a card shows whole in a box the same on every card.
+// Symbols: a square, a wide and a very large file, which a card shows whole in a box the same on every card, each in
+// one colour with its details cut out, since the card draws it in the accent by its shape alone.
 export const symbols = {
-  square: svg(48, 48, '<rect x="4" y="4" width="40" height="40" rx="10" fill="#2f6f66"/><circle cx="24" cy="24" r="9" fill="#f3d28d"/>'),
-  wide: svg(96, 40, '<rect x="2" y="6" width="92" height="28" rx="14" fill="#2f6f66"/><circle cx="24" cy="20" r="8" fill="#f3d28d"/><circle cx="48" cy="20" r="8" fill="#f3d28d"/><circle cx="72" cy="20" r="8" fill="#f3d28d"/>'),
-  huge: svg(2400, 2400, '<circle cx="1200" cy="1200" r="1100" fill="#35645c"/><path d="M700 1500 1200 600l500 900Z" fill="#f3d28d"/>'),
+  square: svg(48, 48, '<path fill-rule="evenodd" d="M14 4h20a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H14A10 10 0 0 1 4 34V14A10 10 0 0 1 14 4Zm10 11a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/>'),
+  wide: svg(96, 40, '<path fill-rule="evenodd" d="M16 6h64a14 14 0 0 1 0 28H16a14 14 0 0 1 0-28Zm8 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm24 0a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm24 0a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"/>'),
+  huge: svg(2400, 2400, '<path fill-rule="evenodd" d="M1200 100a1100 1100 0 1 1 0 2200 1100 1100 0 0 1 0-2200ZM700 1500h1000L1200 600Z"/>'),
 };

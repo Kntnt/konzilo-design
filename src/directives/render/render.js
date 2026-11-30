@@ -23,6 +23,7 @@ import { surfaceOf } from '../surfaces.js';
 import { RANK_KINDS } from '../../generator/surface.js';
 import { breadcrumbProps } from '../../components/design-props.js';
 import { heroAttributes } from '../../components/hero-attributes.js';
+import { narrowestVersion, oneColour } from '../../components/one-colour.js';
 import { cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../../konzilo/directives.js';
 import {
@@ -645,8 +646,10 @@ function card(item, { behind, symbol, navigation, actionCards, count }, ctx) {
     : whole ? surfaceOf('link-card', ctx.ground)
       : hasActions && actionCards ? surfaceOf('action-card', ctx.ground) : undefined;
   if (whole) link.properties = { className: ['kn-card-link'], ...link.properties };
-  // A symbol is decorative beside the heading that names the card, so its alternative text is empty.
-  const mark = symbol && pictureBlock ? tag('span', { class: 'kn-card-symbol' }, picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
+  // A symbol is decorative beside the heading that names the card, so its alternative text is empty. It is drawn in the
+  // accent by its own shape, the narrowest of the core's versions the mask's source (one-colour.js).
+  const { src: symbolSrc, srcset: symbolSrcset } = pictureBlock ? imageAttributes(pictureBlock) : {};
+  const mark = symbol && pictureBlock ? tag('span', oneColour(narrowestVersion(symbolSrc, symbolSrcset), { class: 'kn-card-symbol' }), picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
   const inside = placed(within(ctx, surface ?? ctx.ground), { series: count });
   const heading = headingAttributes(item.heading);
   return tag('article', { class: 'kn-card', 'data-kn-variant': navigation ? 'link' : undefined, 'data-kn-surface': surface ?? undefined },

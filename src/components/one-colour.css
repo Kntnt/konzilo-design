@@ -1,0 +1,53 @@
+@layer kn-components {
+  /* A picture drawn in one colour by its own shape (one-colour.js): the element round its <img> lays over it a fill in
+     the colour of its text, masked by the picture's transparency, so the shape follows the Surface and the Mode. It is
+     for an SVG and for a raster picture with transparency. A picture with no transparency, such as a photo, would become
+     a filled box, so it is drawn as it is (the assistant's choice, 2026-11-30, issue #3): the CSS samples the picture's
+     four corners, each scaled up at its own proportions, so that its corner alone covers the box and an SVG is not
+     letterboxed, and where all four are opaque the picture
+     shows and the fill does not; where any is transparent the fill shows and the picture does not. The two masks are
+     each other's complement, so no edge of the picture shows beside the fill's.
+
+     The <img> stays as it was, its alternative text its accessible name, or none where it is empty. The fill is the
+     element's `::before`, so a click and a screen reader reach the picture. In forced colours the fill is the system's
+     text colour, which a background would not be, and in print it prints, as a background otherwise does not.
+     `--kn-one-colour-position` places the picture in its box, as its `object-position`, `center` unless a part says.
+
+     The shape is the custom property `--kn-one-colour-shape` in the element's `style`, the one style the package writes,
+     since only the page knows its picture; Konzilo's policy admits it by its hash. Where a site's policy refuses it, the
+     picture is drawn as its file and no fill shows: the stylesheet leaves the shape unset, and the masks fall back to the
+     whole box for the picture and to nothing for the fill. */
+  .kn-one-colour {
+    --kn-one-colour-shape: initial;
+    --kn-one-colour-corner: 10000% auto;
+    --kn-one-colour-whole: linear-gradient(currentColor 0 0);
+    --kn-one-colour-none: linear-gradient(transparent 0 0);
+    position: relative;
+  }
+  .kn-one-colour > img {
+    object-fit: contain;
+    object-position: var(--kn-one-colour-position, center);
+    mask-image: var(--kn-one-colour-shape, var(--kn-one-colour-whole)), var(--kn-one-colour-shape, var(--kn-one-colour-whole)), var(--kn-one-colour-shape, var(--kn-one-colour-whole)), var(--kn-one-colour-shape, var(--kn-one-colour-whole));
+    mask-position: 0 0, 100% 0, 0 100%, 100% 100%;
+    mask-size: var(--kn-one-colour-corner);
+    mask-repeat: no-repeat;
+    mask-composite: intersect;
+  }
+  .kn-one-colour::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    pointer-events: none;
+    mask-image: var(--kn-one-colour-shape, var(--kn-one-colour-none)), var(--kn-one-colour-shape, var(--kn-one-colour-none)), var(--kn-one-colour-shape, var(--kn-one-colour-none)), var(--kn-one-colour-shape, var(--kn-one-colour-none)), var(--kn-one-colour-shape, var(--kn-one-colour-none));
+    mask-position: var(--kn-one-colour-position, center), 0 0, 100% 0, 0 100%, 100% 100%;
+    mask-size: contain, var(--kn-one-colour-corner), var(--kn-one-colour-corner), var(--kn-one-colour-corner), var(--kn-one-colour-corner);
+    mask-repeat: no-repeat;
+    mask-composite: subtract, intersect, intersect, intersect;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @media (forced-colors: active) {
+    .kn-one-colour::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; background-color: currentColor; }
+  }
+}

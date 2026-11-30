@@ -11,7 +11,7 @@ const words = ['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards
 const columnsOf = (count: number) => (count === 2 ? 2 : count < 4 ? 3 : [5, 6, 9].includes(count % 12) ? 3 : 4);
 const titles = ['Observe', 'Imagine', 'Make', 'Share', 'Repair', 'Plant', 'Gather'];
 const inline = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>';
-const symbolCards = [['Square symbol', { src: symbols.square }], ['Wide symbol', { src: symbols.wide }], ['Inline symbol', { svg: inline }], ['A very large file', { src: symbols.huge }]] as const;
+const symbolCards = [['Square symbol', { src: symbols.square }], ['Wide symbol', { src: symbols.wide }], ['Inline symbol', { svg: inline }], ['A very large file', { src: symbols.huge }], ['A photo', { src: landscape }]] as const;
 const posts = [
   ['Planning', 'Plan the first week', ['planning', 'costs']],
   ['Costs', 'What a visit costs', ['costs']],
@@ -66,7 +66,7 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
     <Card behind heading="No picture here" href="#directive-cards" texts={['An ordinary card in the series.']} />
   </div>
 </Section>
-{(['item', 'heading'] as const).map((place) => <Section surface={place === 'item' ? 'raised' : undefined} heading={`52 / Cards · Symbols by the ${place === 'item' ? 'card' : 'heading'}`} deck={`symbol="${place}": each symbol shown whole in a box the same on every card.`}>
+{(['item', 'heading'] as const).map((place) => <Section surface={place === 'item' ? 'raised' : undefined} heading={`52 / Cards · Symbols by the ${place === 'item' ? 'card' : 'heading'}`} deck={`symbol="${place}": each symbol shown whole in a box the same on every card, in the accent by its shape, and a photo as it is.`}>
   <div class="kn-card-grid kn-cards" data-kn-symbol={place}>
     {symbolCards.map(([title, mark]) => <Card ground={place === 'item' ? 'raised' : undefined} symbol={{ place, ...mark }} heading={title} texts={['The symbol keeps its proportions, however large its file.']} />)}
   </div>
