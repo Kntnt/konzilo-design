@@ -392,7 +392,8 @@ function shownAlone(html, element) {
  * paragraph of one picture passed through, at the top or in a place a part of this package's draws inside it, and a
  * card's picture in a series of `:::cards`, each `within` the parts of `ctx.parts` and those of the HTML around it. The
  * component that drew the HTML knew only the parts inside it, so the part around it writes them again; a post list's
- * teasers keep their presentation's, and the lightbox's dialog its own.
+ * teasers keep those their presentation made for the place the slot told it, its grid being no `:::cards` series
+ * (issue #47), and the lightbox's dialog its own.
  * @param {string} html @param {object} ctx The page's context, its parts those the slot stands in.
  */
 export function withRoom(html, ctx) {
@@ -409,7 +410,7 @@ export function withRoom(html, ctx) {
       continue;
     }
     const found = seriesAt(html, element);
-    if (!found || found.list) continue;
+    if (!found || found.list || around(elements, element).some((one) => hasClass(one, 'kn-post-list'))) continue;
     const within = [...ctx.parts, ...partsAround(html, elements, element)];
     found.pictures.forEach((picture) => {
       const { sizes } = picture ? imageSizes(picture.attributes, r, 'series', { count: found.pictures.length, behind: found.behind, person: found.person, within }) : {};
@@ -797,6 +798,9 @@ function cards(attrs, blocks, ctx) {
   const numbering = markerAttributes(attrs.markers, 1, true);
   const sign = markerAttributes(attrs.markers, 1, false);
   const navigation = attrs.type === 'navigation';
+  // Cards that lead on take no markers, which the checks refuse; drawn all the same, they are left out with a warning,
+  // and each card is a link card.
+  if (navigation && attrs.markers !== undefined) ctx.warn(`a :::cards of the type navigation takes no markers; markers="${attrs.markers}" is left out, and each card is drawn as a link card`);
   // People's cards take no markers, picture behind or symbol, which the checks refuse; drawn all the same, they are left
   // out, and the series stays one of people.
   const people = attrs.type === 'people';

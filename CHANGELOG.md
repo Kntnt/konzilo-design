@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A part of this package's drawn through its slot does not know the plate around it, so a card that is a link in a choice's raised panel is written `raised`, as on the page, and the stylesheet finds its ground and draws it `page`, as before (plates.md, A plate finds its ground). This builds issue #16.
 - A hero's logo and each logo of a list of logos are drawn in one colour by default, the text colour of the Surface each stands on, by its own shape, so that a dark logo holds on a dark band, on `inverse` and over a hero's picture behind its text, in both modes, and a row of logos in many colours reads as one. A picture with no transparency, such as a photo, is drawn as it is. Each logo's `<img>` now stands in `<span class="kn-logo kn-one-color">`, the one-colour picture a card's symbol is, its `style` the mask's address: the narrowest of the core's versions that covers the logo at density 2, 576 px in a list and 512 px in a hero, or the `src` of an SVG. The `<img>` keeps its alternative text, its link, its class and its box, size and place; in forced colours a logo is drawn in the system's text colour, and in print it prints. Where the design chooses `own`, every logo is drawn as its file, the page exactly as before. The header's and the footer's logos are unchanged (directives.md, `hero` and `type="logos"`). This builds issue #9.
 
+### Fixed
+
+- The check refuses `markers` on cards that lead on, `:::cards{type="navigation"}`, in the editor's words: "Cards that lead on take no markers: each is a link card with its arrow, so markers="1." would be dropped. Leave out the markers, or the type." Such cards are drawn as link cards whatever their markers, so a numbering, a sign or `heading` was dropped without a word, and the check passed it. Drawn all the same, the markers are left out with a warning.
+
 ## [0.16.1] – 2026-11-28
 
 ### Fixed

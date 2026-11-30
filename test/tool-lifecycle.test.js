@@ -236,10 +236,20 @@ for (const [name, browserType] of BROWSERS) test(`windows on one design follow e
     await b.waitForFunction(() => document.querySelector('[data-path="project.introduction"]').value === 'From outside');
     assert.match(await b.locator('#notice').textContent(), /outside the tool/);
 
-    // One that meets a change being made here: nothing is overwritten, and the window asks.
+    // One that meets a change being made here: nothing is overwritten, and the window asks. B's save is held until the
+    // outside change is on disk, so that it always meets it: saved first, it would leave the file without "From outside"
+    // to replace, and the tool, which knows the file by its text, would see no change.
+    let release;
+    const held = new Promise((done) => { release = done; });
+    const save = '**/api/save';
+    await b.route(save, async (route) => { await held; await route.continue(); });
     await b.locator('[data-path="project.introduction"]').fill('B again');
-    await writeFile(path, (await readFile(path, 'utf8')).replace('"From outside"', '"Outside again"'));
+    const before = await readFile(path, 'utf8');
+    assert.match(before, /"From outside"/);
+    await writeFile(path, before.replace('"From outside"', '"Outside again"'));
+    release();
     await b.waitForFunction(() => document.getElementById('notice').textContent.includes('has changed'));
+    await b.unroute(save);
     assert.equal((await read(path)).project.introduction, 'Outside again');
     await b.getByRole('button', { name: 'Use the file' }).click();
     await b.waitForFunction(() => document.querySelector('[data-path="project.introduction"]').value === 'Outside again');

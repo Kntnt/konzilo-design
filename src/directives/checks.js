@@ -223,14 +223,17 @@ function form(name, attributes, blocks) {
   }
   if (name === 'cards' && attributes.type === 'people') return [...reasons, ...people(attributes, items)];
   if (name === 'cards') {
-    const numbered = !!markerAttributes(attributes.markers, 1, true)['data-kn-numbering'];
-    const marked = attributes.markers === 'heading';
+    // Cards that lead on are link cards, never steps or reasons, so their markers are refused once and not as steps'.
+    const navigation = attributes.type === 'navigation';
+    if (navigation && attributes.markers !== undefined) reasons.push(`Cards that lead on take no markers: each is a link card with its arrow, so markers="${attributes.markers}" would be dropped. Leave out the markers, or the type.`);
+    const numbered = !navigation && !!markerAttributes(attributes.markers, 1, true)['data-kn-numbering'];
+    const marked = !navigation && attributes.markers === 'heading';
     if (numbered && (attributes.picture || attributes.symbol)) reasons.push('Numbered cards are drawn as steps, which take no picture behind and no symbol. Leave out the numbering, or the picture and the symbol.');
     if (marked && (attributes.picture || attributes.symbol)) reasons.push('Steps marked by their headings take no picture behind and no symbol, which would be left out. Leave out the picture and the symbol, or the markers.');
     for (const item of items) {
       const heading = quoted(textOf(item.heading.children));
       const own = [...item.before, ...item.blocks];
-      if (attributes.type === 'navigation') {
+      if (navigation) {
         const words = visible(item.heading.children);
         if (words.length !== 1 || words[0].type !== 'link') reasons.push(`Each card that leads on has a link for its whole heading, and the card ${heading} has not.`);
         else if (own.some((block) => linksIn(inlineOf(block)).length > 0)) reasons.push(`A card that leads on has its heading as its only link, and the card ${heading} has another.`);
