@@ -125,7 +125,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | Directive | Element | Form | Label | Attributes |
 |---|---|---|---|---|
 | `hero` | `hero` | container, blocks | Opening | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, no default, the design's own where it is left out; `height`: `third`, `half`, `two-thirds` or `full`, no default, the design's own where it is left out |
-| `section` | `section` | container, blocks | Section | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start` |
+| `section` | `section` | container, blocks | Section | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start`; `type`: `cta`, no default, an ordinary section where it is left out |
 | `aside` | `aside` | container, blocks | Fact box | `anchor`: the fact box's id, as a section's |
 | `list` | `list-directive` | container, blocks | Styled list | `type`: `description`, `values`, `logos`, `actions` or `figures`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below) |
 | `cards` | `cards` | container, blocks | Cards | `type`: `navigation`, no default; `markers`: one value, a sign, a numbering or `heading`; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
@@ -148,7 +148,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | Directive | Refused |
 |---|---|
 | `hero` | A heading, which the post's title stands in for; a gallery; more than two pictures, a logo and its own |
-| `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns |
+| `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns; with `type="cta"`, anything but an eyebrow, the `##` heading, at most one paragraph and one styled list of actions, in that order, a missing heading or actions, a heading not written as `##`, and `body="columns"` or `align="center"` |
 | `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
 | `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
 | `cards` | With `type="navigation"`, a heading that is not one link, or another link in the card; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol` |
@@ -299,7 +299,7 @@ Start small, and let the beds widen year by year.
 
 ## `section`
 
-**Markup.** A Band with the class `kn-section`, its `surface`, its `anchor` as `id`, and `data-kn-align="center"` where the editor centres it (A centred section, below). Its content is up to three groups, in this order, as `sectionParts` gives them; a group with nothing in it is not written.
+**Markup.** A Band with the class `kn-section`, its `surface`, its `anchor` as `id`, and `data-kn-align="center"` where the editor centres it (A centred section, below). A section of the type `cta` is CTA Band instead, and none of what follows holds for it (A call to action, below). Its content is up to three groups, in this order, as `sectionParts` gives them; a group with nothing in it is not written.
 
 ```html
 <section class="kn-band kn-section" id="plans" data-kn-surface="tint">
@@ -470,6 +470,63 @@ What that means for what a section holds:
 - *Such a band meets the bands around it as at a change of background* (page.md, point 3): its picture runs to its edge, and a reader sees that as a change of background. It keeps both its band spaces, the band before it keeps its end space, and no hairline stands between them, even where the design draws one between bands on one background. A shared space would bring the text of the band before, or of the band after, within reach of the picture's edge. **This departs from the brief**, which said that the space between bands follows #30's rule: under that rule a band before it on the same background keeps no end space, so its last line would stand against the picture's top edge, and a hairline would cross the picture's corner. The brief's own rule that text keeps the band's space from a picture over or under it is kept instead. The assistant's choice, awaiting the owner's confirmation.
 - *On a narrow window the corner-to-corner values stack* with the picture first, at its band's top edge with no space above it, as wide as the content area (`corners`) or the window (`corners-bleed`), with square corners and its own proportions, then its caption, and the text under them, the column gap apart, with the band's space below. Rule 1 stacks every section below 48rem, so no side alternates there; the picture against the band's edge keeps the value's look on a phone.
 - *Under a header the page starts under*, a first band that is such a section keeps the header's room at its top, so its text clears the bar, and its picture starts under the bar rather than behind it.
+
+### A call to action
+
+***Built* 2026-11-30, for issue #51 (settled by the owner in triage, 2026-11-29: a call-to-action band is a type of `section`, so no section that stands today changes; what the brief left open, the assistant's choices of the same day, which the owner may veto):** `type="cta"` draws a section as CTA Band: its heading and one short paragraph, and its actions at the end side, wrapping below on a narrow window. A section without `type` is drawn as before, byte for byte.
+
+**Markup.** CTA Band's, with the section's `anchor` as `id` and its `surface`, which writes nothing for `page`, as a section's does. The eyebrow and the heading stand in a heading group, the heading in the `heading-3` look, as CTA Band's Heading Group draws it, and the paragraph under it; the actions stand after the text, as `:::list{type="actions"}` draws them. Every element drawn for a block keeps the block's mark in the live preview, and the band the section's own.
+
+```html
+<section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent">
+  <div class="kn-band-content kn-cta-band-content">
+    <div class="kn-cta-band-text">
+      <hgroup class="kn-heading-group">
+        <p class="kn-heading-group-eyebrow" data-kn-type="label">No cost</p>   <!-- ::eyebrow -->
+        <h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2>
+      </hgroup>
+      <p>We visit your garden at no cost.</p>
+    </div>
+    <div class="kn-cta-band-actions"><ul class="kn-actions" role="list">…</ul></div>   <!-- :::list{type="actions"} -->
+  </div>
+</section>
+```
+
+**Markdown.**
+
+```markdown
+::::section{type="cta" surface="accent" anchor="visit"}
+
+::eyebrow[No cost]
+
+## Ready for the first bed?
+
+We visit your garden at no cost.
+
+:::list{type="actions"}
+
+- **[Book a visit](/contact/)**
+- [See the plans](/plans/)
+
+:::
+
+::::
+```
+
+An eyebrow where it has one, the `##` heading, at most one paragraph, and the actions last.
+
+**Read from content.** Nothing: the order is the markup's. The section draws everything it holds from its tree and asks the core for no slot, since an eyebrow, a heading, a paragraph and the actions need nothing of the core's drawing. What the check refuses, where it reaches the component all the same, it draws with a warning: a block that has no place among its words stands in its text, in the order written, and `body="columns"` and `align="center"` write nothing, so the band keeps its one row at the start edge.
+
+**Behaviour.** *(CSS)* CTA Band's: the text and the actions in a row that wraps, the text wanting 28rem and the actions at the end side, under the text where the row is too narrow; the paragraph in `text-muted`, at most Narrow wide. It is a Band, so it joins a run of bands on its Surface as a section does (page.md, point 3). Where the design puts the page's H1 under the hero and a call to action follows the hero, a title band stands between them, as before a band with no heading: a call to action's heading calls for an action and names no page.
+
+**Component.** CTA Band, which takes `eyebrow` since 2026-11-30, so that a template writes the same markup; Heading Group and Actions.
+
+**The assistant's choices** (2026-11-30, which the owner may veto):
+
+- *The heading is required, written as `##`, and the actions too.* A band without a heading has nothing to stand on, and one without actions calls for nothing; the heading is the section's `h2` that every section's head has, so the page's headings keep their order. The paragraph is optional, as CTA Band's text is.
+- *The blocks stand in their order*, the eyebrow, the heading, the paragraph and the actions, and a block out of that order is refused as one that has no place, since the band would draw it elsewhere than written.
+- *It takes its heading's id* as every section's heading does, and its `anchor` wins over an id of the same name.
+- *The page's H1 is never its heading*, as the band after the hero, above.
 
 ## `aside`
 

@@ -4,10 +4,11 @@ import Card from './Card.astro';
 import Actions from './Actions.astro';
 import CoreForm from './CoreForm.astro';
 import QuestionAccordion from './QuestionAccordion.astro';
+import CtaBand from '../../../src/components/CtaBand.astro';
 import { landscape, portrait } from '../samples.js';
 import { badge } from '../directive-samples.js';
-// The six layout rules of a section, each with the content that triggers it, a section that matches none, and the
-// editor's align="center" on a form and on a head alone.
+// The six layout rules of a section, each with the content that triggers it, a section that matches none, the
+// editor's align="center" on a form and on a head alone, and a call to action, type="cta", which is CTA Band.
 const picture = (alt: string) => ({ src: landscape, alt });
 const plans = ['Herb box', 'Balcony', 'Small yard', 'Family garden', 'Kitchen garden', 'School garden'];
 const questions = [
@@ -95,3 +96,6 @@ const questions = [
     <p><cite>A. Gardener, resident and volunteer</cite></p>
   </blockquote>
 </Section>
+<CtaBand id="directive-cta" surface="accent" eyebrow={'47 / Section · type="cta"'} heading="Ready for the first bed?" text="We visit your garden at no cost.">
+  <Actions items={[{ label: 'Book a visit', href: '#directive-choice', main: true }, { label: 'See the plans', href: '#directive-tabs' }]} />
+</CtaBand>

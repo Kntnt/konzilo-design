@@ -265,7 +265,8 @@ const isHero = (element) => isBand(element) && hasClass(element, 'kn-hero');
 
 // Where the design puts the page's H1 under the hero (components.md, The H1, the trail and the hero's heading): the band
 // after the hero takes the trail first in its head, and its heading is the H1, with the H1's look. Where that band has
-// no heading, a title band of the page's title stands between them.
+// no heading, or is a call to action, whose heading calls for an action and names no page, a title band of the page's
+// title stands between them.
 function headingBelow(html, ctx) {
   const elements = topElements(html);
   const at = elements.findIndex(isHero);
@@ -273,7 +274,7 @@ function headingBelow(html, ctx) {
   const next = elements.slice(at + 1).find(isBand);
   const inner = next ? innerOf(html, next) : '';
   const heading = next ? allElements(inner).find((one) => one.name === 'h2' && classesOf(one).includes('kn-heading-group-heading')) : null;
-  if (!next || !heading || hasClass(next, 'kn-hero')) {
+  if (!next || !heading || hasClass(next, 'kn-hero') || hasClass(next, 'kn-cta-band')) {
     const after = elements[at].end;
     return `${html.slice(0, after)}\n${titleBand(ctx)}${html.slice(after)}`;
   }

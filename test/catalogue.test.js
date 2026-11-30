@@ -23,7 +23,7 @@ const SHOWS = {
     band: [['Tint', 'Brand colour', 'Dark'], { '.kn-band': 3 }],
     section: [[], { '.kn-section': 4, '.kn-section-picture': 4, '.kn-section-caption': 1 }],
     'text-and-image': [['Picture right', 'Picture left'], { '.kn-text-image': 2, '.kn-text-image[data-kn-image-side="start"]': 1 }],
-    'cta-band-and-key-figures': [[], { '.kn-cta-band': 1, '.kn-key-figures': 1 }],
+    'cta-band-and-key-figures': [[], { '.kn-cta-band': 1, '.kn-cta-band .kn-heading-group-eyebrow': 1, '.kn-cta-band-actions > .kn-actions': 1, '.kn-key-figures': 1 }],
     logos: [[], { '.kn-logos': 2, '.kn-logos .kn-logo.kn-one-colour': 8 }],
   },
   text: {

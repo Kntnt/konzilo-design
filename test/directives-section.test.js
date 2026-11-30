@@ -156,6 +156,30 @@ test('a section\'s layout follows the first of the six rules that matches, and s
   }
 });
 
+// A call to action (issue #51; directives.md, A call to action): as CTA Band draws it, its actions at the end side beside
+// its words on a wide window and under them on a narrow one, and joined in a run with a band on its Surface before it.
+test('a call to action sets its actions at the end side beside its words, under them on a narrow window, and joins a band run', { timeout: 120000 }, async () => {
+  for (const [name, browser] of browsers) for (const width of [390, 1440]) {
+    const tab = await open(browser, { width });
+    const facts = await tab.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const content = box('#visit > .kn-band-content'), text = box('#visit .kn-cta-band-text'), actions = box('#visit .kn-cta-band-actions');
+      return {
+        beside: actions.left >= text.right - 0.5 && actions.top < text.bottom && text.top < actions.bottom,
+        under: actions.top >= text.bottom - 0.5,
+        endSide: Math.abs(actions.right - content.right) < 1,
+        joined: getComputedStyle(document.querySelector('#other')).paddingBlockEnd === '0px',
+        muted: getComputedStyle(document.querySelector('#visit .kn-cta-band-text > p')).color !== getComputedStyle(document.querySelector('#visit .kn-heading-group-heading')).color,
+      };
+    });
+    if (width === 1440) assert.deepEqual({ beside: facts.beside, endSide: facts.endSide }, { beside: true, endSide: true }, `${name} at ${width}`);
+    else assert.equal(facts.under, true, `${name} at ${width}`);
+    assert.equal(facts.joined, true, `${name} at ${width}: the accent band before it joins it`);
+    assert.equal(facts.muted, true, `${name} at ${width}: its paragraph is muted`);
+    await tab.close();
+  }
+});
+
 test('a head beside its accordion stays in view by CSS alone, and one taller than the window scrolls inside itself', { timeout: 120000 }, async () => {
   for (const [name, browser] of browsers) {
     const tab = await open(browser);

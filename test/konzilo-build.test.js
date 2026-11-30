@@ -442,6 +442,22 @@ Good soil.
 
 :::
 
+::::
+
+::::section{type="cta" surface="accent" anchor="visit"}
+
+::eyebrow[No cost]
+
+## Ready for the first bed?
+
+We visit your garden at no cost.
+
+:::list{type="actions"}
+
+- **[Book a visit](/pages/garden/)**
+
+:::
+
 ::::`;
 
 const QUESTIONS = md`::::section
@@ -799,6 +815,9 @@ test('a site built by the core draws every directive with the package\'s compone
   // Key figures in a section's body, as :::list{type="figures"} writes them (issue #48).
   const numbers = /<section class="kn-band kn-section" id="numbers">[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(numbers.replace(/>\s+</g, '><'), /<div class="kn-section-body kn-body-text"><dl class="kn-key-figures"><div class="kn-key-figures-item"><dt data-kn-type="small">gardens planted<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">120<\/dd><\/div><div class="kn-key-figures-item"><dt data-kn-type="small">years in the trade<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">15<\/dd><dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in 2011\.<\/dd><\/div><\/dl><\/div>/);
+  // A call to action in the body, as CTA Band draws it (issue #51).
+  const visit = /<section class="kn-band kn-cta-band" id="visit"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.equal(visit.replace(/>\s+</g, '><'), '<section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">No cost</p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2></hgroup><p>We visit your garden at no cost.</p></div><div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/pages/garden/" data-kn-main>Book a visit</a></li></ul></div></div></section>');
   // The latest: the presentations and the core's form in the section's body, each where it was written.
   const latest = /<section class="kn-band kn-section" id="latest">[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(latest, /<header class="kn-section-head"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Latest<\/p><h2[^>]*>From the journal<\/h2><\/hgroup><\/header><div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="featured"><div class="kn-featured"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture" src="\/_astro\/[^"]+" srcset="[^"]+"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">Guides<\/p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="\/articles\/soil\/">Know your soil<\/a><\/h3><p class="kn-card-text" data-kn-type="small">All about soil\.<\/p>/);
@@ -937,6 +956,7 @@ test('in the core\'s live preview every part keeps its block\'s mark, and a sect
   assert.match(html, /<div data-konzilo-block="3\.1" class="kn-post-list" data-kn-presentation="cards">/);
   assert.match(html, /<blockquote data-konzilo-block="3\.2">/);
   assert.match(html, /<dl class="kn-key-figures" data-konzilo-block="4\.1\.0">[\s\S]*?<div class="kn-key-figures-item" data-konzilo-block="4\.1\.0\.1">[\s\S]*?<dd class="kn-key-figures-note" data-kn-type="small" data-konzilo-block="4\.1\.0\.1\.0">/, 'key figures keep their list\'s, items\' and notes\' marks');
+  assert.match(html, /<section data-konzilo-block="5" class="kn-band kn-cta-band" id="visit" data-kn-surface="accent">[\s\S]*?<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="5\.0">No cost<\/p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed" data-konzilo-block="5\.1">[\s\S]*?<p data-konzilo-block="5\.2">[\s\S]*?<ul class="kn-actions" role="list" data-konzilo-block="5\.3\.0">/, 'a call to action keeps its blocks\' marks');
   assert.match(html, /<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="1\.1">Plans<\/p>/);
   assert.doesNotMatch(html, /konzilo-preview-part/, 'no wrapper stands between a part and its band');
   assert.doesNotMatch(html, /data-directive=/);
@@ -998,6 +1018,12 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
 
 :::`).includes('refusal.list-item-blocks'), 'the core refuses a second paragraph in an item');
   assert.match(reasons(':::list{type="numbers"}\n\n- One\n\n:::').join(), /A styled list is description, values, logos, actions or figures, not numbers\./);
+  // A call to action: its type declared, and what CTA Band cannot draw refused (issue #51).
+  const cta = (attributes, inside) => reasons(`::::section{type="cta"${attributes}}\n\n## Ready?\n\n${inside}:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::`);
+  assert.deepEqual(cta(' surface="accent"', 'We visit your garden.\n\n'), []);
+  assert.deepEqual(cta('', 'One.\n\nTwo.\n\n'), ['A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and the paragraph “Two.” has no place in it, so it would be drawn out of place among its words. Put it in a section of its own.']);
+  assert.deepEqual(cta(' align="center"', ''), ['A call to action sets its actions beside its words, so it cannot be centred. Leave out align="center" or type="cta".']);
+  assert.match(reasons('::::section{type="banner"}\n\nWords.\n\n::::').join(), /A section's type is cta, a call to action, not banner\. Leave the type out for an ordinary section\./);
   assert.match(reasons('::::section{surface="green"}\n\nWords.\n\n::::').join(), /A section stands on page, raised, inverse, tint, brand or accent, or on tint, brand or accent in the second or third colour, such as tint-secondary or brand-tertiary, not on green\./);
   assert.match(reasons('::::hero{height="tall"}\n\nWords.\n\n::::').join(), /An opening's height is third, half, two-thirds or full, its share of the screen, not tall\. Leave it out for the design's own\./);
   for (const height of ['third', 'half', 'two-thirds', 'full']) assert.deepEqual(reasons(`::::hero{height="${height}"}\n\nWords.\n\n::::`), [], height);
