@@ -2,15 +2,18 @@
 // body as the tree the Konzilo core hands its component, `content`, and writes the HTML directives.md specifies, with
 // this package's own helpers for every fact and grouping. The package's CSS draws it.
 //
-// A component of the design's draws what it holds from the tree, the package's own directives within it too, each with
-// the Surface of the band or plate around it (`ground`). A section alone takes its body from its slot, as the core has
-// drawn it there, post lists, forms, a site's own components and pictures with their lightbox among it: its pictures
-// and its head it draws from the tree, and its body is what the slot holds after them (bodyFromSlot()).
+// A component of the design's lays out what it holds by its tree, and draws from the tree its items, its headings, its
+// text and the pictures it draws itself, each with the Surface of the band or plate around it (`ground`). A block the
+// core draws better it takes through the block's slot, `block-<index>` (the core's ADR 0068): a component, a site's own
+// or this package's but a text role, a post list, a form and a picture standing alone, which there has its lightbox
+// (throughSlot(), blockSlots()). A section takes its whole body so. Where the core gives no slot, the block is drawn
+// from the tree.
 //
 // What the core wrote is kept: every element drawn for a block of the tree keeps the block's mark from the live
 // preview, an image keeps its srcset, width, height, loading and decoding, and a heading keeps its id. A picture the
 // package draws itself takes the sizes of the width it draws it at in place of the body's (imageSizes()), and so does
-// a figure a part drawn from its tree passes through, by the room the parts it stands in leave it.
+// a figure a part passes through, by the room the parts it stands in leave it, whether it is drawn from the tree or
+// through its slot (withRoom()).
 import { allQuestions } from '../accordion.js';
 import { serviceOf } from '../actions.js';
 import { contactOf } from '../cards.js';
@@ -29,7 +32,7 @@ import {
   BLOCK, attributesFrom, attributesOf, blocksOf, directiveOf, escapeAttribute, escapeText, inner, isElement, isHeading,
   levelOf, markOf, outer, tag, textOf, voidTag, walk,
 } from './html.js';
-import { allElements, childElements, hasClass, retagged, topElements } from './scan.js';
+import { allElements, childElements, endOf, hasClass, retagged, topElements } from './scan.js';
 import components from '../components.json' with { type: 'json' };
 
 // The twelve directives this package draws, by their names.
@@ -253,6 +256,114 @@ const loneLink = (node) => {
   return parts.length === 1 && isElement(parts[0], 'a') ? parts[0] : null;
 };
 
+// ---------- Blocks through the core's slots (issue #16) ----------
+
+// The text roles, which an item reads from its tree: an eyebrow joins a heading, and small print and the trail are text.
+const TEXT_ROLES = new Set(['eyebrow', 'small', 'breadcrumbs']);
+
+// Whether a part draws a block of its body through the block's slot, as the core draws it: a component, a site's own
+// or this package's but a text role, a post list, a form, and a picture standing alone, with its lightbox there. A
+// picture the package draws itself, a card's, a hero's or a section's, it draws from its tree and never asks the slot.
+const throughSlot = (node) => !!pictureOf(node) || (!!directiveOf(node) && !TEXT_ROLES.has(directiveOf(node)));
+
+// A block as its slot drew it, in a part: under a tab or an answer its headings raised a level, as raise() raises the
+// tree's, and in a part drawn within others, its figures and series in the room the parts leave them (withRoom()).
+function fromSlot(html, ctx) {
+  const raised = ctx.raised ? raisedHtml(html) : html;
+  return ctx.parts?.length ? withRoom(raised, ctx) : raised;
+}
+
+/**
+ * HTML with each heading from h3 to h6 raised a level, at any depth, as raise() raises a tree's: under a tab or an
+ * answer, whose own heading is drawn as a button. Its attributes, its id among them, stay as they are.
+ * @param {string} html
+ */
+export function raisedHtml(html) {
+  let out = html;
+  for (const element of allElements(html)) {
+    if (!/^h[3-6]$/.test(element.name)) continue;
+    const name = `h${Number(element.name[1]) - 1}`;
+    out = `${out.slice(0, element.open.start + 1)}${name}${out.slice(element.open.start + 3)}`;
+    const close = endOf(html, element.open);
+    if (html.startsWith(`</${element.name}`, close.start)) out = `${out.slice(0, close.start + 2)}${name}${out.slice(close.start + 4)}`;
+  }
+  return out;
+}
+
+// What each element of a part's markup stands for as a part a block stands in, as placed() names it: an accordion's
+// answer, a tab's panel, a choice's panel, a fact box, a table of contents' flow and a hero's text. A card's, a step's or
+// a reason's words stand in an item of its series, which partsAround() counts.
+const PARTS = Object.freeze({
+  'kn-accordion-content': 'accordion', 'kn-tabs-panel': 'tabs', 'kn-choice-panel': 'choice', 'kn-fact-box': 'aside',
+  'kn-reading-area-flow': 'toc', 'kn-hero-text': 'hero',
+});
+const ITEMS = Object.freeze(['kn-card', 'kn-timeline-item', 'kn-reason']);
+// Where a part places its blocks one after another, each passed through as the core wrote it: those above, a tab's runs
+// of text and of parts, a choice's label, and an item of a series.
+const PLACES = new Set([...Object.keys(PARTS), 'kn-tabs-text', 'kn-tabs-parts', 'kn-choice-label', ...ITEMS]);
+
+// The elements around one in `html`, from the outermost in, each as allElements() gives it.
+const around = (elements, element) => elements.filter((one) => one.start < element.start && one.end >= element.end);
+
+// The parts an element stands in within `html`, from the outermost in, by the elements around it: `{ series: count }` for
+// an item of a series of so many, as placed() names it.
+function partsAround(html, elements, element) {
+  return around(elements, element).flatMap((one) => {
+    const part = Object.entries(PARTS).find(([name]) => hasClass(one, name));
+    if (part) return [part[1]];
+    if (!ITEMS.some((name) => hasClass(one, name))) return [];
+    const series = around(elements, one).findLast((other) => hasClass(other, 'kn-cards') || hasClass(other, 'kn-timeline') || hasClass(other, 'kn-reasons'));
+    return series ? [{ series: childElements(html, series).length }] : [];
+  });
+}
+
+// The <img> a figure or a paragraph in `html` shows alone, as pictureOf() reads a block: a figure of one image, but a
+// gallery, an embed and a section's photo, or a paragraph of one image and nothing else.
+function shownAlone(html, element) {
+  if (element.name === 'figure') {
+    if (['konzilo-gallery', 'konzilo-embed', 'kn-section-figure'].some((name) => hasClass(element, name))) return null;
+    const images = allElements(html.slice(element.open.end, element.end), element.open.end).filter((one) => one.name === 'img');
+    return images.length === 1 ? images[0] : null;
+  }
+  if (element.name !== 'p') return null;
+  const children = childElements(html, element);
+  const rest = html.slice(element.open.end, endOf(html, element.open).start).replace(/<img\b[^>]*>/, '');
+  return children.length === 1 && children[0].name === 'img' && rest.trim() === '' ? children[0] : null;
+}
+
+/**
+ * HTML a part was given through a block's slot, with the `sizes` of the room the parts it stands in leave each picture
+ * whose width hangs on them, as a part drawn from its tree gives them (konzilo.md, A part's room): a figure or a
+ * paragraph of one picture passed through, at the top or in a place a part of this package's draws inside it, and a
+ * card's picture in a series of `:::cards`, each `within` the parts of `ctx.parts` and those of the HTML around it. The
+ * component that drew the HTML knew only the parts inside it, so the part around it writes them again; a post list's
+ * teasers keep their presentation's, and the lightbox's dialog its own.
+ * @param {string} html @param {object} ctx The page's context, its parts those the slot stands in.
+ */
+export function withRoom(html, ctx) {
+  const r = ctx.design.resolved;
+  const elements = allElements(html);
+  const edits = [];
+  for (const element of elements) {
+    const image = shownAlone(html, element);
+    if (image) {
+      const parent = around(elements, element).at(-1);
+      if (parent && ![...PLACES].some((name) => hasClass(parent, name))) continue;
+      const { sizes } = imageSizes(image.attributes, r, 'figure', { within: [...ctx.parts, ...partsAround(html, elements, element)] });
+      if (sizes !== undefined) edits.push({ image, sizes });
+      continue;
+    }
+    const found = seriesAt(html, element);
+    if (!found || found.list) continue;
+    const within = [...ctx.parts, ...partsAround(html, elements, element)];
+    found.pictures.forEach((picture) => {
+      const { sizes } = picture ? imageSizes(picture.attributes, r, 'series', { count: found.pictures.length, behind: found.behind, within }) : {};
+      if (sizes !== undefined) edits.push({ image: picture, sizes });
+    });
+  }
+  return withImageSizes(html, edits);
+}
+
 // ---------- Marks ----------
 
 const UNSHOWN = new Set(['script', 'style', 'link', 'meta', 'template', 'noscript']);
@@ -310,18 +421,21 @@ export function renderBlocks(blocks, ctx) {
       else out.push(...run.map((eyebrow) => tag('p', { 'data-kn-type': 'label', ...markOf(eyebrow) }, inner(eyebrow))));
       continue;
     }
-    out.push(directiveOf(node) ? renderNested(node, ctx) : passed(node, ctx));
+    const slotted = throughSlot(node) ? ctx.slotOf?.(node) : undefined;
+    if (slotted !== undefined) out.push(fromSlot(slotted, ctx));
+    else out.push(directiveOf(node) ? renderNested(node, ctx) : passed(node, ctx));
   }
   return out.join('');
 }
 
 // A directive within a part's tree: the package's own drawn by its renderer, with its mark; any other, a post list, a
-// form or a site's own component, as the core's plain rendering, which the checks refuse in an item (checks.js).
+// form or a site's own component, as the core's plain rendering, where the core gave no slot for its block, as it gives
+// none where raw HTML in a body reads otherwise than its tree.
 function renderNested(node, ctx) {
   const name = directiveOf(node);
   const renderer = RENDERERS[name];
   if (!renderer) {
-    ctx.warn(`the directive ${name} stands in a part this package draws from its tree, where only the core could draw it; it is left as the core's plain rendering`);
+    ctx.warn(`the directive ${name} stands in a part this package draws from its tree, and the core gave no slot for its block; it is left as the core's plain rendering`);
     return outer(node);
   }
   const children = name === 'eyebrow' || name === 'small' ? (node.children ?? []) : blocksOf(node.children);
@@ -377,33 +491,6 @@ function hero(attrs, blocks, ctx) {
 
 // ---------- section ----------
 
-// How many elements the core draws at the top of a body for a block of a section's head or media: a figure and the
-// lightbox's dialog after it, a directive as its component draws it, and one element for anything else.
-function elementsFor(node, ctx) {
-  if (isElement(node, 'figure') && pictureOf(node)) return 2;
-  if (directiveOf(node)) return topElements(renderNested(node, { ...ctx, id: (prefix) => `${prefix}-0`, warn: () => {} })).length;
-  return 1;
-}
-
-// A section's body, as its slot holds it: what the core drew there after the section's media and head, which the section
-// drew itself. In the live preview each block is marked, so the body begins at the first element marked as its first
-// block or a block within it; on the public site the elements drawn for the media and head are counted.
-export function bodyFromSlot(slot, blocks, grouped, ctx) {
-  const html = String(slot ?? '');
-  const elements = topElements(html);
-  const first = blocks[grouped];
-  if (!first) return '';
-  const mark = markOf(first)[BLOCK];
-  if (mark !== undefined) {
-    // The first element of the block, or of a block within it, as a part's intro is, standing beside its own element.
-    const found = elements.find((element) => element.attributes[BLOCK] === mark || element.attributes[BLOCK]?.startsWith(`${mark}.`));
-    if (found) return html.slice(found.start);
-  }
-  let count = 0;
-  for (const node of blocks.slice(0, grouped)) count += elementsFor(node, ctx);
-  return count < elements.length ? html.slice(elements[count].start) : '';
-}
-
 // In a body the core drew, eyebrows right before a heading join it in a heading group, as they do in a part drawn from
 // its tree. An eyebrow is the only label of this package's that a heading follows at the top of a body: a list's intro
 // label stands before its list.
@@ -445,7 +532,7 @@ function bandSurface(kind, ctx, name) {
   return rank.base;
 }
 
-function section(attrs, blocks, ctx, { body } = {}) {
+function section(attrs, blocks, ctx) {
   const named = attrs.surface && attrs.surface !== 'page' ? attrs.surface : undefined;
   const surface = named && bandSurface(named, ctx, 'section');
   const band = within(ctx, surface);
@@ -471,8 +558,12 @@ function section(attrs, blocks, ctx, { body } = {}) {
         parts.deck !== null ? tag('p', { class: 'kn-heading-group-deck', 'data-kn-type': 'lead', 'data-kn-deck': parts.deckLong ? 'long' : undefined, ...markOf(blocks[parts.deck]) }, inner(blocks[parts.deck])) : ''),
       head.filter(isActions).map((node) => renderNested(node, band))));
   }
-  const grouped = parts.media.length + parts.head.length;
-  const rest = withBodySizes(body === undefined ? renderBlocks(blocks.slice(grouped), band) : groupEyebrows(bodyFromSlot(body, blocks, grouped, band)).trim(), ctx, layout);
+  // The body: each block as its slot drew it, the core's own drawing of it, where the core gave every block one, and
+  // else from the tree.
+  const body = blocks.slice(parts.media.length + parts.head.length);
+  const slotted = body.map((node) => ctx.slotOf?.(node));
+  const drawn = body.length && slotted.every((html) => html !== undefined) ? groupEyebrows(slotted.join('\n')).trim() : renderBlocks(body, band);
+  const rest = withBodySizes(drawn, ctx, layout);
   if (rest !== '') out.push(tag('div', { class: 'kn-section-body kn-body-text' }, rest));
   return tag('section', sectionAttributes({ anchor: attrs.anchor, surface, body: attrs.body, align: attrs.align }), tag('div', { class: 'kn-band-content' }, out));
 }
@@ -676,7 +767,7 @@ function tabs(attrs, blocks, ctx) {
     items.map((item, index) => {
       raise(item.blocks);
       const parts = panelParts(item.blocks.map((node) => ({ component: isComponent(node) })));
-      const inside = placed(ctx, 'tabs');
+      const inside = { ...placed(ctx, 'tabs'), raised: true };
       const panel = parts
         ? tag('div', { class: 'kn-tabs-text' }, renderBlocks(parts.text.map((at) => item.blocks[at]), inside)) + tag('div', { class: 'kn-tabs-parts' }, renderBlocks(parts.parts.map((at) => item.blocks[at]), inside))
         : renderBlocks(item.blocks, inside);
@@ -713,7 +804,7 @@ function choice(attrs, blocks, ctx) {
       const plate = onlyForm ? undefined : surfaceOf('choice-panel', ctx.ground);
       return tag('details', { class: 'kn-choice-item', name },
         tag('summary', { class: 'kn-choice-answer', 'data-kn-surface': surfaceOf('choice-answer', ctx.ground), ...markOf(item.heading) }, inner(item.heading)),
-        tag('div', { class: 'kn-choice-panel', 'data-kn-surface': plate }, renderBlocks(item.blocks, placed(within(ctx, plate ?? ctx.ground), 'choice'))));
+        tag('div', { class: 'kn-choice-panel', 'data-kn-surface': plate }, renderBlocks(item.blocks, { ...placed(within(ctx, plate ?? ctx.ground), 'choice'), raised: true })));
     }));
 }
 
@@ -752,20 +843,59 @@ const RENDERERS = {
   breadcrumbs: (attrs, children, ctx) => breadcrumbsHtml(ctx),
 };
 
+// The directives whose body is blocks, which the core gives a slot for each.
+const CONTAINERS = new Set(Object.entries(components).filter(([, one]) => one.body === 'blocks').map(([name]) => name));
+
+// A directive drawn with `slotOf(node)`, the HTML a block at the top of its body has through its slot, or undefined.
+function draw(name, attributes, content, ctx, slotOf, { loader } = {}) {
+  if (!Object.hasOwn(RENDERERS, name)) throw new Error(`@kntnt/konzilo-design draws no directive ${name}; it draws ${DIRECTIVES.join(', ')}.`);
+  const nodes = content?.children ?? [];
+  const children = name === 'eyebrow' || name === 'small' ? nodes : blocksOf(nodes);
+  return RENDERERS[name](attributes ?? {}, children, { ...ctx, slotOf }, { loader });
+}
+
+// The name of the slot through which the core gives a component the node at `index` in its tree (the core's
+// blockSlot()).
+const slotName = (index) => `block-${index}`;
+
+/**
+ * The slots a directive's component asks the core for, by name, in the order of its body: `block-<index>` for each block
+ * at the top of its body it draws through its slot (throughSlot()), every block of a section's body. A component renders
+ * these, and only these, before it draws, since Astro renders a slot only when it is asked for, and a block rendered is
+ * one more on the page, its pictures' dialogs and its ids counted. Worked out by drawing a copy of the tree, which a
+ * renderer may change, with no id counted and no warning given.
+ * @param {string} name @param {object} attributes @param {object | undefined} content @param {object} ctx As renderDirective() takes them.
+ * @returns {string[]}
+ */
+export function blockSlots(name, attributes, content, ctx) {
+  if (!CONTAINERS.has(name) || !content) return [];
+  const copy = structuredClone(content);
+  const indexes = new Map((copy.children ?? []).map((node, index) => [node, index]));
+  const asked = new Set();
+  const slotOf = (node) => {
+    if (!indexes.has(node)) return undefined;
+    asked.add(indexes.get(node));
+    return '';
+  };
+  draw(name, attributes, copy, { ...ctx, id: (prefix) => `${prefix}-0`, warn: () => {} }, slotOf);
+  return [...asked].sort((a, b) => a - b).map(slotName);
+}
+
 /**
  * A directive as this package draws it.
  * @param {string} name The directive's name, one of DIRECTIVES.
  * @param {object} attributes Its attributes, as the core hands its component them: typed, with their defaults.
  * @param {object | undefined} content Its body as the core's tree, a hast root; none for `breadcrumbs`.
  * @param {object} ctx The page's context (context.js).
- * @param {{ body?: string, block?: string, loader?: string }} [options] `body`: a section's slot, as the core drew it;
- *   `block`: the directive's mark in the live preview, which its root takes; `loader`: for `toc`, the polyfill's loader
- *   its following menu ends with, which only a component can give, having the polyfill's address (Toc.astro).
+ * @param {{ slots?: Record<string, string>, block?: string, loader?: string }} [options] `slots`: the HTML the core
+ *   rendered for each slot blockSlots() names, by its name, where the core gave it; a block without one is drawn from
+ *   the tree. `block`: the directive's mark in the live preview, which its root takes; `loader`: for `toc`, the
+ *   polyfill's loader its following menu ends with, which only a component can give, having the polyfill's address
+ *   (Toc.astro).
  * @returns {string} Its HTML.
  */
-export function renderDirective(name, attributes, content, ctx, { body, block, loader } = {}) {
-  if (!Object.hasOwn(RENDERERS, name)) throw new Error(`@kntnt/konzilo-design draws no directive ${name}; it draws ${DIRECTIVES.join(', ')}.`);
-  const nodes = content?.children ?? [];
-  const children = name === 'eyebrow' || name === 'small' ? nodes : blocksOf(nodes);
-  return withMark(RENDERERS[name](attributes ?? {}, children, ctx, { body, loader }), block);
+export function renderDirective(name, attributes, content, ctx, { slots = {}, block, loader } = {}) {
+  const names = new Map((content?.children ?? []).map((node, index) => [node, slotName(index)]));
+  const slotOf = (node) => (names.has(node) && Object.hasOwn(slots, names.get(node)) ? String(slots[names.get(node)] ?? '') : undefined);
+  return withMark(draw(name, attributes, content, ctx, slotOf, { loader }), block);
 }

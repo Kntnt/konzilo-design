@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A directive's items hold what only the Konzilo core draws: a form, a post list, a component of a site's own and a picture with its lightbox, in a card, a tab, an accordion's answer, a choice's answer, a table of contents' flow, a fact box, a styled list or a hero's text. A component takes each such block at the top of its body through the block's own slot, `block-<index>`, which the core gives it since its 0.10.0, and puts what the core drew there where the block belongs in its item; every other block it draws from its tree as before. A component of this package's in an item is drawn through its slot by its own component, which the core gives slots of its own, so it holds at any depth: a form in a fact box in an accordion's answer is the site's form. A choice's answer holds a form, its panel with no Surface, as `choice` has promised (directives.md, Items take blocks through slots).
+- What comes out of a slot keeps the core's marks of the live preview, one on each element, and the lightbox's dialog. Under a tab or an answer its headings are raised a level, as the tree's are, and a figure in it, or a card's picture in a series of `:::cards`, takes the `sizes` of the room the parts around it leave, as one drawn from the tree: a figure in a fact box in a tab says the room of both. A picture the package draws itself, a card's picture and symbol, a section's photo and badges, a hero's picture and logo and a logo in a list of logos, is drawn from the tree as before, with no lightbox. A block whose slot the core does not give, as where raw HTML in a body reads otherwise than its tree, is drawn from the tree, a form or a post list as the core's plain rendering, with a warning.
+- `blockSlots(name, attributes, content, ctx)` in the renderer names the slots a component asks for, and `renderDirective()` takes what the core rendered in them as `slots`, by name; `renderedSlots(Astro, names)` renders them in a component. The package still imports nothing of the core.
+
+### Changed
+
+- The checks no longer refuse a post list, a form or a site's own component in a hero, a fact box, a styled list, cards, an accordion, tabs, a table of contents or a choice, and the renderer no longer warns of one there.
+- A section takes each block of its body through that block's slot, in place of its default slot, so it no longer finds where its body begins by counting the elements the core drew for its media and head, or by the live preview's marks. What it draws is the same, in the published site and in the live preview; where the core gives it no slots, it draws its body from its tree. `bodyFromSlot()` is gone.
+- A part of this package's drawn through its slot does not know the plate around it, so a card that is a link in a choice's raised panel is written `raised`, as on the page, and the stylesheet finds its ground and draws it `page`, as before (plates.md, A plate finds its ground). This builds issue #16.
+
 ## [0.16.1] – 2026-11-28
 
 ### Fixed

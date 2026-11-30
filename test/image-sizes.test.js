@@ -873,6 +873,43 @@ test('a figure a part passes through, and a series deeper than the places counte
   assert.equal(imagesIn(top)[0].sizes, pictureSizes(r, 'section-body', { layout: 'across' }));
 });
 
+test('a picture an item takes through its slot says the room of every part around it, as one drawn from its tree, and a card\'s picture keeps its own', () => {
+  const ctx = contextFor();
+  const r = ctx.design.resolved;
+  // The sizes of each picture of a body drawn as the core draws it, through the slots, and of the same directive drawn
+  // from its tree, by the pictures' ids; the lightbox's copies left out.
+  const unboxed = (html) => html.replace(/<dialog[\s\S]*?<\/dialog>/g, '');
+  const slotted = (markdown) => imagesIn(unboxed(rendered(markdown, ctx))).filter((image) => image.id).map((image) => [image.id, image.sizes]);
+  const fromTree = (markdown) => {
+    const { attributes, body } = treeOf(markdown);
+    return imagesIn(renderDirective(treeOf(markdown).name, attributes, htmlToHast(withVersions(body), { fragment: true }), ctx)).filter((image) => image.id).map((image) => [image.id, image.sizes]);
+  };
+  for (const [markdown, expected] of [
+    // A picture alone in an answer, the answer's room; in a fact box in a tab, the room of both.
+    [`::::accordion\n\n### A bed\n\n${pic('answer')}\n\n::::`, [['answer', pictureSizes(r, 'figure', { within: ['accordion'] })]]],
+    [`:::::tabs\n\n### Facts\n\n::::aside\n\n${pic('fact')}\n\n::::\n\n:::::`, [['fact', pictureSizes(r, 'figure', { within: ['tabs', 'aside'] })]]],
+    // A series in an accordion in a tab, and a picture after it, in the room of both.
+    [`::::::tabs\n\n### Plans\n\n:::::accordion\n\n#### Which?\n\n${cardsMd('s', 4, 4)}\n\n${pic('deep')}\n\n:::::\n\n::::::`, [
+      ...Array.from({ length: 4 }, (_, i) => [`s-${i}`, seriesPicture(r, 4, { ratio: 16 / 9, within: ['tabs', 'accordion'] }).sizes]),
+      ['deep', pictureSizes(r, 'figure', { within: ['tabs', 'accordion'] })],
+    ]],
+    // A card's own picture is drawn from the tree, at its series' width, and a second one in its words through its slot,
+    // in the room an item of its series leaves.
+    [`::::cards\n\n### One\n\n${pic('lead')}\n\nWords.\n\n${pic('inner')}\n\n### Two\n\nWords.\n\n::::`, [
+      ['lead', seriesPicture(r, 2, { ratio: 1.5 }).sizes], ['inner', pictureSizes(r, 'figure', { within: [{ series: 2 }] })],
+    ]],
+  ]) {
+    const why = markdown.replace(/\n+/g, ' ');
+    assert.deepEqual(slotted(markdown), expected, why);
+    assert.deepEqual(fromTree(markdown), expected, `${why}, from its tree`);
+  }
+  // Through its slot a picture has its lightbox; a card's own has none.
+  const card = rendered(`::::cards\n\n### One\n\n${pic('lead')}\n\nWords.\n\n${pic('inner')}\n\n::::`, ctx);
+  assert.match(card, /<img class="kn-card-picture"[^>]* id="lead"[^>]*><h3/);
+  assert.match(card, /<figure><img id="inner"[^>]*><\/figure><dialog class="konzilo-modal konzilo-lightbox"/);
+  assert.equal((card.match(/<dialog/g) ?? []).length, 1);
+});
+
 test('a section\'s photo, its badges and a figure in its body say the widths the section draws them at, by its layout', () => {
   const tree = (html) => htmlToHast(html, { fragment: true });
   for (const inputs of [{}, side('corners'), side('corners-bleed')]) {
@@ -902,9 +939,9 @@ test('a section\'s photo, its badges and a figure in its body say the widths the
   assert.equal(bodyFigure(`<h2>Plans</h2><p>Words.</p>${late}`, { align: 'center' }), capped('narrow'));
   assert.equal(bodyFigure(`<h2>Plans</h2><p>Words.</p><div data-directive="form" data-name="contact"></div>${late}`), capped('narrow'));
   assert.equal(bodyFigure(`<h2>Plans</h2><div data-directive="form" data-name="contact"></div>${late}`), capped('form'));
-  // Its body as the core drew it in the section's slot: the figure, and the lightbox's dialog after it, which keeps its own.
-  const slot = `<p>Words.</p><figure><button class="konzilo-lightbox-open" type="button">${master('late', { display: 600 })}</button></figure><dialog class="konzilo-modal konzilo-lightbox"><img src="/_astro/late.webp" srcset="/_astro/late_2520.webp 2520w" sizes="100vw" alt=""></dialog>`;
-  const fromSlot = renderDirective('section', {}, tree(`<h2>Plans</h2><p>Words.</p>${late}`), ctx, { body: `<h2>Plans</h2>${slot}` });
+  // Its body as the core drew it in its blocks' slots: the figure, and the lightbox's dialog after it, which keeps its own.
+  const slot = `<figure><button class="konzilo-lightbox-open" type="button">${master('late', { display: 600 })}</button></figure><dialog class="konzilo-modal konzilo-lightbox"><img src="/_astro/late.webp" srcset="/_astro/late_2520.webp 2520w" sizes="100vw" alt=""></dialog>`;
+  const fromSlot = renderDirective('section', {}, tree(`<h2>Plans</h2><p>Words.</p>${late}`), ctx, { slots: { 'block-1': '<p>Words.</p>', 'block-2': slot } });
   assert.deepEqual(imagesIn(fromSlot).map((image) => image.sizes), [capped('across'), '100vw']);
 });
 
