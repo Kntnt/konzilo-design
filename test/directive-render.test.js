@@ -21,6 +21,8 @@ const TRAIL = [{ name: 'Home', href: '/' }, { name: 'Guides', href: '/guides/' }
 // HTML without the white space Astro leaves between a body's blocks.
 const tight = (html) => html.replace(/>\s+</g, '><').trim();
 const unmarked = (html) => html.replace(/ data-konzilo-block="[^"]*"/g, '');
+// HTML with each start tag's attributes in one order, for HTML written by Astro, which keeps the order it is given.
+const sortedAttributes = (html) => html.replace(/<([a-z][a-z0-9]*)((?:\s[^>]*)?)>/g, (_, name, attributes) => `<${name}${[...attributes.matchAll(/\s([^\s=]+)(="[^"]*")?/g)].map((match) => ` ${match[1]}${match[2] ?? ''}`).sort().join('')}>`);
 const ids = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
 // A body's Markdown drawn as a page draws it, with the page's context.
 const page = (markdown, options = {}) => renderMarkdown(markdown, { breadcrumbs: TRAIL, ...options });
@@ -86,6 +88,81 @@ Tell us where you live, and we will send what grows there.
   for (const start of [markdown.replace('align="center" ', ''), markdown.replace('"center"', '"start"')]) {
     assert.match(page(start), /^<section class="kn-band kn-section" data-kn-surface="brand"><div class="kn-band-content">/);
   }
+});
+
+// A call to action (issue #51; directives.md, A call to action): CTA Band's markup, on the section's Surface and with its
+// anchor, the eyebrow and heading in a heading group over the one paragraph, and the actions after them, every mark kept.
+test('a section of the type cta is CTA Band: its eyebrow, heading and paragraph as its text, its actions at the end side, every mark kept', async () => {
+  const markdown = md`::::section{type="cta" surface="accent" anchor="visit"}
+
+::eyebrow[No cost]
+
+## Ready for the first bed?
+
+We visit your garden at no cost.
+
+:::list{type="actions"}
+
+- **[Book a visit](/contact/)**
+- [See the plans](/plans/)
+
+:::
+
+::::`;
+  const html = page(markdown);
+  assert.equal(tight(html), [
+    '<section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent"><div class="kn-band-content kn-cta-band-content">',
+    '<div class="kn-cta-band-text"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">No cost</p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2></hgroup><p>We visit your garden at no cost.</p></div>',
+    '<div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/contact/" data-kn-main>Book a visit</a></li><li><a class="kn-action" href="/plans/">See the plans</a></li></ul></div>',
+    '</div></section>',
+  ].join(''));
+  const preview = page(markdown, { preview: true });
+  assert.equal(unmarked(preview), html);
+  for (const [element, mark] of [['section', '0'], ['p class="kn-heading-group-eyebrow"', '0.0'], ['h2', '0.1'], ['p', '0.2'], ['ul class="kn-actions"', '0.3.0']]) {
+    assert.match(preview, new RegExp(`<${element}[^>]*data-konzilo-block="${mark.replaceAll('.', '\\.')}"`), element);
+  }
+  // CTA Band writes the same, given the same words, its actions in its slot; it gives its heading no id.
+  const actions = /<ul class="kn-actions"[\s\S]*?<\/ul>/.exec(html)[0];
+  const band = await render('CtaBand', { id: 'visit', surface: 'accent', eyebrow: 'No cost', heading: 'Ready for the first bed?', text: 'We visit your garden at no cost.' }, { default: actions });
+  assert.equal(sortedAttributes(tight(band)), sortedAttributes(tight(html).replace(' id="ready-for-the-first-bed"', '')));
+  // It asks the core for no slot: it draws all it holds from its tree.
+  const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
+  assert.deepEqual(blockSlots('section', { type: 'cta' }, treeOf(markdown).content, ctx), []);
+  // On the page, with no eyebrow and no paragraph, and the section's anchor winning over its heading's id of that name.
+  assert.equal(tight(page(md`::::section{type="cta" anchor="ready"}
+
+## Ready
+
+:::list{type="actions"}
+
+- [Write to us](/contact/)
+
+:::
+
+::::`)), '<section class="kn-band kn-cta-band" id="ready"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-3">Ready</h2></hgroup></div><div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/contact/">Write to us</a></li></ul></div></div></section>');
+});
+
+test('a call to action written otherwise than the check takes is drawn with a warning: what has no place among its words, columns and centring left out', () => {
+  const warnings = [];
+  const html = page(md`::::section{type="cta" align="center" body="columns"}
+
+## Ready?
+
+We visit your garden.
+
+A second paragraph.
+
+:::list{type="actions"}
+
+- [Write to us](/contact/)
+
+:::
+
+::::`, { warn: (message) => warnings.push(message) });
+  assert.match(tight(html), /^<section class="kn-band kn-cta-band"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><h2[^>]*>Ready\?<\/h2><\/hgroup><p>We visit your garden\.<\/p><p>A second paragraph\.<\/p><\/div><div class="kn-cta-band-actions">/);
+  assert.equal(warnings.length, 2, warnings.join('\n'));
+  assert.match(warnings.join('\n'), /a :::section of the type cta holds more than an eyebrow, its heading, one paragraph and its actions/);
+  assert.match(warnings.join('\n'), /a :::section of the type cta stands neither in columns nor centred/);
 });
 
 test('the serialiser writes the core\'s tree as HTML: classes, labels, data and aria, booleans, SVG, void elements, a template\'s content and escaping', () => {

@@ -526,6 +526,15 @@ test('the directive chapters show every directive and variant as the contract wr
   some('rule 6, beside a long deck', (section) => one(section, '.kn-heading-group-deck[data-kn-deck="long"]') && all(section, '.kn-card-picture').length >= 5);
   some('more of the series', (section) => { const kids = elements(body(section)); return kids.some((node, i) => node.attributes.class?.includes('kn-cards') && kids[i + 1]?.attributes.class === 'kn-actions' && elements(kids[i + 1]).length === 1 && one(kids[i + 1], '[data-kn-main]')); });
   some('a section on accent', (section) => section.attributes['data-kn-surface'] === 'accent');
+  // A call to action, as :::section{type="cta"} writes it: CTA Band, its eyebrow and heading over its paragraph, its
+  // actions after them (issue #51).
+  const cta = one(tree, '#directive-cta');
+  assert.equal(cta.attributes.class, 'kn-band kn-cta-band');
+  assert.equal(cta.attributes['data-kn-surface'], 'accent');
+  assert.ok(has(cta, '.kn-cta-band-content', '.kn-cta-band-text', 'hgroup', '.kn-heading-group-eyebrow'));
+  assert.ok(has(cta, '.kn-cta-band-text', 'h2.kn-heading-group-heading[data-kn-type="heading-3"]'));
+  assert.ok(has(cta, '.kn-cta-band-text', 'p'));
+  assert.ok(has(cta, '.kn-cta-band-actions', '.kn-actions', '[data-kn-main]'));
   some('a section on brand', (section) => section.attributes['data-kn-surface'] === 'brand');
   // Text with a role, the article, and every list.
   const roles = body(one(tree, '#directive-text-roles'));

@@ -48,6 +48,12 @@
         "values": ["start", "center"],
         "default": "start",
         "refusal": "A section's alignment is start or center, and start where this is left out, not {value}."
+      },
+      "type": {
+        "type": "string",
+        "label": "Type",
+        "values": ["cta"],
+        "refusal": "A section's type is cta, a call to action, not {value}. Leave the type out for an ordinary section."
       }
     }
   },

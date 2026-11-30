@@ -67,9 +67,56 @@ function besideReason(attributes, parts, blocks) {
   return null;
 }
 
+// A block that has no place in a call to action, as a reason names it: a directive by the label components.json gives
+// it where that is not its name, which a test holds to it, and any other by its name.
+export const COMPONENT_LABELS = Object.freeze({ hero: 'opening', aside: 'fact box', list: 'styled list', toc: 'table of contents', small: 'small print' });
+const BLOCK_NAMES = { gallery: 'a gallery', list: 'a list', quote: 'a quotation', table: 'a table', code: 'a code block', embed: 'an embed', footnotes: 'footnotes' };
+const shortly = (text) => {
+  const words = text.replace(/\s+/g, ' ').trim();
+  return quoted(words.length > 60 ? `${words.slice(0, 59).trimEnd()}…` : words);
+};
+function blockName(block) {
+  if (block.type === 'paragraph') return `the paragraph ${shortly(textOf(block.children))}`;
+  if (block.type === 'heading') return `the heading ${shortly(textOf(block.children))}`;
+  if (block.type === 'image') return block.alt ? `the picture ${shortly(block.alt)}` : 'a picture';
+  if (block.type === 'directive') {
+    if (block.name === 'eyebrow') return 'an eyebrow';
+    if (block.name === 'list' && block.attributes?.type === 'actions') return 'a second styled list of actions';
+    return `the ${COMPONENT_LABELS[block.name] ?? block.name.replaceAll('-', ' ')}`;
+  }
+  return BLOCK_NAMES[block.type] ?? 'a block';
+}
+
+// A call to action (directives.md, A call to action): CTA Band draws an eyebrow and the heading over one short
+// paragraph, and its actions beside them, so anything else would stand out of place among its words, and it stands
+// neither in columns nor centred. The blocks are read in order: what comes where nothing more of that kind may stand
+// has no place.
+function callToAction(attributes, blocks) {
+  const reasons = [];
+  if (attributes.body === 'columns') reasons.push('A call to action sets its actions beside its words already, so its body cannot be in columns. Leave out body="columns" or type="cta".');
+  if (attributes.align === 'center') reasons.push('A call to action sets its actions beside its words, so it cannot be centred. Leave out align="center" or type="cta".');
+  const stray = [];
+  let stage = 0;
+  let heading = null;
+  let actions = null;
+  for (const block of blocks) {
+    if (stage === 0 && isDirective(block, 'eyebrow')) stage = 1;
+    else if (stage <= 1 && isHeading(block)) [stage, heading] = [2, block];
+    else if (stage === 2 && block.type === 'paragraph') stage = 3;
+    else if (stage < 4 && isDirective(block, 'list') && block.attributes?.type === 'actions') [stage, actions] = [4, block];
+    else stray.push(block);
+  }
+  if (!heading) reasons.push('A call to action has a heading, written as ##, and this has none, so its words would stand without one.');
+  else if (heading.level !== 2) reasons.push(`A call to action's heading is written as ##, and ${quoted(textOf(heading.children))} is written as ${'#'.repeat(heading.level)}.`);
+  if (!actions) reasons.push('A call to action ends with its actions, a styled list of actions, and this has none, so it would call for nothing.');
+  for (const block of stray) reasons.push(`A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and ${blockName(block)} has no place in it, so it would be drawn out of place among its words. Put it in a section of its own.`);
+  return reasons;
+}
+
 // Columns pair a list of teasers with the words about it. Both are single roots in the core's slot, so neither needs
 // drawing again from its tree, and a list that is empty or has a pager stays one column beside the quotation.
 function section(attributes, blocks) {
+  if (attributes.type === 'cta') return callToAction(attributes, blocks);
   if (attributes.body !== 'columns' && attributes.align !== 'center') return [];
   const parts = sectionParts(blocks.map((block) => ({
     kind: kindOf(block) ?? (isHeading(block) && block.level === 2 ? 'heading'

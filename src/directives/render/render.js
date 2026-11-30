@@ -533,9 +533,45 @@ function bandSurface(kind, ctx, name) {
   return rank.base;
 }
 
+// A call to action, `type="cta"` (directives.md, A call to action): CTA Band's markup, on the section's Surface and with
+// its anchor. Its text is the eyebrow and the heading in a heading group, as CTA Band's HeadingGroup writes them, over
+// its paragraph; its actions stand after the text, at the end side. All it holds is drawn from its tree, so it asks the
+// core for no slot. What the check refuses, a block that has no place among its words, columns and centring, it draws
+// with a warning: such a block in its text, in order, and the band neither in columns nor centred.
+function callToAction(attrs, blocks, ctx, surface) {
+  const band = within(ctx, surface);
+  const actions = blocks.filter(isActions);
+  const text = blocks.filter((node) => !isActions(node));
+  const at = text.findIndex(isHeading);
+  const eyebrows = at > 0 ? text.slice(0, at) : [];
+  const fits = at >= 0 && at <= 1 && eyebrows.every(isEyebrow) && text.slice(at + 1).every((node, index) => index === 0 && isElement(node, 'p') && !pictureOf(node))
+    && actions.length === 1 && blocks.at(-1) === actions[0];
+  if (!fits) ctx.warn('a :::section of the type cta holds more than an eyebrow, its heading, one paragraph and its actions, in that order; what has no place among its words stands there all the same');
+  if (attrs.body === 'columns' || attrs.align === 'center') ctx.warn('a :::section of the type cta stands neither in columns nor centred, since its actions stand beside its words; it is drawn at the start edge, in one row');
+  const words = [];
+  for (let index = 0; index < text.length; index += 1) {
+    const node = text[index];
+    if (isEyebrow(node) && isHeading(text[index + 1]) && index === at - 1) continue;
+    if (index === at) {
+      // The section's own id wins over its heading's of the same name.
+      const { id, ...own } = headingAttributes(node);
+      const eyebrow = isEyebrow(text[index - 1]) ? [text[index - 1]] : [];
+      words.push(tag('hgroup', { class: 'kn-heading-group' },
+        eyebrow.map((one) => tag('p', { class: 'kn-heading-group-eyebrow', 'data-kn-type': 'label', ...markOf(one) }, inner(one))),
+        tag(node.tagName, { class: 'kn-heading-group-heading', 'data-kn-type': 'heading-3', id: id === attrs.anchor ? undefined : id, ...own }, inner(node))));
+    } else if (isElement(node, 'p') && !pictureOf(node)) words.push(outer(node));
+    else words.push(renderBlocks([node], band));
+  }
+  return tag('section', { class: 'kn-band kn-cta-band', id: attrs.anchor || undefined, 'data-kn-surface': surface },
+    tag('div', { class: 'kn-band-content kn-cta-band-content' },
+      tag('div', { class: 'kn-cta-band-text' }, words),
+      actions.length ? tag('div', { class: 'kn-cta-band-actions' }, actions.map((node) => renderNested(node, band))) : ''));
+}
+
 function section(attrs, blocks, ctx) {
   const named = attrs.surface && attrs.surface !== 'page' ? attrs.surface : undefined;
   const surface = named && bandSurface(named, ctx, 'section');
+  if (attrs.type === 'cta') return callToAction(attrs, blocks, ctx, surface);
   const band = within(ctx, surface);
   const kinds = blocks.map((node) => ({ kind: kindOf(node), text: isElement(node, 'p') ? textOf(node) : undefined }));
   const parts = sectionParts(kinds);

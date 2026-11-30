@@ -2,11 +2,11 @@
 import Hero from '../../../src/components/Hero.astro';
 import Band from '../../../src/components/Band.astro';
 import Button from '../../../src/components/Button.astro';
-import LinkGroup from '../../../src/components/LinkGroup.astro';
 import TextImage from '../../../src/components/TextImage.astro';
 import BodyText from '../../../src/components/BodyText.astro';
 import CtaBand from '../../../src/components/CtaBand.astro';
 import KeyFigures from '../../../src/components/KeyFigures.astro';
+import Actions from '../../../src/page-parts/Actions.astro';
 import { sample } from '../samples.js';
 import { context } from './context.js';
 import { ownPictures } from '../data.js';
@@ -82,17 +82,15 @@ const below = resolved.hero.h1 === 'below';
         ]}
       />
     </div>
+    {/* As a site's :::section{type="cta"} writes it: an eyebrow over the heading, and its actions as a styled list of
+        actions draws them (directives.md, A call to action). */}
     <CtaBand
       surface="brand"
+      eyebrow={sample.eyebrow}
       heading="Agree on the next step"
       text="Describe what you need and we will help you make a plan."
     >
-      <LinkGroup>
-        <Button href="#contact">Contact the team</Button>
-        <Button variant="arrow" href="#services">
-          {sample.secondary}
-        </Button>
-      </LinkGroup>
+      <Actions links={[{ label: 'Contact the team', href: '#contact', main: true }, { label: sample.secondary, href: '#services' }]} />
     </CtaBand>
   </div>
 )}

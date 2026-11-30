@@ -72,6 +72,16 @@ test('a section takes align start or center, start where it is left out, and ref
   assert.equal(align.refusal.replaceAll('{value}', 'middle'), 'A section\'s alignment is start or center, and start where this is left out, not middle.');
 });
 
+// A section's type (issue #51; directives.md, A call to action): `cta`, or an ordinary section where it is left out.
+test('a section takes the type cta, none where it is left out, and refuses any other by name', () => {
+  const { type } = components.section.attributes;
+  assert.equal(type.type, 'string');
+  assert.equal(type.label, 'Type');
+  assert.deepEqual(type.values, ['cta']);
+  assert.equal(Object.hasOwn(type, 'default'), false);
+  assert.equal(type.refusal.replaceAll('{value}', 'banner'), 'A section\'s type is cta, a call to action, not banner. Leave the type out for an ordinary section.');
+});
+
 // A styled list's types (directives.md, `list`), key figures among them since issue #48.
 test('a styled list takes the types description, values, logos, actions and figures, and refuses any other by name', () => {
   const { type } = components.list.attributes;

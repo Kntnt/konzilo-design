@@ -3,7 +3,8 @@
 // (its src/format/body.js), written out here; test/konzilo-build.test.js runs them through the core where it is at hand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componentProblems } from '../src/directives/checks.js';
+import { COMPONENT_LABELS, componentProblems } from '../src/directives/checks.js';
+import components from '../src/directives/components.json' with { type: 'json' };
 
 const text = (value) => ({ type: 'text', value });
 const inline = (parts) => parts.map((part) => (typeof part === 'string' ? text(part) : part));
@@ -79,6 +80,36 @@ test('a centred section stacks its parts: align="center" is refused where the la
   // At the start edge, written or left out, every layout stands.
   none('section', { align: 'start' }, [image('A shed'), h(2, 'A shed'), p('Words.')]);
   none('section', {}, [h(2, 'Our story'), p('One.'), p('Two.')]);
+});
+
+// A call to action (issue #51; directives.md, A call to action): CTA Band draws an eyebrow and the heading over one short
+// paragraph, and the actions beside them, so it takes nothing else and stands neither in columns nor centred.
+test('a call to action holds an eyebrow, its heading, at most one paragraph and its actions, in that order, and is neither in columns nor centred', () => {
+  const cta = { type: 'cta' };
+  const actions = directive('list', { type: 'actions' }, [list(item(strong(a('/contact/', 'Book a visit'))), item(a('/plans/', 'See the plans')))]);
+  none('section', cta, [h(2, 'Ready for the first bed?'), p('We visit your garden at no cost.'), actions]);
+  none('section', cta, [directive('eyebrow'), h(2, 'Ready?'), actions]);
+  none('section', { ...cta, surface: 'accent', anchor: 'visit', align: 'start' }, [h(2, 'Ready?'), actions]);
+  const words = (what) => new RegExp(`^A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and ${what} has no place in it, so it would be drawn out of place among its words\\. Put it in a section of its own\\.$`);
+  refused('section', cta, [h(2, 'Ready?'), p('One.'), p('Two.'), actions], words('the paragraph “Two\\.”'));
+  refused('section', cta, [p('Before.'), h(2, 'Ready?'), actions], words('the paragraph “Before\\.”'));
+  refused('section', cta, [image('A bed'), h(2, 'Ready?'), actions], words('the picture “A bed”'));
+  refused('section', cta, [directive('eyebrow'), directive('eyebrow'), h(2, 'Ready?'), actions], words('an eyebrow'));
+  refused('section', cta, [h(2, 'Ready?'), actions, directive('small')], words('the small print'));
+  refused('section', cta, [h(2, 'Ready?'), actions, actions], words('a second styled list of actions'));
+  refused('section', cta, [h(2, 'Ready?'), directive('form', { name: 'visit' }), actions], words('the form'));
+  refused('section', cta, [h(2, 'Ready?'), directive('cards', {}, [h(3, 'One')]), actions], words('the cards'));
+  refused('section', cta, [h(2, 'Ready?'), list(item('One')), actions], words('a list'));
+  refused('section', cta, [h(2, 'Ready?'), h(3, 'More'), actions], words('the heading “More”'));
+  refused('section', cta, [p('We visit your garden.'), actions], /^A call to action has a heading, written as ##, and this has none, so its words would stand without one\.$/);
+  refused('section', cta, [h(3, 'Ready?'), actions], /^A call to action's heading is written as ##, and “Ready\?” is written as ###\.$/);
+  refused('section', cta, [h(2, 'Ready?'), p('We visit your garden.')], /^A call to action ends with its actions, a styled list of actions, and this has none, so it would call for nothing\.$/);
+  refused('section', { ...cta, body: 'columns' }, [h(2, 'Ready?'), actions], /^A call to action sets its actions beside its words already, so its body cannot be in columns\. Leave out body="columns" or type="cta"\.$/);
+  refused('section', { ...cta, align: 'center' }, [h(2, 'Ready?'), actions], /^A call to action sets its actions beside its words, so it cannot be centred\. Leave out align="center" or type="cta"\.$/);
+  // A directive is named by its label, as components.json gives it.
+  for (const [name, { label }] of Object.entries(components)) assert.equal(COMPONENT_LABELS[name] ?? name, label.toLowerCase(), name);
+  // Only its own reasons: a call to action in columns is not also told what columns hold.
+  assert.equal(componentProblems('section', { ...cta, body: 'columns' }, [h(2, 'Ready?'), actions]).length, 1);
 });
 
 test('an item holds a post list, a form, a site\'s own component, a picture and the package\'s own parts, at any depth', () => {
