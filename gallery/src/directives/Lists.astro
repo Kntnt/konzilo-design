@@ -2,9 +2,11 @@
 import Section from './Section.astro';
 import Card from './Card.astro';
 import Actions from './Actions.astro';
+import KeyFigures from '../../../src/components/KeyFigures.astro';
 import { markerAttributes as level } from '../../../src/directives/index.js';
 import { logos } from '../directive-samples.js';
-// :::list without a type, in every form of markers, task lists, and the types description, values, logos and actions.
+// :::list without a type, in every form of markers, task lists, and the types description, values, figures, logos and
+// actions. Figures are Key Figures, as the renderer draws :::list{type="figures"}.
 const items = (count: number, word = 'Item') => Array.from({ length: count }, (_, index) => `${word} ${index + 1}`);
 const flat = [
   { markers: '(i)', items: items(8) },
@@ -55,6 +57,14 @@ const mixed = [{ label: 'Book a place', href: '#directive-choice', main: true },
     <div class="kn-value-list-item"><dt data-kn-type="small">Telephone</dt><dd class="kn-value-list-value"><a href="tel:+12025550148">+1 202 555 0148</a></dd></div>
     <div class="kn-value-list-item"><dt data-kn-type="small">Address</dt><dd class="kn-value-list-value">12 Orchard Lane</dd></div>
   </dl>
+</Section>
+<Section id="directive-figures" heading="50 / List · Figures" deck="Key figures, each item's value in bold and its words after it, a note under it where it has one.">
+  <p data-kn-type="label">The garden in numbers</p>
+  <KeyFigures figures={[
+    { value: '120', label: 'gardens planted' },
+    { value: '15', label: 'years in the trade', note: 'Since the first bed in 2011.' },
+    { value: '4', label: 'seasons a year' },
+  ]} />
 </Section>
 <Section id="directive-logos">
   <div class="kn-logos">
