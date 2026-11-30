@@ -384,7 +384,7 @@ test('the accordion has three questions, the quotation a section of its own, and
       sections: { band: { '.kn-band': 3 }, 'section-pictures': { '.kn-section': 4, '.kn-section-picture': 4 }, 'text-image-start': { '.kn-text-image': 1 }, logos: { '.kn-logos': 2, '.kn-logo.kn-one-colour': 8 } },
       text: { accordion: { '.kn-accordion': 1, 'details': 3, '.kn-quotation': 0 }, quotation: { '.kn-quotation': 1, '.kn-accordion': 0 }, 'callout-more': { '.kn-callout': 8 }, 'accordion-more': { '.kn-accordion': 1, 'details': 3 }, 'table-more': { '.kn-table-scroll': 1 } },
       buttons: { 'button-default': { '.kn-button': 6, 'a:not(.kn-button)': 2 }, buttons: { '.kn-button': 24, '[data-kn-type="label"]': 8 }, links: { 'a': 12, '[data-kn-type="label"]': 12 } },
-      cards: { card: { '.kn-card': 3 }, 'card-unplated': { '.kn-card': 3 }, 'card-person': { '.kn-card': 3 }, 'content-card': { '.kn-content-card': 3 }, 'card-grid': { '.kn-card-grid': 2, '.kn-card': 6, '.grid-caption': 2 } },
+      cards: { card: { '.kn-card': 3 }, 'card-unplated': { '.kn-card': 3 }, 'card-person': { '.kn-card': 3, '.kn-card-contacts a[href^="mailto:"]': 2, '.kn-card-contacts a[href^="tel:"]': 2, '.kn-card-link': 0 }, 'content-card': { '.kn-content-card': 3 }, 'card-grid': { '.kn-card-grid': 2, '.kn-card': 6, '.grid-caption': 2 } },
       media: { embed: { '.kn-embed': 2, '.grid-caption': 2 } },
       finding: { 'content-loop': { '.kn-content-loop': 2 } },
       forms: { 'form-states': { '.kn-field': 9, '[data-kn-type="label"]': 3 } },

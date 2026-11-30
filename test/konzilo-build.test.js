@@ -22,6 +22,7 @@ import { MATH } from '../src/fonts/catalog.js';
 import { copyFonts } from '../src/konzilo/fonts.js';
 import { imageContexts } from '../src/konzilo/index.js';
 import { heroPictureOf, pictureSizes, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
+import { iconHtml } from '../src/directives/icons.js';
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
 import { serve } from './helpers/serve.js';
@@ -444,6 +445,27 @@ Good soil.
 
 ::::
 
+::::section{anchor="team"}
+
+## Our team
+
+:::cards{type="people"}
+
+![Anna in the greenhouse](../media/${PICTURE})
+### Anna Lind
+Head gardener
+
+[anna@example.com](mailto:anna@example.com)
+
+### Erik Berg
+Designer
+
+[+44 20 7946 0000](tel:+442079460000)
+
+:::
+
+::::
+
 ::::section{type="cta" surface="accent" anchor="visit"}
 
 ::eyebrow[No cost]
@@ -815,6 +837,14 @@ test('a site built by the core draws every directive with the package\'s compone
   // Key figures in a section's body, as :::list{type="figures"} writes them (issue #48).
   const numbers = /<section class="kn-band kn-section" id="numbers">[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(numbers.replace(/>\s+</g, '><'), /<div class="kn-section-body kn-body-text"><dl class="kn-key-figures"><div class="kn-key-figures-item"><dt data-kn-type="small">gardens planted<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">120<\/dd><\/div><div class="kn-key-figures-item"><dt data-kn-type="small">years in the trade<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">15<\/dd><dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in 2011\.<\/dd><\/div><\/dl><\/div>/);
+  // People's cards in a section's body, as :::cards{type="people"} writes them, the portrait at the sizes of its square
+  // crop in a series of two across a band (issue #49).
+  const team = /<section class="kn-band kn-section" id="team">[\s\S]*?<\/section>/.exec(html)[0].replace(/>\s+</g, '><');
+  const icon = (name) => iconHtml(name).replace(/>\s+</g, '><').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(team, new RegExp(`<div class="kn-section-body kn-body-text"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-variant="person"><img class="kn-card-picture" src="/_astro/[^"]+"[^>]*alt="Anna in the greenhouse"[^>]*><h3 class="kn-card-heading" data-kn-type="heading-5" id="anna-lind">Anna Lind</h3><p class="kn-card-text" data-kn-type="small">Head gardener</p><ul class="kn-card-contacts" data-kn-type="small"><li><a href="mailto:anna@example\\.com">${icon('mail')}anna@<wbr>example<wbr>\\.com</a></li></ul></article><article class="kn-card" data-kn-variant="person"><h3 class="kn-card-heading" data-kn-type="heading-5" id="erik-berg">Erik Berg</h3><p class="kn-card-text" data-kn-type="small">Designer</p><ul class="kn-card-contacts" data-kn-type="small"><li><a href="tel:\\+442079460000">${icon('phone')}\\+44 20 7946 0000</a></li></ul></article></div></div>`));
+  const gardenDesign = JSON.parse(readFileSync(join(site, 'design/site.design.json'), 'utf8')).resolved;
+  assert.match(/<img class="kn-card-picture"[^>]*>/.exec(team)[0], /\bsrcset="[^"]+ \d+w"/, 'the portrait keeps the core\'s versions');
+  assert.equal(attributeOf(/<img class="kn-card-picture"[^>]*>/.exec(team)[0], 'sizes'), seriesPicture(gardenDesign, 2, { ratio: 1.6, person: true, place: 'across' }).sizes, 'a portrait\'s sizes, its square crop in a series of two across a band');
   // A call to action in the body, as CTA Band draws it (issue #51).
   const visit = /<section class="kn-band kn-cta-band" id="visit"[\s\S]*?<\/section>/.exec(html)[0];
   assert.equal(visit.replace(/>\s+</g, '><'), '<section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">No cost</p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2></hgroup><p>We visit your garden at no cost.</p></div><div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/pages/garden/" data-kn-main>Book a visit</a></li></ul></div></div></section>');
@@ -955,8 +985,9 @@ test('in the core\'s live preview every part keeps its block\'s mark, and a sect
   assert.match(html, /<section data-konzilo-block="3" class="kn-band kn-section" id="courtyard" data-kn-body="columns">/);
   assert.match(html, /<div data-konzilo-block="3\.1" class="kn-post-list" data-kn-presentation="cards">/);
   assert.match(html, /<blockquote data-konzilo-block="3\.2">/);
+  assert.match(html, /<ul class="kn-card-contacts" data-kn-type="small"><li data-konzilo-block="5\.1\.3">/, 'a contact keeps its paragraph\'s mark on its item');
   assert.match(html, /<dl class="kn-key-figures" data-konzilo-block="4\.1\.0">[\s\S]*?<div class="kn-key-figures-item" data-konzilo-block="4\.1\.0\.1">[\s\S]*?<dd class="kn-key-figures-note" data-kn-type="small" data-konzilo-block="4\.1\.0\.1\.0">/, 'key figures keep their list\'s, items\' and notes\' marks');
-  assert.match(html, /<section data-konzilo-block="5" class="kn-band kn-cta-band" id="visit" data-kn-surface="accent">[\s\S]*?<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="5\.0">No cost<\/p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed" data-konzilo-block="5\.1">[\s\S]*?<p data-konzilo-block="5\.2">[\s\S]*?<ul class="kn-actions" role="list" data-konzilo-block="5\.3\.0">/, 'a call to action keeps its blocks\' marks');
+  assert.match(html, /<section data-konzilo-block="6" class="kn-band kn-cta-band" id="visit" data-kn-surface="accent">[\s\S]*?<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="6\.0">No cost<\/p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed" data-konzilo-block="6\.1">[\s\S]*?<p data-konzilo-block="6\.2">[\s\S]*?<ul class="kn-actions" role="list" data-konzilo-block="6\.3\.0">/, 'a call to action keeps its blocks\' marks');
   assert.match(html, /<p class="kn-heading-group-eyebrow" data-kn-type="label" data-konzilo-block="1\.1">Plans<\/p>/);
   assert.doesNotMatch(html, /konzilo-preview-part/, 'no wrapper stands between a part and its band');
   assert.doesNotMatch(html, /data-directive=/);
@@ -1024,6 +1055,20 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   assert.deepEqual(cta('', 'One.\n\nTwo.\n\n'), ['A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and the paragraph “Two.” has no place in it, so it would be drawn out of place among its words. Put it in a section of its own.']);
   assert.deepEqual(cta(' align="center"', ''), ['A call to action sets its actions beside its words, so it cannot be centred. Leave out align="center" or type="cta".']);
   assert.match(reasons('::::section{type="banner"}\n\nWords.\n\n::::').join(), /A section's type is cta, a call to action, not banner\. Leave the type out for an ordinary section\./);
+  // People's cards: a name is no link, and they take no markers, picture behind or symbol (issue #49).
+  assert.deepEqual(reasons(md`:::cards{type="people" symbol="item"}
+
+![Anna](../media/anna.webp)
+
+### [Anna Lind](/anna/)
+
+Head gardener
+
+:::`), [
+    'People\'s cards show each picture as a portrait, not as a symbol, so symbol="item" would be dropped. Leave it out.',
+    'A person\'s name is not a link, and the card “Anna Lind” has one, which would stand in its heading and not lead from the card. Write the link as a paragraph of its own under the name: an email address or a phone number is drawn as a contact.',
+  ]);
+  assert.match(reasons(':::cards{type="team"}\n\n### One\n\n:::').join(), /Cards are of the type navigation or people, or of none, not team\./);
   assert.match(reasons('::::section{surface="green"}\n\nWords.\n\n::::').join(), /A section stands on page, raised, inverse, tint, brand or accent, or on tint, brand or accent in the second or third colour, such as tint-secondary or brand-tertiary, not on green\./);
   assert.match(reasons('::::hero{height="tall"}\n\nWords.\n\n::::').join(), /An opening's height is third, half, two-thirds or full, its share of the screen, not tall\. Leave it out for the design's own\./);
   for (const height of ['third', 'half', 'two-thirds', 'full']) assert.deepEqual(reasons(`::::hero{height="${height}"}\n\nWords.\n\n::::`), [], height);

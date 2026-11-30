@@ -111,8 +111,9 @@ function placesInBody(html, { body, head = false, columns = false }) {
 }
 
 // A series at the top of some HTML, `element` an element there: a :::cards' series, one of navigation, or a post list a
-// presentation of this package's drew, each card's picture, its <img class="kn-card-picture">, or null, and whether its
-// pictures stand behind the text. Every card counts towards its columns, as the series' CSS counts its items.
+// presentation of this package's drew, each card's picture, its <img class="kn-card-picture">, or null, whether its
+// pictures stand behind the text, and whether its cards are people's, whose portraits a card crops to a square. Every
+// card counts towards its columns, as the series' CSS counts its items.
 function seriesAt(html, element) {
   let series = null;
   let list;
@@ -125,15 +126,16 @@ function seriesAt(html, element) {
   if (!series) return null;
   const cards = childElements(html, series).map((item) => (item.name === 'li' ? childElements(html, item).find((one) => hasClass(one, 'kn-card')) : item));
   const pictures = cards.map((card) => (card ? childElements(html, card).find((one) => one.name === 'img' && hasClass(one, 'kn-card-picture')) ?? null : null));
-  return { list, behind: series.attributes['data-kn-picture'] === 'behind', pictures };
+  const person = cards.some((card) => card?.attributes['data-kn-variant'] === 'person');
+  return { list, behind: series.attributes['data-kn-picture'] === 'behind', person, pictures };
 }
 
-// The sizes of each picture of a series in `place`: a card's by its series' number of cards, behind the text or not, and
-// a teaser's by its presentation, as the presentation works them out, each by its own proportions, from its width and
-// height; none for a picture with no versions, which keeps what it has.
-function seriesSizes({ list, behind, pictures }, r, place) {
+// The sizes of each picture of a series in `place`: a card's by its series' number of cards, behind the text or not, a
+// person's portrait cropped to a square, and a teaser's by its presentation, as the presentation works them out, each by
+// its own proportions, from its width and height; none for a picture with no versions, which keeps what it has.
+function seriesSizes({ list, behind, person, pictures }, r, place) {
   const count = pictures.length;
-  if (!list) return pictures.map((image) => (image ? imageSizes(image.attributes, r, 'series', { count, behind, place }).sizes : undefined));
+  if (!list) return pictures.map((image) => (image ? imageSizes(image.attributes, r, 'series', { count, behind, person, place }).sizes : undefined));
   const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { place });
   return pictures.map((image, at) => (image?.attributes.srcset && drawn[at] ? drawn[at].sizes : undefined));
 }
@@ -251,11 +253,26 @@ function contactLink(link) {
   return tag('a', { ...attributesFrom(link), 'data-kn-contact': contact }, contact === 'email' ? breakable(words.trim()) : inner(link));
 }
 
+// A contact on a person's card, from its paragraph: an item of its list of contacts with the paragraph's mark, its link
+// as written with the icon of its kind before its words, an address that may break (Card.astro, `person`).
+function personContact(node) {
+  const link = loneLink(node);
+  const words = textOf(link);
+  const contact = contactIn(node);
+  return tag('li', markOf(node), tag('a', attributesFrom(link), iconHtml(contact === 'email' ? 'mail' : 'phone'), contact === 'email' ? breakable(words.trim()) : inner(link)));
+}
+
 // A paragraph whose only content is one link, as a card's number or address stands.
 const loneLink = (node) => {
   const parts = blocksOf(node.children);
   return parts.length === 1 && isElement(parts[0], 'a') ? parts[0] : null;
 };
+
+// The kind of contact a paragraph is, 'phone' or 'email', where it is one link to a number or an address, or null.
+function contactIn(node) {
+  const link = isElement(node, 'p') ? loneLink(node) : null;
+  return link ? contactOf(link.properties?.href, textOf(link)) : null;
+}
 
 // ---------- Blocks through the core's slots (issue #16) ----------
 
@@ -358,7 +375,7 @@ export function withRoom(html, ctx) {
     if (!found || found.list) continue;
     const within = [...ctx.parts, ...partsAround(html, elements, element)];
     found.pictures.forEach((picture) => {
-      const { sizes } = picture ? imageSizes(picture.attributes, r, 'series', { count: found.pictures.length, behind: found.behind, within }) : {};
+      const { sizes } = picture ? imageSizes(picture.attributes, r, 'series', { count: found.pictures.length, behind: found.behind, person: found.person, within }) : {};
       if (sizes !== undefined) edits.push({ image: picture, sizes });
     });
   }
@@ -740,8 +757,17 @@ function cards(attrs, blocks, ctx) {
   const numbering = markerAttributes(attrs.markers, 1, true);
   const sign = markerAttributes(attrs.markers, 1, false);
   const navigation = attrs.type === 'navigation';
+  // People's cards take no markers, picture behind or symbol, which the checks refuse; drawn all the same, they are left
+  // out, and the series stays one of people.
+  const people = attrs.type === 'people';
   const pictured = items.some((item) => [...item.before, ...item.blocks].some((node) => pictureOf(node)));
   const headingOf = (item, name, type = 'heading-5') => tag(item.heading.tagName, { class: name, 'data-kn-type': type, ...headingAttributes(item.heading) }, inner(item.heading));
+  const withActions = items.map((item) => item.blocks.some(isActions));
+  const actionCards = withActions.includes(true) && withActions.includes(false);
+  if (people) {
+    const options = { people, actionCards, count: items.length };
+    return renderBlocks(intro, ctx) + tag('div', { class: 'kn-card-grid kn-cards' }, items.map((item) => card(item, options, ctx)));
+  }
   // Steps: numbered as written, or marked by their headings, each heading as written standing where a number would, in
   // the mark's look.
   const marked = attrs.markers === 'heading';
@@ -753,12 +779,11 @@ function cards(attrs, blocks, ctx) {
     return renderBlocks(intro, ctx) + tag('ul', { class: 'kn-reasons', role: 'list', ...sign }, items.map((item) => tag('li', { class: 'kn-reason' },
       headingOf(item, 'kn-reason-heading'), renderBlocks([...item.before, ...item.blocks], placed(ctx, { series: items.length })))));
   }
-  const withActions = items.map((item) => item.blocks.some(isActions));
   const options = {
     behind: attrs.picture === 'behind',
     symbol: attrs.symbol === 'item' || attrs.symbol === 'heading' ? attrs.symbol : undefined,
     navigation,
-    actionCards: withActions.includes(true) && withActions.includes(false),
+    actionCards,
     // Every item counts towards the series' columns, with a picture or not (cards.css).
     count: items.length,
   };
@@ -775,15 +800,17 @@ function cards(attrs, blocks, ctx) {
   return renderBlocks(intro, ctx) + tag('div', { class: 'kn-card-grid kn-cards', ...(pictured ? sign : {}), ...series }, items.map((item) => card(item, options, ctx)));
 }
 
-// One item of a series.
-function card(item, { behind, symbol, navigation, actionCards, count }, ctx) {
+// One item of a series. A person's card is Card's person variant: its heading is never a link over the card, and its
+// contacts, the paragraphs that are one link to a number or an address, stand together in its list of contacts, where
+// the first of them is written, each an ordinary link with its icon.
+function card(item, { behind, symbol, navigation, people = false, actionCards, count }, ctx) {
   const blocks = [...item.before, ...item.blocks];
   const pictureBlock = blocks.find((node) => pictureOf(node));
   const eyebrows = blocks.filter(isEyebrow);
   const rest = blocks.filter((node) => node !== pictureBlock && !eyebrows.includes(node));
   const link = [...walk(item.heading)].find((node) => node.tagName === 'a');
   const otherLink = rest.some((node) => [...walk(node)].some((element) => element.tagName === 'a'));
-  const whole = !!link && !otherLink;
+  const whole = !!link && !otherLink && !people;
   const hasActions = rest.some(isActions);
   const surface = behind && pictureBlock ? surfaceOf('behind-card', ctx.ground)
     : whole ? surfaceOf('link-card', ctx.ground)
@@ -795,12 +822,14 @@ function card(item, { behind, symbol, navigation, actionCards, count }, ctx) {
   const mark = symbol && pictureBlock ? tag('span', oneColour(narrowestVersion(symbolSrc, symbolSrcset), { class: 'kn-card-symbol' }), picture(pictureBlock, { alt: '', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'symbol', { layout: symbol }) })) : '';
   const inside = placed(within(ctx, surface ?? ctx.ground), { series: count });
   const heading = headingAttributes(item.heading);
-  return tag('article', { class: 'kn-card', 'data-kn-variant': navigation ? 'link' : undefined, 'data-kn-surface': surface ?? undefined },
-    pictureBlock && !symbol ? picture(pictureBlock, { class: 'kn-card-picture', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'series', { count, behind }) }) : '',
+  const contacts = people ? rest.filter((node) => contactIn(node)) : [];
+  return tag('article', { class: 'kn-card', 'data-kn-variant': navigation ? 'link' : people ? 'person' : undefined, 'data-kn-surface': surface ?? undefined },
+    pictureBlock && !symbol ? picture(pictureBlock, { class: 'kn-card-picture', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'series', { count, behind, person: people }) }) : '',
     symbol === 'item' ? mark : '',
     eyebrows.map((eyebrow) => tag('p', { class: 'kn-card-eyebrow', 'data-kn-type': 'label', ...markOf(eyebrow) }, inner(eyebrow))),
     tag(item.heading.tagName, { class: 'kn-card-heading', 'data-kn-type': 'heading-5', ...heading }, symbol === 'heading' ? mark : '', inner(item.heading)),
     rest.map((node) => {
+      if (contacts.includes(node)) return node === contacts[0] ? tag('ul', { class: 'kn-card-contacts', 'data-kn-type': 'small' }, contacts.map(personContact)) : '';
       if (isElement(node, 'p') && !pictureOf(node)) {
         const lone = loneLink(node);
         return tag('p', { class: 'kn-card-text', 'data-kn-type': 'small', ...markOf(node) }, lone ? contactLink(lone) : inner(node));

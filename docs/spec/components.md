@@ -22,7 +22,7 @@ Page, Band and Reading Area (page.md) built 2026-11-01. Header (header.md) and F
 | Bands | Text and Image | Text on one side and an image on the other, either way round | Composed from modules | Built 2026-11-01 |
 | Bands | CTA Band | Heading, short text and a button, often last on the page | Contact Section | Built 2026-11-01 |
 | Bands | Key Figures | A few large numbers with explanations; a Konzilo body writes it as `:::list{type="figures"}` (directives.md) | None | Built 2026-11-01; as a styled list built 2026-11-30 (issue #48) |
-| Cards | Card | Picture or icon, heading, text and link; variants: link and person; Content Card supplies article teasers | Card, Article Card | Built 2026-11-01 |
+| Cards | Card | Picture or icon, heading, text and link; variants: link and person; Content Card supplies article teasers; a Konzilo body writes the person variant as `:::cards{type="people"}` (directives.md) | Card, Article Card | Built 2026-11-01; people's cards built 2026-11-30 (issue #49) |
 | Cards | Content Card and Content Row | Pictures, metadata, heading, text and an optional separate CTA, as cards or rows | Article Card, Content Loop | Built 2026-11-02 |
 | Cards | Card Grid | Lays out cards and the like in two to four columns that break on narrow screens; a series from the directives takes its columns from its number of cards, three or four, whichever leaves the last row fuller, and two for two | Link-card and Article-teaser Sections | Built 2026-11-01; the series' rule built 2026-11-10 (owner, 2026-11-10, via the directive list) |
 | Media | Figure | An image with or without a caption, at every width from Narrow to edge to edge | Figure | Built 2026-11-01 |
