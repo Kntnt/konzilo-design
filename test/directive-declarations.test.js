@@ -72,6 +72,14 @@ test('a section takes align start or center, start where it is left out, and ref
   assert.equal(align.refusal.replaceAll('{value}', 'middle'), 'A section\'s alignment is start or center, and start where this is left out, not middle.');
 });
 
+// A styled list's types (directives.md, `list`), key figures among them since issue #48.
+test('a styled list takes the types description, values, logos, actions and figures, and refuses any other by name', () => {
+  const { type } = components.list.attributes;
+  assert.deepEqual(type.values, ['description', 'values', 'logos', 'actions', 'figures']);
+  assert.equal(Object.hasOwn(type, 'default'), false);
+  assert.equal(type.refusal.replaceAll('{value}', 'numbers'), 'A styled list is description, values, logos, actions or figures, not numbers. Leave the type out for a list with the design\'s bullets or markers.');
+});
+
 test('only the list is named as an element of the core\'s, so its element is list-directive', () => {
   const elements = Object.keys(components).map((name) => (CORE_ELEMENTS.includes(name) ? `${name}-directive` : name));
   assert.deepEqual(elements, ['hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs']);

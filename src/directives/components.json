@@ -72,8 +72,8 @@
       "type": {
         "type": "string",
         "label": "Type",
-        "values": ["description", "values", "logos", "actions"],
-        "refusal": "A styled list is description, values, logos or actions, not {value}. Leave the type out for a list with the design's bullets or markers."
+        "values": ["description", "values", "logos", "actions", "figures"],
+        "refusal": "A styled list is description, values, logos, actions or figures, not {value}. Leave the type out for a list with the design's bullets or markers."
       },
       "markers": {
         "type": "string",

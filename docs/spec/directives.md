@@ -121,7 +121,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `hero` | `hero` | container, blocks | Opening | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, no default, the design's own where it is left out; `height`: `third`, `half`, `two-thirds` or `full`, no default, the design's own where it is left out |
 | `section` | `section` | container, blocks | Section | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start` |
 | `aside` | `aside` | container, blocks | Fact box | `anchor`: the fact box's id, as a section's |
-| `list` | `list-directive` | container, blocks | Styled list | `type`: `description`, `values`, `logos` or `actions`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below) |
+| `list` | `list-directive` | container, blocks | Styled list | `type`: `description`, `values`, `logos`, `actions` or `figures`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below) |
 | `cards` | `cards` | container, blocks | Cards | `type`: `navigation`, no default; `markers`: one value, a sign or a numbering; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
 | `accordion` | `accordion` | container, blocks | Accordion | `first`: `open` or `closed`, default `closed`; `expand`: `one` or `many`, default `many` |
 | `tabs` | `tabs` | container, blocks | Tabs | none |
@@ -143,7 +143,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 |---|---|
 | `hero` | A heading, which the post's title stands in for; a gallery; more than two pictures, a logo and its own |
 | `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns |
-| `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture |
+| `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
 | `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
 | `cards` | With `type="navigation"`, a heading that is not one link, or another link in the card; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol` |
 | every directive but `section` | A post list, a form or a site's own component, until the core can draw one inside a part drawn from its tree |
@@ -670,6 +670,49 @@ Trusted by
 - In a hero, in a section's head and in a card, the actions take the place the part gives them.
 
 **Behaviour.** None. **Component.** New: Actions, drawn with Button's recipes; Link Group stays for sites outside Konzilo.
+
+### `type="figures"`
+
+***Built* 2026-11-30** (issue #48; the owner settled on 2026-11-29 that key figures are a type of `list`, each item a figure).
+
+**Markup.** Key Figures: each item a figure, the bold text it begins with the value, the rest of its words the label, and its one sub-item, where it has one, the note. The label stands before the value in document order. The intro is a label.
+
+```html
+<p data-kn-type="label">In numbers</p>
+<dl class="kn-key-figures">
+  <div class="kn-key-figures-item">
+    <dt data-kn-type="small">gardens planted</dt>
+    <dd class="kn-key-figures-value" data-kn-type="heading-1">120</dd>
+  </div>
+  <div class="kn-key-figures-item">
+    <dt data-kn-type="small">years in the trade</dt>
+    <dd class="kn-key-figures-value" data-kn-type="heading-1">15</dd>
+    <dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in 2011.</dd>
+  </div>
+</dl>
+```
+
+The value and the label keep what the editor wrote in them, such as a link or emphasis, and lose the bold, which only marks the value.
+
+**Markdown.** Each item begins with its value in bold, its label after it; a note is the item's one sub-item:
+
+```markdown
+:::list{type="figures"}
+
+In numbers
+
+- **120** gardens planted
+- **15** years in the trade
+  - Since the first bed in 2011.
+
+:::
+```
+
+*The note is a sub-item, not a second paragraph* (the assistant's choice, 2026-11-30): the issue wrote the note as a second paragraph in the item, but the Konzilo core's reader refuses a list item with more than one paragraph, and a list with blank lines between its items, in every body (its `refusal.list-item-blocks` and `refusal.list-loose`, core 0.12.1), so that Markdown could not be published. A sub-item is what the core takes, and is how a value's and a term's own text stand under them in `values` and `description`. Where the core comes to take a second paragraph in an item, the note may be written so too.
+
+**Read from content.** *(CSS)* As Key Figures draws them: the value first, in the heading-1 look with tabular digits, the label and the note after it, small and muted, in four columns, or two, or one, never three and one.
+
+**Behaviour.** None. **Component.** Key Figures, as it is; the directive adds nothing to its stylesheet.
 
 ## Task lists
 

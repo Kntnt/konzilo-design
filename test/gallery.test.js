@@ -104,7 +104,7 @@ test('the real Page and Bands frame all examples, including the seven new compon
   for (const side of ['start', 'end']) assert.match(main, new RegExp(`class="kn-text-image" data-kn-image-side="${side}"`));
   for (const surface of ['brand', 'tint']) assert.match(main, new RegExp(`class="kn-band kn-cta-band"[^>]*data-kn-surface="${surface}"`));
   for (const width of ['narrow', 'wide', 'full', 'bleed-start', 'bleed-end']) assert.match(main, new RegExp(`class="kn-figure" data-kn-width="${width}"`));
-  assert.equal([...main.matchAll(/class="kn-key-figures"/g)].length, 2);
+  assert.equal([...beforeDirectives(main).matchAll(/class="kn-key-figures"/g)].length, 2);
   const definitions = [...main.matchAll(/<dl\b[^>]*class="kn-key-figures"[^>]*>([\s\S]*?)<\/dl>/g)];
   for (const [, content] of definitions) assert.match(content, /<dt\b[^>]*>[\s\S]*?<\/dt>\s*<dd\b[^>]*class="kn-key-figures-value"/);
   assert.doesNotMatch(main, /style="[^"]*\bundefined\b/);
@@ -545,6 +545,11 @@ test('the directive chapters show every directive and variant as the contract wr
   assert.ok(one(tree, '.kn-description-list dd'));
   assert.ok(has(tree, '.kn-value-list-value', 'a[href^="tel:"]'));
   assert.ok(has(tree, '.kn-logos-list', 'a img'));
+  // Key figures as :::list{type="figures"} writes them, under their label, one with a note (issue #48).
+  const figures = one(tree, '#directive-figures');
+  assert.ok(elements(body(figures)).some((node) => node.name === 'p' && node.attributes['data-kn-type'] === 'label'));
+  assert.ok(has(figures, '.kn-key-figures', '.kn-key-figures-item', '.kn-key-figures-value[data-kn-type="heading-1"]'));
+  assert.ok(has(figures, '.kn-key-figures-item', '.kn-key-figures-note'));
   assert.deepEqual([...new Set(all(one(tree, '#directive-actions'), '[data-kn-service]').map((node) => node.attributes['data-kn-service']))].sort(), ['facebook', 'instagram', 'linkedin', 'x', 'youtube']);
   assert.ok(all(tree, '.kn-actions').every((list) => all(list, '[data-kn-main]').length <= 1));
   // Cards in every form, steps, reasons and the three post lists.
