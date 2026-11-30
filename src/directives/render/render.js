@@ -7,7 +7,9 @@
 // core draws better it takes through the block's slot, `block-<index>` (the core's ADR 0068): a component, a site's own
 // or this package's but a text role, a post list, a form and a picture standing alone, which there has its lightbox
 // (throughSlot(), blockSlots()). A section takes its whole body so. Where the core gives no slot, the block is drawn
-// from the tree.
+// from the tree. Each slot is asked for with the place the block stands in, which the core hands what the slot renders
+// as the prop `place`, so that a post list's presentation makes its teasers' pictures for that place (blockPlace();
+// issue #47).
 //
 // What the core wrote is kept: every element drawn for a block of the tree keeps the block's mark from the live
 // preview, an image keeps its srcset, width, height, loading and decoding, and a heading keeps its id. A picture the
@@ -27,7 +29,7 @@ import { RANK_KINDS } from '../../generator/surface.js';
 import { breadcrumbProps } from '../../components/design-props.js';
 import { heroAttributes } from '../../components/hero-attributes.js';
 import { narrowestVersion, oneColour } from '../../components/one-colour.js';
-import { LOGO, LOGOS, cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
+import { LOGO, LOGOS, SERIES_ROWS, cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../../konzilo/directives.js';
 import {
   BLOCK, attributesFrom, attributesOf, blocksOf, directiveOf, escapeAttribute, escapeText, inner, isElement, isHeading,
@@ -101,13 +103,48 @@ function withImageSizes(html, edits) {
 // a column of it where the body stands in two across the content area, and in no place known where it stands in two
 // otherwise; an accordion beside the section's head from 60rem where it is the body's one element and the section has a
 // head and no picture (rule 4), centred or not, and else in the body's row.
-function placesInBody(html, { body, head = false, columns = false }) {
+function placesInBody(html, layout) {
   const elements = topElements(html);
-  const alone = head && !['beside', 'corners'].includes(body) && elements.length === 1 && elements[0].name === 'div' && hasClass(elements[0], ACCORDION_MARKUP.accordion);
+  return bodyPlaces(layout, elements.length === 1 && elements[0].name === 'div' && hasClass(elements[0], ACCORDION_MARKUP.accordion));
+}
+// The same from the section's tree, before its body is drawn, as it asks for each block's slot: an accordion with an
+// intro before its items is not alone, since its intro stands before it.
+const placesInTree = (blocks, layout) => bodyPlaces(layout, blocks.length === 1 && directiveOf(blocks[0]) === 'accordion' && itemsOf(blocksOf(blocks[0].children)).intro.length === 0);
+// Where a series and an accordion stand in a section's body, by its layout and whether an accordion is its one element.
+function bodyPlaces({ body, head = false, columns = false }, accordionAlone) {
+  const alone = head && !['beside', 'corners'].includes(body) && accordionAlone;
   return {
     series: columns ? (body === 'across' ? 'columns' : undefined) : body,
     accordion: alone ? 'head' : columns ? undefined : body,
   };
+}
+
+// ---------- The place a block stands in, as a part asks for its slot (issue #47) ----------
+
+/**
+ * The place a block a part takes through its slot stands in, which the part hands the core as the slot's argument,
+ * `Astro.slots.render(name, [place])`, and the core hands a post list's presentation or a component the slot renders as
+ * the prop `place` (the core's docs/site-design.md): at the top of the part's body, the place the core gave the part,
+ * as given; in an accordion's answer, where the accordion was told the row it stands in, `{ accordion, questions }`; and
+ * deeper, the parts it stands within from the outermost in, `{ within }`, those the part was told it stands in first,
+ * for an upper bound (images.js, isPlace()). Undefined where the part was told nothing and the block stands at its top.
+ * @param {object} ctx The page's context, its `place` the one the core gave the part and its `parts` those the block
+ *   stands in within the part.
+ */
+export function blockPlace(ctx) {
+  const parts = ctx.parts ?? [];
+  const given = ctx.place;
+  if (parts.length === 0) return given;
+  if (parts.length === 1 && parts[0] === 'accordion' && SERIES_ROWS.includes(given) && given !== 'columns') {
+    return ctx.questions ? { accordion: given, questions: true } : { accordion: given };
+  }
+  return { within: [...partsOf(given), ...parts] };
+}
+// The parts a place stands within: none in a row, an accordion's answer in an accordion's, and the parts it names; none
+// in a place of a site's own, which this package cannot read.
+function partsOf(place) {
+  if (Array.isArray(place?.within)) return place.within;
+  return typeof place?.accordion === 'string' ? ['accordion'] : [];
 }
 
 // A series at the top of some HTML, `element` an element there: a :::cards' series, one of navigation, or a post list a
@@ -422,7 +459,7 @@ export function renderBlocks(blocks, ctx) {
       else out.push(...run.map((eyebrow) => tag('p', { 'data-kn-type': 'label', ...markOf(eyebrow) }, inner(eyebrow))));
       continue;
     }
-    const slotted = throughSlot(node) ? ctx.slotOf?.(node) : undefined;
+    const slotted = throughSlot(node) ? ctx.slotOf?.(node, blockPlace(ctx)) : undefined;
     if (slotted !== undefined) out.push(fromSlot(slotted, ctx));
     else out.push(directiveOf(node) ? renderNested(node, ctx) : passed(node, ctx));
   }
@@ -611,7 +648,9 @@ function section(attrs, blocks, ctx) {
   // The body: each block as its slot drew it, the core's own drawing of it, where the core gave every block one, and
   // else from the tree.
   const body = blocks.slice(parts.media.length + parts.head.length);
-  const slotted = body.map((node) => ctx.slotOf?.(node));
+  // Each block's slot asked for with the place the section's layout gives it: an accordion's, and a series' for any other.
+  const places = placesInTree(body, layout);
+  const slotted = body.map((node) => ctx.slotOf?.(node, directiveOf(node) === 'accordion' ? places.accordion : places.series));
   const drawn = body.length && slotted.every((html) => html !== undefined) ? groupEyebrows(slotted.join('\n')).trim() : renderBlocks(body, band);
   const rest = withBodySizes(drawn, ctx, layout);
   if (rest !== '') out.push(tag('div', { class: 'kn-section-body kn-body-text' }, rest));
@@ -820,14 +859,17 @@ function accordion(attrs, blocks, ctx) {
   const { intro, items } = itemsOf(blocks);
   const single = attrs.expand === 'one';
   const name = single ? ctx.id('accordion') : undefined;
+  const questions = allQuestions(items.map((item) => textOf(item.heading)));
+  // An answer of an accordion of questions stands 2.5em in, which the place of a block in it says (blockPlace()).
+  const answer = { ...placed(ctx, 'accordion'), questions };
   return renderBlocks(intro, ctx) + tag('div', {
     class: ACCORDION_MARKUP.accordion, 'data-kn-accordion-mode': single ? 'single' : 'multiple',
-    [ACCORDION_MARKUP.questions]: allQuestions(items.map((item) => textOf(item.heading))) ? '' : undefined,
+    [ACCORDION_MARKUP.questions]: questions ? '' : undefined,
   }, items.map((item, index) => tag('details', { class: ACCORDION_MARKUP.item, name, open: attrs.first === 'open' && index === 0 },
     tag('summary', { class: 'kn-accordion-summary' },
       tag(item.heading.tagName, { class: 'kn-accordion-label', 'data-kn-type': 'heading-6', ...headingAttributes(item.heading) }, inner(item.heading)),
       iconHtml('chevron-down', 'kn-accordion-chevron')),
-    tag('div', { class: `kn-body-text ${ACCORDION_MARKUP.answer}` }, renderBlocks(item.blocks, placed(ctx, 'accordion'))))));
+    tag('div', { class: `kn-body-text ${ACCORDION_MARKUP.answer}` }, renderBlocks(item.blocks, answer)))));
 }
 
 function tabs(attrs, blocks, ctx) {
@@ -934,23 +976,25 @@ const slotName = (index) => `block-${index}`;
  * The slots a directive's component asks the core for, by name, in the order of its body: `block-<index>` for each block
  * at the top of its body it draws through its slot (throughSlot()), every block of a section's body. A component renders
  * these, and only these, before it draws, since Astro renders a slot only when it is asked for, and a block rendered is
- * one more on the page, its pictures' dialogs and its ids counted. Worked out by drawing a copy of the tree, which a
- * renderer may change, with no id counted and no warning given.
- * @param {string} name @param {object} attributes @param {object | undefined} content @param {object} ctx As renderDirective() takes them.
- * @returns {string[]}
+ * one more on the page, its pictures' dialogs and its ids counted. Each with the place its block stands in, where the
+ * part knows it (blockPlace()), which the component renders the slot with, so that the core hands it on (issue #47).
+ * Worked out by drawing a copy of the tree, which a renderer may change, with no id counted and no warning given.
+ * @param {string} name @param {object} attributes @param {object | undefined} content @param {object} ctx
+ * @param {{ place?: unknown }} [options] As renderDirective() takes them.
+ * @returns {{ name: string, place?: unknown }[]}
  */
-export function blockSlots(name, attributes, content, ctx) {
+export function blockSlots(name, attributes, content, ctx, { place } = {}) {
   if (!CONTAINERS.has(name) || !content) return [];
   const copy = structuredClone(content);
   const indexes = new Map((copy.children ?? []).map((node, index) => [node, index]));
-  const asked = new Set();
-  const slotOf = (node) => {
+  const asked = new Map();
+  const slotOf = (node, where) => {
     if (!indexes.has(node)) return undefined;
-    asked.add(indexes.get(node));
+    if (!asked.has(indexes.get(node))) asked.set(indexes.get(node), where);
     return '';
   };
-  draw(name, attributes, copy, { ...ctx, id: (prefix) => `${prefix}-0`, warn: () => {} }, slotOf);
-  return [...asked].sort((a, b) => a - b).map(slotName);
+  draw(name, attributes, copy, { ...ctx, place, id: (prefix) => `${prefix}-0`, warn: () => {} }, slotOf);
+  return [...asked].sort(([a], [b]) => a - b).map(([index, where]) => (where === undefined ? { name: slotName(index) } : { name: slotName(index), place: where }));
 }
 
 /**
@@ -959,15 +1003,15 @@ export function blockSlots(name, attributes, content, ctx) {
  * @param {object} attributes Its attributes, as the core hands its component them: typed, with their defaults.
  * @param {object | undefined} content Its body as the core's tree, a hast root; none for `breadcrumbs`.
  * @param {object} ctx The page's context (context.js).
- * @param {{ slots?: Record<string, string>, block?: string, loader?: string }} [options] `slots`: the HTML the core
- *   rendered for each slot blockSlots() names, by its name, where the core gave it; a block without one is drawn from
- *   the tree. `block`: the directive's mark in the live preview, which its root takes; `loader`: for `toc`, the
- *   polyfill's loader its following menu ends with, which only a component can give, having the polyfill's address
- *   (Toc.astro).
+ * @param {{ slots?: Record<string, string>, block?: string, loader?: string, place?: unknown }} [options] `slots`: the
+ *   HTML the core rendered for each slot blockSlots() names, by its name, where the core gave it; a block without one is
+ *   drawn from the tree. `block`: the directive's mark in the live preview, which its root takes; `loader`: for `toc`,
+ *   the polyfill's loader its following menu ends with, which only a component can give, having the polyfill's address
+ *   (Toc.astro); `place`: the place the core gave the component, where the part around it said one (blockPlace()).
  * @returns {string} Its HTML.
  */
-export function renderDirective(name, attributes, content, ctx, { slots = {}, block, loader } = {}) {
+export function renderDirective(name, attributes, content, ctx, { slots = {}, block, loader, place } = {}) {
   const names = new Map((content?.children ?? []).map((node, index) => [node, slotName(index)]));
   const slotOf = (node) => (names.has(node) && Object.hasOwn(slots, names.get(node)) ? String(slots[names.get(node)] ?? '') : undefined);
-  return withMark(draw(name, attributes, content, ctx, slotOf, { loader }), block);
+  return withMark(draw(name, attributes, content, { ...ctx, place }, slotOf, { loader }), block);
 }

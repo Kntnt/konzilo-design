@@ -1255,20 +1255,26 @@ test('in a designed site built by the core, each teaser\'s picture and an articl
   // 2026-11-26).
   const ofMaster = (widths) => (widths.every((width) => width < 0.9 * 1600) ? widths : [...widths.filter((width) => width < 0.9 * 1600), 1600]);
   // A section's featured and filtered lists, which stand at Narrow beside its form, and a lone teaser beside a quotation,
-  // which fills its column.
-  const garden = listsOf(readFileSync(join(site, 'dist/pages/garden/index.html'), 'utf8')).map((list, at) => ({ ...list, place: ['narrow', 'narrow', 'columns'][at] }));
+  // which fills its column, each told its place by the section as it renders the list's slot (issue #47).
+  const garden = listsOf(readFileSync(join(site, 'dist/pages/garden/index.html'), 'utf8')).map((list, at) => ({ ...list, place: ['narrow', 'narrow', 'columns'][at], told: true }));
   assert.deepEqual(garden.map(({ presentation }) => presentation), ['featured', 'filtered', 'cards']);
-  // A term's page, a list across a band of its own; an article's "Other articles", a list a template places in a section.
+  // A list in a section across a band, and one in a card's words there, told the parts it stands within (issue #47).
+  const journal = listsOf(readFileSync(join(site, 'dist/pages/journal/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across', told: true }));
+  const inCard = listsOf(readFileSync(join(site, 'dist/pages/slots/index.html'), 'utf8')).slice(0, 1).map((list) => ({ ...list, place: { within: [{ series: 2 }] }, told: true }));
+  assert.deepEqual([...journal, ...inCard].map(({ presentation, pictures }) => [presentation, pictures.length]), [['cards', 3], ['cards', 2]]);
+  // A term's page, a list across a band of its own; an article's "Other articles", a list a template places in a section:
+  // each drawn by a template, which tells its presentation nothing.
   const term = listsOf(readFileSync(join(site, 'dist/category/guides/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across' }));
   const soil = readFileSync(join(site, 'dist/articles/soil/index.html'), 'utf8');
-  for (const { presentation, pictures, place } of [...garden, ...term, ...listsOf(soil).map((list) => ({ ...list, place: 'across' }))]) {
-    // Each of the master, 1600 × 1000: made in the widths of the widest place a list stands in, since a presentation
-    // cannot know where the core draws it, and given by the section around it the sizes of where it stands (issue #44).
+  for (const { presentation, pictures, place, told = false } of [...garden, ...journal, ...inCard, ...term, ...listsOf(soil).map((list) => ({ ...list, place: 'across' }))]) {
+    // Each of the master, 1600 × 1000: made in the widths of its place where the part around it told the presentation
+    // (issue #47), else in those of the widest place a list stands in, and given by the section around it the sizes of
+    // where it stands (issue #44).
     const ratios = Array(pictures.length).fill(1.6);
-    const [made, said] = [teaserPictures(resolved, presentation, pictures.length, ratios), teaserPictures(resolved, presentation, pictures.length, ratios, { place })];
+    const [made, said] = [teaserPictures(resolved, presentation, pictures.length, ratios, told ? { place } : {}), teaserPictures(resolved, presentation, pictures.length, ratios, { place })];
     assert.ok(pictures.length > 0, presentation);
     pictures.forEach((img, at) => {
-      const what = `${presentation} of ${pictures.length} ${place}, teaser ${at}`;
+      const what = `${presentation} of ${pictures.length} ${JSON.stringify(place)}, teaser ${at}`;
       assert.equal(attributeOf(img, 'sizes'), said[at].sizes, what);
       assert.deepEqual(candidatesOf(img).map(({ width }) => width), ofMaster(made[at].widths), what);
       noNearDuplicate(img, what);

@@ -408,12 +408,136 @@ For a small space.
   assert.deepEqual(warnings, []);
 });
 
+test('a section and each item ask for each block\'s slot with the place it stands in, which the core hands what the slot renders (issue #47)', () => {
+  const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
+  const given = new Map();
+  const postList = (attributes, place) => {
+    given.set(attributes.number, place);
+    return '<div class="test-post-list"></div>';
+  };
+  const list = (number) => `::post-list{type="article" number="${number}" presentation="cards"}`;
+  renderBody(bodyHtml(md`
+${list(1)}
+
+::::section
+
+![A bed](bed.webp)
+
+## Beside its photo
+
+${list(2)}
+
+::::
+
+::::section{align="center"}
+
+## Centred
+
+${list(3)}
+
+::::
+
+::::section{body="columns"}
+
+## In columns
+
+${list(4)}
+
+> A quotation.
+
+::::
+
+:::::section
+
+## An accordion alone beside the head
+
+::::accordion
+
+### Plans
+
+${list(5)}
+
+::::
+
+:::::
+
+:::::section
+
+## Across
+
+::::tabs
+
+### One
+
+${list(6)}
+
+::::
+
+::::cards
+
+### A card
+
+${list(7)}
+
+### Another
+
+Words.
+
+::::
+
+:::::
+
+::::accordion
+
+### Loose
+
+${list(8)}
+
+::::
+
+::::::section
+
+## Questions
+
+:::::accordion
+
+### Why plan?
+
+::::tabs
+
+### Deeper
+
+${list(9)}
+
+::::
+
+### When to plan?
+
+Early.
+
+:::::
+
+::::::
+`), ctx, { dialogs: 0, postList });
+  assert.deepEqual(Object.fromEntries(given), {
+    // At the top of a template's body no part says where it stands.
+    1: undefined,
+    // A section says its body's row.
+    2: 'beside', 3: 'narrow', 4: 'columns',
+    // An accordion is told its row, here alone beside the section's head, and says its answer's.
+    5: { accordion: 'head' },
+    // Deeper than a known place an item says the parts a list stands within, from the outermost in.
+    6: { within: ['tabs'] }, 7: { within: [{ series: 2 }] }, 8: { within: ['accordion'] }, 9: { within: ['accordion', 'tabs'] },
+  });
+});
+
 test('a section takes each block of its body from its slot, the media and head from its tree, and draws its body from the tree where the core gives no slots', () => {
   const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
   const tree = htmlToHast('<figure><img src="a.webp" alt="A"></figure>\n<h2 id="h">H</h2>\n<div data-directive="form" data-name="contact"></div>\n<p>Rest</p>', { fragment: true });
   // The media and the head are drawn from the tree, so the section asks for the slots of its body's blocks alone, by
   // their indexes in the tree, white space among them.
-  assert.deepEqual(blockSlots('section', {}, tree, ctx), ['block-4', 'block-6']);
+  // Each is asked for with the place it stands in, here beside the section's photo (issue #47).
+  assert.deepEqual(blockSlots('section', {}, tree, ctx), [{ name: 'block-4', place: 'beside' }, { name: 'block-6', place: 'beside' }]);
   const drawn = renderDirective('section', {}, tree, ctx, { slots: { 'block-4': '<form class="konzilo-form"></form>', 'block-6': '<p>Rest</p>' } });
   assert.match(drawn, /<div class="kn-section-body kn-body-text"><form class="konzilo-form"><\/form>\n<p>Rest<\/p><\/div>/);
   assert.doesNotMatch(drawn, /data-directive/);
@@ -426,7 +550,7 @@ test('a section takes each block of its body from its slot, the media and head f
   // Asking draws a copy of the tree: the tree, ids and warnings stay untouched.
   const tabs = htmlToHast('<h3 id="one">One</h3><h4 id="more">More</h4><div data-directive="form" data-name="contact"></div>', { fragment: true });
   const before = JSON.stringify(tabs);
-  assert.deepEqual(blockSlots('tabs', {}, tabs, ctx), ['block-2']);
+  assert.deepEqual(blockSlots('tabs', {}, tabs, ctx), [{ name: 'block-2', place: { within: ['tabs'] } }]);
   assert.equal(JSON.stringify(tabs), before);
   assert.equal(ctx.id('tabs'), 'tabs-1');
 });
@@ -672,7 +796,7 @@ Its text.
   // the form's slot is asked for, so the core draws no lightbox for the symbol.
   const beside = htmlToHast('<h3>Signed up</h3><p><img src="/media/s.svg" alt="A symbol"></p><div data-directive="form" data-name="contact"></div>', { fragment: true });
   const ctx = pageContext({ design: testDesign(), title: 'T' });
-  assert.deepEqual(blockSlots('cards', { symbol: 'item' }, beside, ctx), ['block-2']);
+  assert.deepEqual(blockSlots('cards', { symbol: 'item' }, beside, ctx), [{ name: 'block-2', place: { within: [{ series: 1 }] } }]);
   assert.match(renderDirective('cards', { symbol: 'item' }, beside, ctx, { slots: { 'block-2': '<form class="konzilo-form" data-name="contact" data-from-slot></form>' } }),
     /<article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form" data-name="contact" data-from-slot><\/form><\/article>/);
 });
@@ -1066,6 +1190,11 @@ Body text.
   // the slot holds it.
   const drawn = await render('directives/astro/Section', { content: section.content, surface: 'raised' }, { default: '<h2 id="head">Head</h2>\n<p>Body text.</p>', 'block-0': '<h2 id="head">Not asked for</h2>', 'block-1': '<p>Body text, as the core drew it.</p>' }, { locals });
   assert.equal(drawn.trim(), '<section class="kn-band kn-section" data-kn-surface="raised"><div class="kn-band-content"><header class="kn-section-head"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-2" id="head">Head</h2></hgroup></header><div class="kn-section-body kn-body-text"><p>Body text, as the core drew it.</p></div></div></section>');
+  // The place the core hands a component where the part around it says one is no attribute of its own, and changes
+  // nothing it draws itself (issue #47).
+  const told = await render('directives/astro/Section', { content: section.content, surface: 'raised', place: { within: ['tabs'] } }, { 'block-1': '<p>Body text, as the core drew it.</p>' }, { locals });
+  assert.equal(told, drawn);
+  assert.equal((await render('directives/astro/Eyebrow', { content: treeOf('::eyebrow[A label]').content, place: 'across' }, undefined, { locals })).trim(), '<p data-kn-type="label">A label</p>');
   // An item's form through its slot, as the core drew it.
   const tabs = treeOf(md`::::tabs
 

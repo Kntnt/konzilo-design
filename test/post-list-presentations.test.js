@@ -81,6 +81,34 @@ test('cards and featured write one root, the mark on it, the pager after the car
   await assert.rejects(presentationHtml('rows', { posts: [] }, ctx), /no presentation rows/);
 });
 
+test('a presentation given the place its list stands in makes its teasers\' pictures in that place\'s widths and sizes, and given none or one it does not know, in the widest place\'s (issue #47)', async () => {
+  const lost = [];
+  const ctx = context({ warn: (message) => lost.push(message) });
+  const r = ctx.design.resolved;
+  // The latest post of `featured` beside a section's photo: drawn at most 36rem wide, so made up to 1440 px, where the
+  // widest place a list stands in asks for 2036 px; the master's 1200 px stands in place of the widths above it.
+  const pictureOf = (html) => /<img class="kn-card-picture" src="[^"]+" srcset="([^"]+)" sizes="([^"]+)"/.exec(html).slice(1);
+  const [beside] = teaserPictures(r, 'featured', POSTS.length, [1.5], { place: 'beside' });
+  assert.deepEqual(beside.widths, [360, 509, 720, 1018, 1440]);
+  const placed = await presentationHtml('featured', { posts: POSTS, options: {}, place: 'beside' }, ctx, { getEntry, getImage });
+  assert.deepEqual(pictureOf(placed), [[360, 509, 720, 1018, 1200].map((width) => `/_astro/soil-${width}.webp ${width}w`).join(', '), beside.sizes]);
+  // An item hands the parts a list stands within, and an accordion's answer its accordion's place.
+  for (const place of [{ within: ['tabs'] }, { accordion: 'narrow', questions: true }]) {
+    const html = await presentationHtml('cards', { posts: POSTS, options: {}, place }, ctx, { getEntry, getImage });
+    assert.equal(pictureOf(html)[1], teaserPictures(r, 'cards', POSTS.length, [1.5], { place })[0].sizes, JSON.stringify(place));
+  }
+  // Given none, the widest place's, as before; given one of a site's own, too, with a warning.
+  const [widest] = teaserPictures(r, 'featured', POSTS.length, [1.5]);
+  const none = await presentationHtml('featured', { posts: POSTS, options: {} }, ctx, { getEntry, getImage });
+  assert.deepEqual(pictureOf(none)[1], widest.sizes);
+  assert.deepEqual(lost, []);
+  for (const place of ['sidebar', { columns: 2 }, { accordion: 'columns' }, { within: ['sidebar'] }]) {
+    assert.equal(await presentationHtml('featured', { posts: POSTS, options: {}, place }, ctx, { getEntry, getImage }), none, JSON.stringify(place));
+  }
+  assert.equal(lost.length, 4);
+  assert.match(lost[0], /^a post list's presentation featured was given the place "sidebar", which is none of this package's: it makes its teasers' pictures for the widest place a list stands in$/);
+});
+
 test('a filtered list\'s rows stand in a fixed order, the page\'s own left out, with topics where none is chosen', () => {
   assert.deepEqual(filterRowsOf('search topics category'), { taxonomies: ['category', 'topics'], search: true });
   assert.deepEqual(filterRowsOf('regions topics search category'), { taxonomies: ['category', 'topics', 'regions'], search: true });

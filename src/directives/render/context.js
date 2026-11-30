@@ -110,13 +110,19 @@ export const contextIfAny = (Astro) => Astro?.locals?.[KEY];
 /**
  * The HTML the Konzilo core renders for each of a component's slots named where it gives one, by name: the slots of the
  * blocks a directive draws as the core draws them (render.js, blockSlots()). Rendered one after another, in the order
- * named, so that the ids and dialogs of the blocks are counted in the order they stand.
+ * named, so that the ids and dialogs of the blocks are counted in the order they stand. A slot with a place is rendered
+ * with it as its argument, `Astro.slots.render(name, [place])`, which the core hands each post list's presentation and
+ * component the slot renders at its top as the prop `place` (its docs/site-design.md; issue #47), and gives the same
+ * HTML; one without is rendered with none, as before.
  * @param {object} Astro The component's Astro global.
- * @param {string[]} names
+ * @param {{ name: string, place?: unknown }[]} asked
  * @returns {Promise<Record<string, string>>}
  */
-export async function renderedSlots(Astro, names) {
+export async function renderedSlots(Astro, asked) {
   const slots = {};
-  for (const name of names) if (Astro.slots.has(name)) slots[name] = String((await Astro.slots.render(name)) ?? '');
+  for (const { name, place } of asked) {
+    if (!Astro.slots.has(name)) continue;
+    slots[name] = String((await (place === undefined ? Astro.slots.render(name) : Astro.slots.render(name, [place]))) ?? '');
+  }
   return slots;
 }

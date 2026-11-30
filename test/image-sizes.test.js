@@ -553,6 +553,90 @@ test('a teaser whose list\'s place the package knows says exactly the width it i
   assert.equal(teaserPictures(r, 'cards', 3, photos(3), { place: 'across' })[0].sizes, seriesPicture(r, 3, { ratio: PHOTO, place: 'across' }).sizes);
 });
 
+// How wide a teaser of `presentation`, the `n`th of `count`, is drawn in a list `row` wide, where the list stands in no
+// section's body in columns: featured by its list's own width, the column gap apart wherever it stands, and else as an
+// item of a series of `count`, `gap` apart, the component gap in an accordion (post-list.css, cards.css).
+const teaserIn = (presentation, count, n, row, gap, r, px) => (presentation === 'featured' ? featuredItem(row, gaps(r, px).column, n === 0) : seriesItem(row, gap, count));
+// The ladder's steps √2 apart from Narrow, below it too, and the cap.
+const ladderOf = (r) => [...Array.from({ length: 24 }, (_, k) => Math.round(r.layout.narrow * 2 ** ((k - 12) / 2))).filter((step) => step < WIDEST * 0.9), WIDEST];
+
+test('a teaser in an item says exactly the width it is drawn at in an accordion\'s answer whose place is known, and deeper at least the widest its room lets it be drawn (issue #47)', () => {
+  for (const name of ['default', 'other', 'small']) {
+    const r = design(DESIGNS[name]);
+    for (const place of KNOWN.filter((one) => typeof one !== 'string')) {
+      for (const count of [1, 2, 3, 7]) {
+        for (const presentation of ['cards', 'filtered', 'featured']) {
+          teaserPictures(r, presentation, count, photos(count), { place }).forEach(({ sizes }, n) => {
+            const at = (px) => teaserIn(presentation, count, n, ...knownRow(r, px, place), r, px);
+            for (let px = 320; px <= 3200; px += 2.5) {
+              const [said, drawn] = [sizesAt(sizes, px), at(px)];
+              const why = `${name}, ${presentation} of ${count} ${JSON.stringify(place)}, teaser ${n} at ${px}px: sizes says ${said}, drawn ${drawn}`;
+              assert.ok(said > drawn - 0.1, why);
+              if (Math.abs(at(px - 0.1) - at(px + 0.1)) <= 0.3) assert.ok(said < drawn + 0.1, why);
+            }
+          });
+        }
+      }
+    }
+  }
+  const r = design({});
+  for (const px of [320, 390, 600, 768, 1024, 1280, 1440, 1920]) {
+    const area = contentArea(r, px);
+    const body = typeSize(r.type.body.size, px);
+    const { column } = gaps(r, px);
+    for (const count of [1, 2, 3, 4]) {
+      for (const presentation of ['cards', 'filtered', 'featured']) {
+        // In an accordion whose place no part says, any place an accordion stands in; in a tab, a fact box in a tab, an
+        // answer in a tab and a card's words, any row up to its room.
+        const accordion = KNOWN.filter((one) => typeof one !== 'string').map((place) => knownRow(r, px, place));
+        for (const [within, rows] of [
+          [['accordion'], accordion],
+          [['tabs'], [[area, column]]], [['tabs', 'aside'], [[area, column]]], [['tabs', 'accordion'], [[area - 1.5 * body, column]]], [[{ series: 2 }], [[widestItem(r, px, 2), column]]],
+        ]) {
+          teaserPictures(r, presentation, count, photos(count), { place: { within } }).forEach(({ sizes }, n) => {
+            const said = sizesAt(sizes, px);
+            let most = 0;
+            for (const [room, gap] of rows) {
+              const deeper = within.length > 1 || typeof within[0] !== 'string' || within[0] !== 'accordion';
+              for (let row = deeper ? Math.min(room, 100) : room; row <= room; row += 0.25) most = Math.max(most, teaserIn(presentation, count, n, row, gap, r, px));
+            }
+            assert.ok(said >= most - 0.5, `${presentation} of ${count} ${JSON.stringify(within)}, teaser ${n} at ${px}px: says ${said}, drawn up to ${most}`);
+          });
+        }
+      }
+    }
+  }
+  // An item's place is the package's: one of SERIES_ROWS, an accordion in one of them, or the parts a list stands within.
+  assert.throws(() => teaserPictures(r, 'cards', 3, photos(3), { place: 'aside' }), /a series stands in no place aside/);
+});
+
+test('a teaser whose place is said is made in the ladder\'s steps from its narrowest drawing at density 1 to its widest there at density 2, no wider (issue #47)', () => {
+  for (const name of ['default', 'other']) {
+    const r = design(DESIGNS[name]);
+    const steps = ladderOf(r);
+    for (const place of ['across', 'beside', 'form', 'narrow', 'columns', { accordion: 'beside' }, { accordion: 'head', questions: true }]) {
+      for (const [presentation, count] of [['cards', 1], ['cards', 3], ['filtered', 4], ['featured', 3]]) {
+        teaserPictures(r, presentation, count, photos(count), { place }).forEach(({ widths }, n) => {
+          const at = (px) => {
+            const [row, gap] = knownRow(r, px, place);
+            return presentation === 'cards' && count === 1 && place === 'columns' ? row : teaserIn(presentation, count, n, row, gap, r, px);
+          };
+          let most = 0;
+          for (let px = 320; px <= 3200; px += 0.5) most = Math.max(most, at(px));
+          const why = `${name}, ${presentation} of ${count} ${JSON.stringify(place)}, teaser ${n}: ${widths}, for ${at(320)} at the narrowest and ${most} at the widest`;
+          assert.equal(widths[0], steps.find((step) => step >= at(320)), why);
+          assert.equal(widths.at(-1), steps.find((step) => step >= Math.min(2 * most, WIDEST)), why);
+        });
+      }
+    }
+  }
+  // The latest post of `featured` beside a section's photo is drawn at most 36rem wide in the default design, so it needs
+  // no step above 1440 px at density 2, where the widest place a list stands in, across a band, asks for 2036 px.
+  const r = design({});
+  const [beside, widest] = [teaserPictures(r, 'featured', 3, photos(3), { place: 'beside' })[0], teaserPictures(r, 'featured', 3, photos(3))[0]];
+  assert.deepEqual([beside.widths.at(-1), widest.widths.at(-1)], [1440, 2036]);
+});
+
 // The header's height at the most, in px (header.css): the taller of 4rem and its identity with 0.75rem above and below,
 // and its 1px hairline, the identity the taller of the logo and a line of the name or the slogan, 0.66 of their size at
 // its largest.
@@ -1089,14 +1173,13 @@ test('the Details page lists a card\'s sizes across a band by its number of card
     // Where Narrow is wider than Wide, a section at Narrow draws a series as across a band.
     assert.equal(keys.includes('narrow'), r.layout.narrow < r.layout.wide, `${name}: ${keys}`);
   }
-  // A lone teaser of `cards` fills its column beside a quotation, where its teasers' widths are those of the widest
-  // place a list may stand in, which a presentation cannot know.
+  // A lone teaser of `cards` fills its column beside a quotation; each teaser is made in the widths of its place, which
+  // the section around its list tells the presentation (issue #47).
   const r = design({});
   const lone = teaserRows(r).find(({ key }) => key === 'teaser-lone');
-  assert.equal(lone.sizes, teaserPictures(r, 'cards', 1, [PHOTO], { place: 'columns' })[0].sizes);
-  assert.deepEqual(lone.widths, teaserPictures(r, 'cards', 1, [PHOTO])[0].widths);
+  assert.deepEqual([lone.sizes, lone.widths], ['sizes', 'widths'].map((key) => teaserPictures(r, 'cards', 1, [PHOTO], { place: 'columns' })[0][key]));
   for (const { counts, sizes, widths } of teaserRows(r).filter(({ picture }) => picture === 'teaser')) {
-    for (const count of counts) assert.deepEqual([sizes, widths], [teaserPictures(r, 'filtered', count, photos(count), { place: 'across' })[0].sizes, teaserPictures(r, 'filtered', count, photos(count))[0].widths]);
+    for (const count of counts) assert.deepEqual([sizes, widths], ['sizes', 'widths'].map((key) => teaserPictures(r, 'filtered', count, photos(count), { place: 'across' })[0][key]));
   }
 });
 
@@ -1529,7 +1612,7 @@ async function picturesPage(r) {
   const sizes = {};
   for (const image of imagesIn(html)) if (image.id && image.srcset && !(image.id in sizes)) sizes[image.id] = image.sizes;
   const page = html.replace(/ sizes="[^"]*"/g, ' sizes="10000px"');
-  return { sizes, html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${styles}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main class="kn-page-main">${page}</main></body></html>` };
+  return { sizes, widths, places, html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${styles}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main class="kn-page-main">${page}</main></body></html>` };
 }
 
 // The width each picture is drawn at, by its id: the picture's own within its box, where the box is not as wide as its
@@ -1608,9 +1691,12 @@ for (const name of ['default', 'other', 'small', 'large', 'inverted']) {
 
 // A post list by its presentation and number of posts, as an editor places it, in each place a post list stands in: a
 // band's section; beside a section's photo, with badges and cropped; after a form beside the heading; centred, at
-// Narrow; and in two columns beside a quotation, each of which the section knows (issue #44). `featured` and `filtered`
-// stand there too, though the checks refuse them beside a quotation, since a list's sizes says that place whatever its
-// presentation. Beside them, lists in an article's reading column and in a page's loose blocks, and "Read more".
+// Narrow; and in two columns beside a quotation, each of which the section knows (issue #44) and tells the presentation
+// as it renders the list's slot (issue #47). `featured` and `filtered` stand there too, though the checks refuse them
+// beside a quotation, since a list's sizes says that place whatever its presentation. In an item (issue #16): in an
+// accordion's answer alone beside a section's head, which the accordion is told, and in a tab, deeper than any place
+// known, where it says an upper bound. Beside them, lists in an article's reading column and in a page's loose blocks,
+// whose presentation no part tells, and "Read more".
 const LISTS = [['cards', 1], ['cards', 2], ['cards', 3], ['cards', 4], ['cards', 7], ['filtered', 1], ['filtered', 4], ['featured', 3]];
 const listMd = ([presentation, count]) => `::post-list{type="article" number="${count}" presentation="${presentation}"}`;
 const LIST_PLACES = {
@@ -1620,11 +1706,20 @@ const LIST_PLACES = {
   form: (list) => `::::section\n\n## Order\n\n::form{name="contact"}\n\n${listMd(list)}\n\n::::`,
   narrow: (list) => `::::section{align="center"}\n\n## Plans\n\n${listMd(list)}\n\n::::`,
   columns: (list) => `::::section{body="columns"}\n\n## Plans\n\n${listMd(list)}\n\n> A quotation.\n\n::::`,
+  answer: (list) => `:::::section\n\n## Plans\n\n::::accordion{first="open"}\n\n### Our plans\n\n${listMd(list)}\n\n::::\n\n:::::`,
+  tab: (list) => `:::::section\n\n## Plans\n\n::::tabs\n\n### Our plans\n\n${listMd(list)}\n\n### Others\n\nWords.\n\n::::\n\n:::::`,
 };
+// The places deeper than a place known, where a teaser says no less than it is drawn.
+const DEEPER = ['tab'];
 // Astro's getImage() for a teaser, here one version 720 px wide of a master 1600 × 900, which a card crops to 16:9.
 const teaserImage = async ({ widths }) => {
   assert.ok(widths.length > 0);
   return { src: png(720, 405), srcSet: { attribute: `${png(720, 405)} 720w` }, attributes: { width: 1600, height: 900 } };
+};
+// The same, noting the widths each teaser's picture is asked for in, by its post's name.
+const notingImage = (asked) => async (options) => {
+  asked.push(options.widths);
+  return teaserImage(options);
 };
 const openingImage = async () => ({ src: png(720, 480), srcSet: { attribute: `${png(720, 480)} 720w` }, attributes: { width: 1620, height: 1080 } });
 const teaserPosts = (count) => Array.from({ length: count }, (_, i) => ({ entry: { id: `post-${i}`, collection: 'articles', data: { title: `Post ${i}`, excerpt: 'Its words.', image: { src: { name: `post-${i}`, width: 1600, height: 900 }, alt: '' } } }, url: `/post-${i}/` }));
@@ -1633,14 +1728,24 @@ async function teasersPage(r) {
   const ctx = pageContext({ design: { resolved: r, project: { name: 'Example' } }, title: 'A page', warn: () => {} });
   // The lists in the order they stand, each its teasers' pictures `t-<presentation>-<count>-<place>-<n>`, drawn by their
   // presentations before the section that holds them, as the core draws a section's slot.
+  // Each list is given the place the part around it says, as the core gives its presentation the place its slot was
+  // rendered with: read from a first drawing of the body, and the widths each teaser's picture is asked for noted.
   const placed = Object.entries(LIST_PLACES).flatMap(([place, markdown]) => LISTS.map((list) => ({ list, id: `${list.join('-')}-${place}`, markdown: markdown(list, `${list.join('-')}-${place}`) })));
-  const drawnList = async ([presentation, count], id) => {
+  const widths = {};
+  const drawnList = async ([presentation, count], id, place) => {
     let n = 0;
-    return (await presentationHtml(presentation, { posts: teaserPosts(count), options: {} }, ctx, { getImage: teaserImage }))
+    const asked = [];
+    const html = (await presentationHtml(presentation, { posts: teaserPosts(count), options: {}, place }, ctx, { getImage: notingImage(asked) }))
       .replace(/<img class="kn-card-picture"/g, () => `<img id="t-${id}-${n++}" class="kn-card-picture"`);
+    asked.forEach((one, at) => { widths[`t-${id}-${at}`] = one; });
+    return html;
   };
-  const lists = await Promise.all(placed.map(({ list, id }) => drawnList(list, id)));
-  let body = renderBody(withVersions(bodyHtml(placed.map(({ markdown }) => markdown).join('\n\n'))), ctx, { dialogs: 0, postList: () => lists.shift() });
+  const markdown = withVersions(bodyHtml(placed.map((one) => one.markdown).join('\n\n')));
+  const told = [];
+  renderBody(markdown, ctx, { dialogs: 0, postList: (attributes, place) => told.push(place) && '' });
+  const lists = await Promise.all(placed.map(({ list, id }, at) => drawnList(list, id, told[at])));
+  const places = Object.fromEntries(placed.map(({ id }, at) => [id, told[at]]));
+  let body = renderBody(markdown, ctx, { dialogs: 0, postList: () => lists.shift() });
   // In an article's reading column, and in a page's loose blocks, each list a body of its own.
   for (const list of LISTS) {
     body += articleBody(await drawnList(list, `${list.join('-')}-article`), ctx, { menu: false });
@@ -1657,18 +1762,28 @@ async function teasersPage(r) {
   const styles = [coreCss(r), flat('../src/konzilo/body-styles.css'), read('../src/konzilo/konzilo.css'), components].join('\n');
   // Every sizes so wide that the CSS alone draws each picture.
   const page = html.replace(/ sizes="[^"]*"/g, ' sizes="10000px"');
-  return { sizes, html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${styles}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main class="kn-page-main">${page}</main></body></html>` };
+  return { sizes, widths, places, html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${styles}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main class="kn-page-main">${page}</main></body></html>` };
 }
 
 for (const name of ['default', 'other', 'small', 'large']) {
   test(`in every engine a teaser's sizes in each presentation, in each place the package knows, and an article opening's, is the width the CSS draws it at, on each side of every breakpoint: ${name}`, { timeout: 900000 }, async () => {
     const r = design(DESIGNS[name]);
-    const { sizes, html } = await teasersPage(r);
+    const { sizes, widths, places, html } = await teasersPage(r);
     const ids = Object.keys(sizes);
+    // Each list in a section's body or an item is told its place (issue #47): its section's row, an accordion's answer
+    // in it, or the parts it stands within; one in an article's reading column or a page's loose blocks none.
+    for (const list of LISTS) {
+      const of = (place) => places[`${list.join('-')}-${place}`];
+      assert.deepEqual([of('band'), of('beside'), of('cropped'), of('form'), of('narrow'), of('columns'), of('answer'), of('tab')],
+        ['across', 'beside', cornerToCorner(r) ? 'corners' : 'beside', 'form', 'narrow', 'columns', { accordion: 'head' }, { within: ['tabs'] }], `${name}: ${list}`);
+    }
     // Each teaser's picture, the first of a series and the latest and the next of `featured`, in each place, and "Read
     // more"'s.
-    const places = [...Object.keys(LIST_PLACES), 'article', 'loose'];
-    const teasers = LISTS.flatMap(([presentation, count]) => places.flatMap((place) => (presentation === 'featured' ? [0, 1] : [0]).map((n) => `t-${presentation}-${count}-${place}-${n}`)));
+    const where = [...Object.keys(LIST_PLACES), 'article', 'loose'];
+    const teasers = LISTS.flatMap(([presentation, count]) => where.flatMap((place) => (presentation === 'featured' ? [0, 1] : [0]).map((n) => `t-${presentation}-${count}-${place}-${n}`)));
+    const deeper = (id) => DEEPER.some((place) => id.endsWith(`-${place}-0`) || id.endsWith(`-${place}-1`));
+    // The widest each teaser told its place is drawn at, as the browser reads its sizes, which says exactly that width.
+    const widest = {};
     teasers.push('t-more-3-0', 't-more-3-2');
     for (const id of teasers) assert.ok(ids.includes(id), `${name}: ${id} is drawn with versions`);
     const latest = ids.filter((id) => id.startsWith('t-featured-') && id.endsWith('-0'));
@@ -1694,10 +1809,24 @@ for (const name of ['default', 'other', 'small', 'large']) {
         const opening = `${engine}, ${name}, the opening at ${px}px: drawn ${drawn.opening}, sizes ${sizes.opening} says ${told('opening')}`;
         if (atLeast(r, 'hero-picture', px)) assert.ok(told('opening') >= drawn.opening - near, opening);
         else assert.ok(Math.abs(drawn.opening - told('opening')) <= near, opening);
-        // A teaser says exactly the width it is drawn at in the place it stands in (issue #44).
-        for (const id of teasers) assert.ok(Math.abs(drawn[id] - told(id)) <= near, `${engine}, ${name}, ${id} at ${px}px: drawn ${drawn[id]}, sizes ${sizes[id]} says ${told(id)}`);
+        // A teaser says exactly the width it is drawn at in the place it stands in (issue #44), and deeper than a place
+        // known, no less (issue #47).
+        for (const id of teasers) {
+          const why = `${engine}, ${name}, ${id} at ${px}px: drawn ${drawn[id]}, sizes ${sizes[id]} says ${told(id)}`;
+          if (deeper(id)) assert.ok(told(id) >= drawn[id] - near, why);
+          else assert.ok(Math.abs(drawn[id] - told(id)) <= near, why);
+          widest[id] = Math.max(widest[id] ?? 0, told(id));
+        }
       }
       await context.close();
+    }
+    // A teaser told its place is made in no step of the ladder wider than the one that covers its widest drawing there at
+    // density 2 (issue #47).
+    const ladder = imageContexts(r).lightbox.widths;
+    for (const id of teasers.filter((one) => places[one.slice(2).replace(/-\d+$/, '')] !== undefined && !deeper(one))) {
+      // As its master, 1600 px wide, is made in it: its own width in place of a step within a tenth below it or above.
+      const most = masterWidths([ladder.find((step) => step >= Math.min(2 * widest[id], WIDEST)) ?? WIDEST], 1600).at(-1);
+      assert.ok(widths[id].at(-1) <= most, `${name}, ${id}: made up to ${widths[id].at(-1)} px, drawn at most ${widest[id]} px`);
     }
   });
 }
