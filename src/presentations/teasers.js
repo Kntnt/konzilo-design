@@ -109,16 +109,20 @@ export async function teaserOf({ entry, url }, { list, getEntry, getImage, pictu
 /**
  * A teaser card, a link as a whole where the post has an address (directives.md, ::post-list).
  * @param {object} teaser As teaserOf() gives it.
- * @param {{ ground?: string, type?: string, values?: object }} [options] The Surface around it, its heading's type and
- *   attributes of its own.
+ * @param {{ ground?: string, type?: string, values?: object, body?: boolean }} [options] The Surface around it, its
+ *   heading's type, attributes of its own, and whether its words stand together in `div.kn-card-body`, as beside its
+ *   picture in a list that asked for one post (issue #17).
  */
-export function teaserCard(teaser, { ground, type = 'heading-5', values = {} } = {}) {
+export function teaserCard(teaser, { ground, type = 'heading-5', values = {}, body = false } = {}) {
   const linked = typeof teaser.href === 'string';
-  return tag('article', { class: 'kn-card', 'data-kn-surface': linked ? surfaceOf('link-card', ground) : undefined, ...values },
-    teaser.picture ? voidTag('img', { class: 'kn-card-picture', ...teaser.picture }) : '',
+  const words = [
     teaser.label ? tag('p', { class: 'kn-card-eyebrow', 'data-kn-type': 'label' }, escapeText(teaser.label)) : '',
     tag('h3', { class: 'kn-card-heading', 'data-kn-type': type }, linked ? tag('a', { class: 'kn-card-link', href: teaser.href }, escapeText(teaser.headline)) : escapeText(teaser.headline)),
-    teaser.text ? tag('p', { class: 'kn-card-text', 'data-kn-type': 'small' }, escapeText(teaser.text)) : '');
+    teaser.text ? tag('p', { class: 'kn-card-text', 'data-kn-type': 'small' }, escapeText(teaser.text)) : '',
+  ];
+  return tag('article', { class: 'kn-card', 'data-kn-surface': linked ? surfaceOf('link-card', ground) : undefined, ...values },
+    teaser.picture ? voidTag('img', { class: 'kn-card-picture', ...teaser.picture }) : '',
+    body ? tag('div', { class: 'kn-card-body' }, ...words) : words);
 }
 
 /**
@@ -224,12 +228,36 @@ async function filtered(posts, teasers, { ctx, options, list, settled }) {
 }
 
 /**
+ * The number of posts a list asked for, as far as what the core hands its presentation tells it (issue #17): the option
+ * `number`, where a core hands it among the list's options; else from the core's `list`, its total over every page after
+ * its offset and what it leaves out, and its pager: on a page with a next, as many as it shows; on a later last page, what
+ * the pages before it showed each; and on its only page, as many as it shows where the list matches more. Undefined
+ * where nothing tells it, as where a list shows every post it matches on one page.
+ * @param {{ posts?: object[], options?: object, list?: { total?: number }, pager?: object | null }} props
+ * @returns {number | undefined}
+ */
+export function numberAsked({ posts = [], options = {}, list, pager } = {}) {
+  const given = Number(options.number);
+  if (Number.isInteger(given) && given >= 1) return given;
+  const total = list?.total;
+  if (!Number.isInteger(total) || posts.length === 0) return undefined;
+  if (pager?.next) return posts.length;
+  const page = pager?.items?.find((item) => item.current)?.number ?? 1;
+  if (page > 1) {
+    const each = (total - posts.length) / (page - 1);
+    return Number.isInteger(each) && each >= posts.length ? each : undefined;
+  }
+  return total > posts.length ? posts.length : undefined;
+}
+
+/**
  * A post list as a presentation of this package's draws it: one root, `div.kn-post-list`, with the pager, where the
  * list has pages, after its cards, and the list's text in place of them where it matches nothing.
  * @param {'cards' | 'featured' | 'filtered'} name
  * @param {object} props What the core hands the presentation: `posts`, `options`, `empty`, `pager`, `list`,
  *   `settled`, `place`, where the part around the list says where it stands (isPlace()), and, in the live preview,
- *   `data-konzilo-block`.
+ *   `data-konzilo-block`. A list that asked for one post (numberAsked()) draws it across its row in `cards` and
+ *   `featured` (issue #17).
  * @param {object} ctx The page's context.
  * @param {{ getEntry?: Function, getImage?: Function }} [astro] Astro's getEntry() and getImage().
  * @returns {Promise<string>}
@@ -238,7 +266,10 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
   if (!PRESENTATIONS.includes(name)) throw new Error(`@kntnt/konzilo-design has no presentation ${name}; it has ${PRESENTATIONS.join(', ')}.`);
   const { posts = [], options = {}, empty, pager, list, settled, place: given } = props;
   const block = props['data-konzilo-block'];
-  const root = (...content) => withMark(tag('div', { class: 'kn-post-list', 'data-kn-presentation': name }, ...content), block);
+  // A list that asked for one post, in `cards` or `featured`, says so, and draws its teaser across its row, its picture
+  // beside its words where the list is wide enough (issue #17); every other lone teaser keeps its column.
+  const one = name !== 'filtered' && posts.length === 1 && numberAsked(props) === 1;
+  const root = (...content) => withMark(tag('div', { class: 'kn-post-list', 'data-kn-presentation': name, 'data-kn-number': one ? '1' : undefined }, ...content), block);
   if (posts.length === 0) return root(empty ? tag('p', {}, escapeText(empty)) : '');
   const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
   // Each teaser's picture as wide as the design draws it in this post-list presentation with so many posts, by its
@@ -247,8 +278,12 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
   const known = given === undefined || isPlace(given);
   if (!known) ctx.warn(`a post list's presentation ${name} was given the place ${JSON.stringify(given)}, which is none of this package's: it makes its teasers' pictures for the widest place a list stands in`);
   const place = known ? given : undefined;
-  const pictures = teaserPictures(ctx.design.resolved, name, posts.length, posts.map((post) => ratioOf(teaserImageOf(post.entry))), { place });
+  const pictures = teaserPictures(ctx.design.resolved, name, posts.length, posts.map((post) => ratioOf(teaserImageOf(post.entry))), { place, number: one ? 1 : undefined });
   const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, taxonomies, picture: pictures[at] })));
+  if (one) {
+    const card = teaserCard(teasers[0], { ground: ctx.ground, type: 'heading-3', body: true });
+    return root(tag('div', name === 'featured' ? { class: 'kn-featured' } : { class: 'kn-card-grid kn-cards' }, card), pagerHtml(pager));
+  }
   if (name === 'featured') {
     return root(tag('div', { class: 'kn-featured' }, teasers.map((teaser, at) => teaserCard(teaser, { ground: ctx.ground, type: at === 0 ? 'heading-3' : 'heading-5' }))), pagerHtml(pager));
   }

@@ -4,8 +4,9 @@ import Card from './Card.astro';
 import { landscape, portrait } from '../samples.js';
 import { symbols } from '../directive-samples.js';
 import { iconHtml, markerAttributes } from '../../../src/directives/index.js';
+import { teaserCard } from '../../../src/presentations/teasers.js';
 // :::cards in each of its forms, people's cards, steps numbered and marked by their headings, and reasons, and the three
-// presentations of ::post-list.
+// presentations of ::post-list, and a list that asked for one post in two of them.
 const picture = (alt: string) => ({ src: landscape, alt });
 const counts = [1, 2, 3, 4, 5, 6, 7];
 const words = ['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'];
@@ -110,6 +111,11 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
     <div class="kn-featured">{posts.slice(0, 5).map(([category, title], index) => <Card ground="tint" type={index === 0 ? 'heading-3' : 'heading-5'} picture={picture(`A picture for ${title.toLowerCase()}`)} eyebrow={category} heading={title} href="#directive-article" texts={[teaser]} />)}</div>
   </div>
 </Section>
+{(['cards', 'featured'] as const).map((presentation) => <Section surface={presentation === 'featured' ? 'tint' : undefined} heading={`54 / Post List · ${presentation}, number="1"`} deck="A list that asked for one post: its teaser across the row, the picture beside its words, stacked as a card where the list is too narrow.">
+  <div class="kn-post-list" data-kn-presentation={presentation} data-kn-number="1">
+    <div class={presentation === 'featured' ? 'kn-featured' : 'kn-card-grid kn-cards'}><Fragment set:html={teaserCard({ href: '#directive-article', headline: posts[0][1], text: teaser, label: posts[0][0], picture: picture(`A picture for ${posts[0][1].toLowerCase()}`) }, { ground: presentation === 'featured' ? 'tint' : undefined, type: 'heading-3', body: true })} /></div>
+  </div>
+</Section>)}
 <Section heading="54 / Post List · filtered" deck="A row of categories, a row of topics and a search row over the cards: check pills to show the posts with any of a row's and one of every row's, by CSS alone; a search sends the rows with it.">
   <div class="kn-post-list" data-kn-presentation="filtered">
     <form class="kn-visitor-filters" role="search" method="get" action="#directive-posts">

@@ -413,7 +413,7 @@ On a narrow window everything beside stands above and below in document order, a
 
 The post list's type and selection are the site's own. A deck and actions may stand in the head as usual. The checks refuse extra body blocks, a missing partner and a list in another presentation, in the editor's words; other content belongs in another section or in an ordinary stacked body.
 
-**Markup and layout.** The section adds `data-kn-body="columns"` to its band; its head and body have the same markup as above. The body is a grid of two equal columns with the column gap between them, each at least 18rem wide where that fits; otherwise the two stack in document order, at the same gap. The blocks stand in the middle of each other's height. A lone teaser fills its own column here; a series elsewhere keeps its existing columns, leaving issue #17 otherwise unchanged. A quotation keeps Body Text's own look and source, with no new plate, type recipe or script.
+**Markup and layout.** The section adds `data-kn-body="columns"` to its band; its head and body have the same markup as above. The body is a grid of two equal columns with the column gap between them, each at least 18rem wide where that fits; otherwise the two stack in document order, at the same gap. The blocks stand in the middle of each other's height. A lone teaser fills its own column here; a series elsewhere keeps its existing columns. A list that asked for one post stacks its teaser in its column unless the column is 40rem or wider, where its picture stands beside its words (issue #17, `presentation="cards"`). A quotation keeps Body Text's own look and source, with no new plate, type recipe or script.
 
 **Why this choice.** The editor explicitly pairs two related blocks under one head, so an ordinary list followed by an independent quotation keeps stacking. A body arrangement leaves the list's presentation responsible for its own posts, and lets the core keep rendering it as it does every other list. Text and Image gives its picture a media role, with cropping, badges and sticky behaviour that a quotation should not take. A post-list presentation that leaves room for its next sibling would make a list responsible for content outside it. A general columns container with arbitrary content would need to group the core's multiple-root blocks into columns; this option supports only the pair this issue needs, whose blocks each have one root.
 
@@ -1402,6 +1402,7 @@ The core lists the posts at each build and gives them to the presentation the si
 A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`; a post of a type with no address is an open card, its headline no link.
 
 - **Its parts** (the assistant's choices, 2026-11-12): the picture is the post's teaser image, else its featured image, made by Astro's `getImage()` with `srcset` and `sizes`, in the widths and with the `sizes` of where the design draws it in its presentation, by the number of posts the list draws (konzilo.md, Images, A post list's teasers; issue #39, 2026-11-26), in the place the part around the list tells the presentation as it renders the list's slot, the prop `place` (issue #47), and where none tells it, in the widest place a list stands in, the section around the list writing the `sizes` of the place it stands in (issue #44); the label is the name of its category, else its eyebrow; the headline is its teaser headline, else its main headline, else its title; the text is the core's `ownSummary()`: its excerpt, else its teaser's text, else its standfirst.
+- **One post asked for** (***built* 2026-11-30**, issue #17, *decided* by the owner on 2026-11-29). A list whose `number` is 1, in `cards` or `featured`, writes `data-kn-number="1"` on its root, its card's heading as `heading-3`, and the card's eyebrow, heading and text together in `div.kn-card-body` after its picture. The presentation knows the number from the option `number` where the core hands it, and else from the core's `list.total` and pager: one post shown of more the list matches was asked for alone; a list that matches one post in all, whose number nothing tells, is drawn as before (konzilo.md, A post list's teasers, The one post a list asked for). It draws nothing differently for the number of posts found: a list that asked for more and found one, and `filtered`, keep the series' markup.
 - **One root.** Each presentation writes one `div.kn-post-list`, with its mark in the live preview. The core's pager, where the list has pages of its own, stands last in it, after the cards, as the core's `Pager.astro` writes it, from the pager's data. A list that matches nothing writes the list's text in it, `<p>`, and nothing else.
 
 **Markdown,** the core's own: the presentation by its name, and its options after the list's attributes:
@@ -1420,7 +1421,20 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 </div>
 ```
 
-**Read from content.** *(CSS)* As cards: the number sets the columns. The core's pager, `nav.konzilo-pager`, where the list has pages, stands a column gap under the cards, inside the list or right after it, as a section's body spaces its parts (fixed after 0.6.1; it stood at the component gap, close under the cards). **Behaviour.** None. **Component.** New: Post List, of Card and Card Grid.
+**One post asked for.**
+
+```html
+<div class="kn-post-list" data-kn-presentation="cards" data-kn-number="1">
+  <div class="kn-card-grid kn-cards">
+    <article class="kn-card" data-kn-surface="raised">
+      <img class="kn-card-picture" src="…" alt="…">
+      <div class="kn-card-body">…label, <h3 class="kn-card-heading" data-kn-type="heading-3">…</h3>, text…</div>
+    </article>
+  </div>
+</div>
+```
+
+**Read from content.** *(CSS)* As cards: the number sets the columns. A list that asked for one post (***built* 2026-11-30**, issue #17, *decided* by the owner on 2026-11-29) draws its teaser across the list's width: from a list of 40rem its picture stands at the start edge and its words beside it, each half the list less half the column gap, the words in the middle of the picture's height; the picture keeps its 16:9 crop, and on a Surface meets the card's frame at the start edge and the top, the card still a link as a whole; narrower, it stacks as a card as wide as the list. Beside a quotation, `body="columns"`, it so stacks in its column unless the column is 40rem or wider. The shares and the width are *the assistant's choices*, 2026-11-30, which the owner may veto. A list that asked for more and found one keeps its column, as every lone card does. The core's pager, `nav.konzilo-pager`, where the list has pages, stands a column gap under the cards, inside the list or right after it, as a section's body spaces its parts (fixed after 0.6.1; it stood at the component gap, close under the cards). **Behaviour.** None. **Component.** New: Post List, of Card and Card Grid.
 
 ### `presentation="featured"`
 
@@ -1436,7 +1450,7 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 </div>
 ```
 
-**Read from content.** *(CSS)* The first large, the next two small beside it; any further posts follow as the small ones. The columns follow the list's own width: one under 32rem, two from 32rem, the latest across both, and three from 50rem, the latest over two columns and two rows. The latest post's picture and the others' are made in widths and `sizes` of their own, each in the place the part around the list tells the presentation (issue #47), and where none tells it, the widest each is drawn in any place a list stands in, the section around the list writing each the `sizes` of the place it stands in (konzilo.md, Images, A post list's teasers, The place it stands in). **Behaviour.** None. **Component.** Post List.
+**Read from content.** *(CSS)* The first large, the next two small beside it; any further posts follow as the small ones. A list that asked for one post writes `data-kn-number="1"` and draws its one teaser across its width as `presentation="cards"` does, its picture beside its words from 40rem and stacked under it (issue #17). The columns follow the list's own width: one under 32rem, two from 32rem, the latest across both, and three from 50rem, the latest over two columns and two rows. The latest post's picture and the others' are made in widths and `sizes` of their own, each in the place the part around the list tells the presentation (issue #47), and where none tells it, the widest each is drawn in any place a list stands in, the section around the list writing each the `sizes` of the place it stands in (konzilo.md, Images, A post list's teasers, The place it stands in). **Behaviour.** None. **Component.** Post List.
 
 ### `presentation="filtered"`
 
