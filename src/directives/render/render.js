@@ -413,7 +413,7 @@ export function withRoom(html, ctx) {
       continue;
     }
     const found = seriesAt(html, element);
-    if (!found || found.list) continue;
+    if (!found || found.list || around(elements, element).some((one) => hasClass(one, 'kn-post-list'))) continue;
     const within = [...ctx.parts, ...partsAround(html, elements, element)];
     found.pictures.forEach((picture) => {
       const { sizes } = picture ? imageSizes(picture.attributes, r, 'series', { count: found.pictures.length, behind: found.behind, person: found.person, within }) : {};
