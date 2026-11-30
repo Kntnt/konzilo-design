@@ -157,10 +157,11 @@ in them and beside a section's head, and where no part says where it stands, eac
 differs there, a card's by its number of cards and featured's two, a place where nothing differs
 left out; and under them, Teasers in a list of posts, the widths and `sizes` the
 design's presentations of a post list make each teaser's picture in, from `teaserRows(resolved)`
-(issue #39, under the owner's triage of 2026-11-26): the widths of the widest place a list stands
-in, which a presentation cannot know, and the `sizes` across a band in cards and filtered by the
-number of posts and of featured's latest post and the others, and a lone teaser in cards beside a
-quotation, where it fills its column, for a photo of 3:2,
+(issue #39, under the owner's triage of 2026-11-26): the widths and `sizes` across a band in cards
+and filtered by the number of posts and of featured's latest post and the others, and a lone teaser
+in cards beside a quotation, where it fills its column, each its place's, which the section around
+a list tells its presentation (*built* 2026-11-30, issue #47; until then the widths of the widest
+place a list stands in), for a photo of 3:2,
 with a word that a width within a tenth below the uploaded picture's own is made at its own
 width, and that an article's opening takes a hero's picture's; the contexts' note says a hero's
 are for a picture of 16:9. The widths drawn come from `drawnWidths(resolved, px, high)` in

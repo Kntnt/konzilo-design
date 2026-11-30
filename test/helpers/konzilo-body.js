@@ -262,31 +262,34 @@ function withLightboxes(html, page) {
  * a site's own component as the site's would, `<p class="test-own" data-component="note">…</p>`.
  * @param {string} html A body's HTML, as bodyHtml() gives it.
  * @param {object} ctx The page's context.
- * @param {{ dialogs: number, postList?: (attributes: object) => string, slots?: false }} [page] `slots: false`: no container is given its blocks' slots, as the core gives none where raw
- *   HTML in its body reads otherwise than its tree.
+ * @param {{ dialogs: number, postList?: (attributes: object, place?: unknown) => string, slots?: false }} [page] `slots: false`: no container is given its blocks' slots, as the core gives none where raw
+ *   HTML in its body reads otherwise than its tree. `postList` is given the list's place, where the component around it said one.
+ * @param {unknown} [place] The place the component around the body said it renders it in, given to each post list and
+ *   component at its top; none at the top of a template's body.
  */
-export function renderBody(html, ctx, page = { dialogs: 0 }) {
+export function renderBody(html, ctx, page = { dialogs: 0 }, place = undefined) {
   return parts(html).map((part) => {
     if (typeof part === 'string') return withLightboxes(part, page);
     const mark = part.block === undefined ? '' : ` data-konzilo-block="${part.block}"`;
-    if (part.name === 'post-list' && page.postList) return page.postList(part.attributes);
+    if (part.name === 'post-list' && page.postList) return page.postList(part.attributes, place);
     if (part.name === 'post-list') return `<div class="test-post-list"${mark} data-presentation="${part.attributes.presentation}"></div>`;
     if (part.name === 'form') return `<form class="konzilo-form"${mark} data-name="${part.attributes.name}"></form>`;
     if (!components[part.name]) return `<p class="test-own"${mark} data-component="${part.name}">${part.body ?? ''}</p>`;
     const content = part.body === null ? undefined : htmlToHast(part.body, { fragment: true });
-    const slots = components[part.name].body === 'blocks' && page.slots !== false ? blockSlotsOf(part.name, part.attributes, content, ctx, page) : undefined;
-    return renderDirective(part.name, part.attributes, content, ctx, { slots, block: part.block });
+    const slots = components[part.name].body === 'blocks' && page.slots !== false ? blockSlotsOf(part.name, part.attributes, content, ctx, page, place) : undefined;
+    return renderDirective(part.name, part.attributes, content, ctx, { slots, block: part.block, place });
   }).join('');
 }
 
 // The slots a container's component asks for, `block-<index>` by the block's index in its tree, each rendered as the
 // core's Body renders the block: a node of white space or a comment has none, as the core gives it none. Only those the
-// component asks for are rendered, as Astro renders a slot only when the component asks for it.
-function blockSlotsOf(name, attributes, content, ctx, page) {
+// component asks for are rendered, as Astro renders a slot only when the component asks for it, each with the place the
+// component asks for it with, which the core gives each presentation and component at its top as the prop `place`.
+function blockSlotsOf(name, attributes, content, ctx, page, place) {
   const blocks = new Map((content?.children ?? []).map((node, index) => [`block-${index}`, node])
     .filter(([, node]) => node.type === 'element' || (node.type === 'text' && node.value.trim() !== '')));
   const slots = {};
-  for (const slot of blockSlots(name, attributes, content, ctx)) if (blocks.has(slot)) slots[slot] = renderBody(outer(blocks.get(slot)), ctx, page);
+  for (const slot of blockSlots(name, attributes, content, ctx, { place })) if (blocks.has(slot.name)) slots[slot.name] = renderBody(outer(blocks.get(slot.name)), ctx, page, slot.place);
   return slots;
 }
 

@@ -440,6 +440,29 @@ function rowAndGap(r, place) {
   const padding = place.questions ? ACCORDION.questions : ACCORDION.padding;
   return [sum(bodyRow(r, place.accordion), times(body, -padding)), componentGap];
 }
+// The parts a part of the directives draws what it holds in, by the names render.js's placed() gives them: an accordion's
+// answer, a tab's panel, a choice's panel, a fact box, a table of contents' flow, a hero's text and a list's intro.
+const PARTS = Object.freeze(['accordion', 'tabs', 'choice', 'aside', 'toc', 'hero', 'list']);
+
+/**
+ * Whether `place` is a place of this package's for a post list, as a part of the directives hands it to the core as it
+ * renders a block's slot, and the core to the presentation there as the prop `place` (issue #47): one of SERIES_ROWS
+ * but `head`, beside which only an accordion stands; an accordion's answer in one of them but `columns`, which holds
+ * none, `{ accordion, questions }`; or the parts it stands within, from the outermost in, `{ within }`, each a name of
+ * PARTS or an item of a series of so many, `{ series: count }`.
+ * @param {unknown} place
+ * @returns {boolean}
+ */
+export function isPlace(place) {
+  if (typeof place === 'string') return SERIES_ROWS.includes(place) && place !== 'head';
+  if (!place || typeof place !== 'object') return false;
+  if (Object.hasOwn(place, 'within')) {
+    return Array.isArray(place.within) && place.within.length > 0
+      && place.within.every((part) => PARTS.includes(part) || (Number.isInteger(part?.series) && part.series >= 1));
+  }
+  return SERIES_ROWS.includes(place.accordion) && place.accordion !== 'columns' && [undefined, false, true].includes(place.questions);
+}
+
 // The rows of SERIES_ROWS a series itself stands in, in a design: every one but `head`, beside which only an accordion
 // stands, and `corners` only where the design sets a section's cropped photo corner to corner, the text beside it in
 // half the content area less the column gap.
@@ -769,22 +792,26 @@ function featuredItem(row, gap, first) {
  * as the series' rule counts them; but a lone teaser of `cards` fills its column beside a quotation (section.css,
  * body="columns"); and in `featured` the latest post and the others by the list's own columns. Each is cropped to 16:9
  * of its width, so as wide as its picture's proportions, `ratios`, make that; none for a teaser whose picture's are not
- * given, as seriesPicture(). Where the list's `place` is known, as a section knows its body's (issue #44), each says
- * the width it is drawn at there: a lone teaser of `cards` fills its column only in `columns`.
+ * given, as seriesPicture(). Where the list's `place` is known, as a section knows its body's (issue #44) and hands it
+ * the presentation as the prop `place` (issue #47), each says the width it is drawn at there, and is made in the widths
+ * that drawing needs: a lone teaser of `cards` fills its column only in `columns`. Within an item, `{ within }`, the
+ * parts the list stands in from the outermost in, as an item hands it, each says what a series of the directives says
+ * there: in an accordion at the top of a body, the widest of every place an accordion stands in, and deeper, the room's
+ * upper bound.
  * @param {object} r A design file's `resolved`.
  * @param {'cards' | 'featured' | 'filtered'} presentation
  * @param {number} count The number of posts the list draws.
  * @param {(number | undefined)[]} [ratios] Each teaser's picture's width over its height.
- * @param {{ place?: string }} [options] Where the list stands, one of SERIES_ROWS but `head`, as seriesPicture() takes it.
+ * @param {{ place?: string | { accordion: string, questions?: boolean } | { within: (string | { series: number })[] } }} [options]
+ *   Where the list stands: one of SERIES_ROWS but `head`, or an accordion's answer in one of them, as seriesPicture()
+ *   takes it, or the parts it stands within (isPlace()).
  * @returns {({ widths: number[], sizes: string } | null)[]} One for each teaser, in order.
  */
 export function teaserPictures(r, presentation, count, ratios = [], { place } = {}) {
   if (count < 1) return [];
-  const { columnGap } = measures(r);
   const crop = (drawn, at) => (isRatio(ratios[at]) ? drawnPicture(r, times(drawn, Math.max(1, ratios[at] * CARD.box))) : null);
   if (presentation === 'featured') {
-    const rows = (place === undefined ? seriesPlaces(r, { list: true }) : [place]).map((one) => rowAndGap(r, one)[0]);
-    const [first, other] = [true, false].map((latest) => greatest(...rows.map((row) => featuredItem(row, columnGap, latest))));
+    const [first, other] = [true, false].map((latest) => featuredDrawn(r, latest, place));
     return Array.from({ length: count }, (_, at) => crop(at === 0 ? first : other, at));
   }
   if (!['cards', 'filtered'].includes(presentation)) throw new Error(`the package has no post-list presentation ${presentation}`);
@@ -792,13 +819,30 @@ export function teaserPictures(r, presentation, count, ratios = [], { place } = 
   return Array.from({ length: count }, (_, at) => crop(drawn, at));
 }
 // How wide a teaser of `cards` or `filtered` is drawn: as an item of its series, but a lone teaser of `cards`, which fills
-// a column of a body in two, in that place, and where its place is not known, the wider of the two.
+// a column of a body in two, in that place, and where its place is not known, the wider of the two. Within an item, a
+// list draws its teasers as a series of the directives there (issue #47).
 function teaserDrawn(r, presentation, count, place) {
+  if (place?.within) return seriesDrawn(r, count, { within: place.within });
   const series = seriesDrawn(r, count, { list: true, place });
   if (presentation !== 'cards' || count !== 1) return series;
   const [column] = rowAndGap(r, 'columns');
   if (place === undefined) return greatest(series, column);
   return place === 'columns' ? column : series;
+}
+// How wide `featured` draws its latest post, or another, by its list's own width, the column gap apart wherever it
+// stands: in its place; where it is not known, the widest of every place a post list stands in; within an item counted
+// among a series' places, an accordion at the top of a body, the widest of those places, accordions' among them; and
+// deeper, the widest in any list no wider than its room, the room's own or, where the list is narrower, just short of
+// the width at which the latest post shares its row with two, or another with one (issue #47).
+function featuredDrawn(r, latest, place) {
+  const { columnGap } = measures(r);
+  const within = place?.within;
+  if (within && !counted(within)) {
+    const room = roomOf(r, within);
+    return greatest(least(room, fixed(latest ? FEATURED.three : FEATURED.two)), featuredItem(room, columnGap, latest));
+  }
+  const places = within ? seriesPlaces(r) : place === undefined ? seriesPlaces(r, { list: true }) : [place];
+  return greatest(...places.map((one) => featuredItem(rowAndGap(r, one)[0], columnGap, latest)));
 }
 
 // ---------- In the presentation ----------
@@ -891,19 +935,16 @@ export function placeRows(r) {
  * Every teaser's picture a resolved design makes in its post-list presentations, its widths and its sizes, for the
  * presentation's Details page (tool.md, Pictures at the right size): in `cards` and `filtered` by the number of posts,
  * from one to eight, those of the same sizes together, and the latest post of `featured` and another, across a band; and
- * a lone teaser of `cards` beside a quotation, where it fills its column. Each is made in the widths of the widest place
- * a list may stand in, which a presentation cannot know, and the section around it writes its sizes there (issue #44);
- * the other places are placeRows()'. Each for a photo of 3:2, which its 16:9 crop draws as wide as its card.
+ * a lone teaser of `cards` beside a quotation, where it fills its column. Each is made in the widths and sizes of its
+ * place, which the section around the list tells its presentation (issue #47); the other places are placeRows()'. Each
+ * for a photo of 3:2, which its 16:9 crop draws as wide as its card.
  * @param {object} r A design file's `resolved`.
  * @returns {{ key: string, picture: string, counts?: number[], widths: number[], sizes: string }[]}
  */
 export function teaserRows(r) {
-  // Each teaser's picture with the sizes of `place` and the widths of the widest place, in which the presentation makes it.
-  const inPlace = (presentation, count, place) => {
-    const photos = Array(count).fill(SHOWN_RATIO);
-    const widest = teaserPictures(r, presentation, count, photos);
-    return teaserPictures(r, presentation, count, photos, { place }).map(({ sizes }, at) => ({ widths: widest[at].widths, sizes }));
-  };
+  // Each teaser's picture in `place`, which a section tells the presentation as it renders the list's slot.
+  const inPlace = (presentation, count, place) => teaserPictures(r, presentation, count, Array(count).fill(SHOWN_RATIO), { place })
+    .map(({ widths, sizes }) => ({ widths, sizes }));
   const rows = byCounts((count) => inPlace('filtered', count, 'across')[0]).map(({ counts, widths, sizes }) => ({ key: `teaser-${counts.join('-')}`, picture: 'teaser', counts, widths, sizes }));
   const [first, other] = inPlace('featured', 2, 'across');
   rows.push({ key: 'teaser-lone', picture: 'teaser-lone', ...inPlace('cards', 1, 'columns')[0] }, { key: 'featured-first', picture: 'featured-first', ...first }, { key: 'featured-other', picture: 'featured-other', ...other });

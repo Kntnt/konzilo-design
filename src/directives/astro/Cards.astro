@@ -5,8 +5,8 @@
 import { contextOf, renderedSlots } from '../render/context.js';
 import { blockSlots, renderDirective } from '../render/render.js';
 
-const { content, 'data-konzilo-block': block, ...attributes } = Astro.props;
+const { content, place, 'data-konzilo-block': block, ...attributes } = Astro.props;
 const ctx = contextOf(Astro);
-const slots = await renderedSlots(Astro, blockSlots('cards', attributes, content, ctx));
+const slots = await renderedSlots(Astro, blockSlots('cards', attributes, content, ctx, { place }));
 ---
-<Fragment set:html={renderDirective('cards', attributes, content, ctx, { block, slots })} />
+<Fragment set:html={renderDirective('cards', attributes, content, ctx, { block, slots, place })} />

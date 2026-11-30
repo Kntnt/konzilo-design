@@ -5,7 +5,7 @@
 //
 // Plain JavaScript with no import of Astro's or the core's: the presentation's component hands it Astro's getEntry() and
 // getImage() (Cards.astro, Featured.astro, Filtered.astro), and the tests their own.
-import { masterWidths, ratioFrom, teaserPictures } from '../konzilo/images.js';
+import { isPlace, masterWidths, ratioFrom, teaserPictures } from '../konzilo/images.js';
 import { DESIGN_PRESENTATIONS } from '../konzilo/directives.js';
 import { iconHtml } from '../directives/icons.js';
 import { surfaceOf } from '../directives/surfaces.js';
@@ -228,21 +228,26 @@ async function filtered(posts, teasers, { ctx, options, list, settled }) {
  * list has pages, after its cards, and the list's text in place of them where it matches nothing.
  * @param {'cards' | 'featured' | 'filtered'} name
  * @param {object} props What the core hands the presentation: `posts`, `options`, `empty`, `pager`, `list`,
- *   `settled` and, in the live preview, `data-konzilo-block`.
+ *   `settled`, `place`, where the part around the list says where it stands (isPlace()), and, in the live preview,
+ *   `data-konzilo-block`.
  * @param {object} ctx The page's context.
  * @param {{ getEntry?: Function, getImage?: Function }} [astro] Astro's getEntry() and getImage().
  * @returns {Promise<string>}
  */
 export async function presentationHtml(name, props, ctx, { getEntry, getImage } = {}) {
   if (!PRESENTATIONS.includes(name)) throw new Error(`@kntnt/konzilo-design has no presentation ${name}; it has ${PRESENTATIONS.join(', ')}.`);
-  const { posts = [], options = {}, empty, pager, list, settled } = props;
+  const { posts = [], options = {}, empty, pager, list, settled, place: given } = props;
   const block = props['data-konzilo-block'];
   const root = (...content) => withMark(tag('div', { class: 'kn-post-list', 'data-kn-presentation': name }, ...content), block);
   if (posts.length === 0) return root(empty ? tag('p', {}, escapeText(empty)) : '');
   const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
   // Each teaser's picture as wide as the design draws it in this post-list presentation with so many posts, by its
-  // proportions.
-  const pictures = teaserPictures(ctx.design.resolved, name, posts.length, posts.map((post) => ratioOf(teaserImageOf(post.entry))));
+  // proportions, in the place the part around the list says it stands in, and where none says, or says a place that is
+  // none of this package's, the widest place a list stands in (issue #47).
+  const known = given === undefined || isPlace(given);
+  if (!known) ctx.warn(`a post list's presentation ${name} was given the place ${JSON.stringify(given)}, which is none of this package's: it makes its teasers' pictures for the widest place a list stands in`);
+  const place = known ? given : undefined;
+  const pictures = teaserPictures(ctx.design.resolved, name, posts.length, posts.map((post) => ratioOf(teaserImageOf(post.entry))), { place });
   const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, taxonomies, picture: pictures[at] })));
   if (name === 'featured') {
     return root(tag('div', { class: 'kn-featured' }, teasers.map((teaser, at) => teaserCard(teaser, { ground: ctx.ground, type: at === 0 ? 'heading-3' : 'heading-5' }))), pagerHtml(pager));
