@@ -9,7 +9,7 @@ export const componentPages = [
   ['sections', ['Band', 'Section', 'Text and Image', 'CTA Band', 'Key Figures'], ['band', 'section-pictures', 'text-image', 'cta-band'], ['text-image-start']],
   ['text', ['Body Text', 'Heading Group', 'Reading Area', 'Table of Contents', 'Accordion', 'Quotation', 'Callout', 'Table', 'Tabs'], ['body-text', 'reading-area', 'accordion', 'quotation', 'callout', 'table', 'tabs'], ['callout-more', 'accordion-more', 'table-more']],
   ['buttons', ['Button and Link Group', 'Link', 'Icon'], ['button-default', 'icon'], ['buttons', 'links']],
-  ['cards', ['Card', 'Content Card and Content Row', 'Card Grid'], ['card', 'card-person', 'content-card'], ['card-unplated', 'card-grid']],
+  ['cards', ['Card', 'Content Card and Content Row', 'Card Grid', 'Timeline'], ['card', 'card-person', 'content-card', 'timeline'], ['card-unplated', 'card-grid']],
   ['media', ['Figure', 'Video Player', 'Embed'], ['figure', 'embed'], []],
   ['finding', ['Content Loop', 'Visitor Filters', 'Pagination'], ['content-loop', 'visitor-filters', 'search', 'pagination'], []],
   ['forms', ['Form', 'Field', 'Consent Banner'], ['form', 'consent-banner'], ['form-more', 'form-states', 'form-brand']],
