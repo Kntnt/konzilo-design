@@ -10,15 +10,11 @@
 // nodes as `text`, `strong`, `em`, `link { href }`, `image { alt, src }` and the like. A component of a site's own, which
 // this package does not know, passes; a site with components of its own names a module of its own, which may ask this.
 //
-// Each reason says what would otherwise be dropped or drawn wrong. The renderer draws every part but a section's body
-// from the core's tree, where the core has drawn no post list, form or component of a site's own; until the core can draw
-// a part of a tree for a design (its issue #55), they stand only directly in a section.
-import components from './components.json' with { type: 'json' };
+// Each reason says what would otherwise be dropped or drawn wrong. A post list, a form and a component of a site's own
+// stand anywhere: a part takes each through its block's slot, as the core draws it (render.js, throughSlot()).
 import { seriesItems } from './items.js';
 import { markerAttributes } from './markers.js';
 import { sectionParts } from './section.js';
-
-const OWN = new Set(Object.keys(components));
 
 const textOf = (nodes = []) => nodes.map((node) => (node.type === 'text' || node.type === 'code' ? node.value : textOf(node.children))).join('');
 const quoted = (text) => `“${text.replace(/\s+/g, ' ').trim()}”`;
@@ -39,19 +35,8 @@ function inlineOf(block) {
   return [];
 }
 
-// What a part drawn from its tree cannot hold: a post list, a form and a component of a site's own, by what each is.
-function foreign(blocks, part) {
-  const reasons = [];
-  for (const block of blocks) {
-    if (!isDirective(block)) continue;
-    const what = block.name === 'post-list' ? 'a post list' : block.name === 'form' ? 'a form' : OWN.has(block.name) ? null : `the component ${block.name}`;
-    if (what) reasons.push(`${part} cannot hold ${what} yet, since only a section can hold one directly: put it in a section of its own.`);
-  }
-  return reasons;
-}
-
 function hero(blocks) {
-  const reasons = foreign(blocks, 'An opening');
+  const reasons = [];
   if (blocks.some(isHeading)) reasons.push('An opening holds no heading of its own: it shows the post\'s title as its heading. Write the heading as the title, or the words as a paragraph.');
   if (blocks.some((block) => block.type === 'gallery')) reasons.push('An opening holds its pictures one to a paragraph: a logo before its text and its picture last. A gallery cannot stand in it.');
   const pictures = blocks.filter((block) => block.type === 'image').length;
@@ -108,7 +93,7 @@ function section(attributes, blocks) {
 const itemText = (item) => quoted(textOf(item.children) || '…');
 
 function list(attributes, blocks) {
-  const reasons = foreign(blocks, 'A styled list');
+  const reasons = [];
   const lists = blocks.filter((block) => block.type === 'list');
   if (lists.length !== 1) {
     reasons.push(lists.length === 0
@@ -171,20 +156,20 @@ function figureFault(item) {
   return null;
 }
 
-// A form's items, and the reasons for one with no heading to begin them at.
-const NAMES = {
-  cards: ['Cards', 'Cards begin at their headings, each card at one, and these have none.'],
-  accordion: ['An accordion', 'An accordion\'s items begin at their headings, each item at one, and this has none.'],
-  tabs: ['Tabs', 'Tabs begin at their headings, each tab at one, and these have none.'],
-  toc: ['A table of contents', 'A table of contents lists the headings that follow its label, and this has none.'],
-  choice: ['A choice', 'A choice\'s answers begin at their headings, each answer at one, and this has none.'],
+// The reason for a form with no heading to begin its items at.
+const NONE = {
+  cards: 'Cards begin at their headings, each card at one, and these have none.',
+  accordion: 'An accordion\'s items begin at their headings, each item at one, and this has none.',
+  tabs: 'Tabs begin at their headings, each tab at one, and these have none.',
+  toc: 'A table of contents lists the headings that follow its label, and this has none.',
+  choice: 'A choice\'s answers begin at their headings, each answer at one, and this has none.',
 };
 
 function form(name, attributes, blocks) {
-  const [part, none] = NAMES[name];
-  const reasons = foreign(blocks, part);
+  const none = NONE[name];
+  const reasons = [];
   const { intro, items } = seriesItems(blocks, { levelOf, kindOf, leading: name === 'cards' });
-  if (items.length === 0) return [...reasons, none];
+  if (items.length === 0) return [none];
   if (name === 'choice' && items.length < 2) reasons.push('A choice offers at least two answers, each at a heading, and this offers one.');
   if (name === 'toc' && (intro.length > 1 || (intro.length === 1 && intro[0].type !== 'paragraph'))) {
     reasons.push('A table of contents takes one paragraph before its first heading, its label, and nothing else there.');
@@ -218,7 +203,6 @@ export function componentProblems(name, attributes = {}, blocks = []) {
   switch (name) {
     case 'hero': return hero(own);
     case 'section': return section(attributes ?? {}, own);
-    case 'aside': return foreign(own, 'A fact box');
     case 'list': return list(attributes ?? {}, own);
     case 'cards':
     case 'accordion':

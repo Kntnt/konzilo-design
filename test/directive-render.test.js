@@ -8,7 +8,7 @@ import { htmlToHast } from 'satteri';
 import { bodyHtml, renderBody, renderMarkdown, testDesign, treeOf } from './helpers/konzilo-body.js';
 import { render } from './helpers/render.js';
 import { pageContext, designPage, contextOf } from '../src/directives/render/context.js';
-import { DIRECTIVES, bodyFromSlot, groupEyebrows, renderDirective, withMark } from '../src/directives/render/render.js';
+import { DIRECTIVES, blockSlots, groupEyebrows, raisedHtml, renderDirective, withMark } from '../src/directives/render/render.js';
 import { toHtml } from '../src/directives/render/html.js';
 import { topElements } from '../src/directives/render/scan.js';
 import { iconHtml } from '../src/directives/icons.js';
@@ -330,15 +330,50 @@ For a small space.
   assert.deepEqual(warnings, []);
 });
 
-test('bodyFromSlot counts the core\'s elements where no marks are, and finds the first block\'s mark where they are', () => {
-  const ctx = pageContext({ design: testDesign(), title: 'T' });
-  const tree = htmlToHast('<figure><img src="a.webp" alt="A"></figure><h2 id="h">H</h2><p>Rest</p>', { fragment: true }).children;
-  const slot = '<figure><button><img src="a.webp" alt="A"></button></figure><dialog></dialog>\n<h2 id="h">H</h2>\n<p>Rest</p>';
-  assert.equal(bodyFromSlot(slot, tree, 2, ctx), '<p>Rest</p>');
-  assert.equal(bodyFromSlot(slot, tree, 3, ctx), '');
-  const marked = htmlToHast('<figure data-konzilo-block="1.0"><img src="a.webp" alt="A"></figure><h2 data-konzilo-block="1.1">H</h2><p data-konzilo-block="1.2">Rest</p>', { fragment: true }).children;
-  // A site's form component of two roots in the head's place cannot shift the cut where the marks are.
-  assert.equal(bodyFromSlot('<p class="extra"></p><figure data-konzilo-block="1.0"></figure><dialog></dialog><h2 data-konzilo-block="1.1">H</h2><p data-konzilo-block="1.2">Rest</p>', marked, 2, ctx), '<p data-konzilo-block="1.2">Rest</p>');
+test('a section takes each block of its body from its slot, the media and head from its tree, and draws its body from the tree where the core gives no slots', () => {
+  const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
+  const tree = htmlToHast('<figure><img src="a.webp" alt="A"></figure>\n<h2 id="h">H</h2>\n<div data-directive="form" data-name="contact"></div>\n<p>Rest</p>', { fragment: true });
+  // The media and the head are drawn from the tree, so the section asks for the slots of its body's blocks alone, by
+  // their indexes in the tree, white space among them.
+  assert.deepEqual(blockSlots('section', {}, tree, ctx), ['block-4', 'block-6']);
+  const drawn = renderDirective('section', {}, tree, ctx, { slots: { 'block-4': '<form class="konzilo-form"></form>', 'block-6': '<p>Rest</p>' } });
+  assert.match(drawn, /<div class="kn-section-body kn-body-text"><form class="konzilo-form"><\/form>\n<p>Rest<\/p><\/div>/);
+  assert.doesNotMatch(drawn, /data-directive/);
+  // Without its slots, as the core gives none where raw HTML in the body reads otherwise than its tree, the body is the
+  // tree's, the form its plain rendering.
+  assert.match(renderDirective('section', {}, tree, ctx), /<div class="kn-section-body kn-body-text"><div data-directive="form" data-name="contact"><\/div><p>Rest<\/p><\/div>/);
+  // A leaf, and a container whose blocks need none of the core's drawing, ask for none.
+  assert.deepEqual(blockSlots('eyebrow', {}, htmlToHast('A label', { fragment: true }), ctx), []);
+  assert.deepEqual(blockSlots('accordion', {}, htmlToHast('<h3 id="q">Q</h3><p>A.</p>', { fragment: true }), ctx), []);
+  // Asking draws a copy of the tree: the tree, ids and warnings stay untouched.
+  const tabs = htmlToHast('<h3 id="one">One</h3><h4 id="more">More</h4><div data-directive="form" data-name="contact"></div>', { fragment: true });
+  const before = JSON.stringify(tabs);
+  assert.deepEqual(blockSlots('tabs', {}, tabs, ctx), ['block-2']);
+  assert.equal(JSON.stringify(tabs), before);
+  assert.equal(ctx.id('tabs'), 'tabs-1');
+});
+
+test('under a tab or an answer, the headings in what a slot drew are raised a level, as the tree\'s are', () => {
+  assert.equal(raisedHtml('<aside class="kn-fact-box"><h3 class="kn-fact-box-heading" id="x">X</h3><h2>Kept</h2><div><h6>Six</h6></div></aside><script>"<h4>"</script>'),
+    '<aside class="kn-fact-box"><h2 class="kn-fact-box-heading" id="x">X</h2><h2>Kept</h2><div><h5>Six</h5></div></aside><script>"<h4>"</script>');
+  const html = page(md`:::::choice
+
+### Yes
+
+::::aside
+
+### In short
+
+Words.
+
+::::
+
+### No
+
+Words.
+
+:::::`);
+  assert.match(html, /<div class="kn-choice-panel" data-kn-surface="raised"><aside class="kn-fact-box" data-kn-surface="tint"><h2 class="kn-fact-box-heading" data-kn-type="heading-5" id="in-short">In short<\/h2>/);
 });
 
 test('in a body the core drew, eyebrows right before a heading join it in a heading group, and a list\'s label does not', () => {
@@ -359,10 +394,11 @@ test('an aside is a fact box on its plate, with its label, its small heading and
 
 :::`);
   assert.equal(part(html, 'kn-fact-box'), '<aside class="kn-fact-box" id="in-short" data-kn-surface="tint"><p class="kn-fact-box-label" data-kn-type="label">In short</p><h3 class="kn-fact-box-heading" data-kn-type="heading-5">In short</h3><ul>\n<li>Water early.</li>\n<li>Mulch.</li>\n</ul></aside>');
-  // Within a part drawn from its tree, a plate stands on the plate around it: a fact box on a tinted plate takes the
-  // raised one, and a card that is a link on a raised answer the page's. What the core draws in a section's slot finds its
-  // ground by CSS (docs/spec/plates.md).
-  assert.match(page(md`::::choice
+  // A part drawn through a slot is drawn by its own component, which knows nothing of the plate around it, so it takes
+  // the Surface it takes on the page, and the stylesheet finds its ground (docs/spec/plates.md, A plate finds its
+  // ground): a card that is a link on a raised answer stands raised in the HTML. Drawn from the tree, where the core
+  // gives no slot, it stands on the plate around it, the page's.
+  const choice = md`::::choice
 
 ### One
 
@@ -380,7 +416,10 @@ Facts.
 
 :::
 
-::::`), /<div class="kn-choice-panel" data-kn-surface="raised"><aside class="kn-fact-box" data-kn-surface="tint">.*<div class="kn-choice-panel" data-kn-surface="raised"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="page">/s);
+::::`;
+  assert.match(page(choice), /<div class="kn-choice-panel" data-kn-surface="raised"><aside class="kn-fact-box" data-kn-surface="tint">.*<div class="kn-choice-panel" data-kn-surface="raised"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised">/s);
+  const { attributes, content } = treeOf(choice);
+  assert.match(renderDirective('choice', attributes, content, pageContext({ design: testDesign(), title: 'T' })), /<div class="kn-choice-panel" data-kn-surface="raised"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="page">/);
 });
 
 test('a list is drawn by its type: markers, description, values, logos and actions with a known service', () => {
@@ -541,6 +580,13 @@ Its text.
   // A picture with versions: the mask reads the narrowest, which covers a symbol's box at any density.
   const versions = renderDirective('cards', { symbol: 'item' }, htmlToHast('<h3>A heading</h3><p><img src="/_astro/m_1600.webp" srcset="/_astro/m_720.webp 720w, /_astro/m_360.webp 360w, /_astro/m_1600.webp 1600w" alt="A mark" width="1600" height="1600"></p>', { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
   assert.match(versions, /<span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/_astro\/m_360\.webp&quot;\)"><img src="\/_astro\/m_1600\.webp" srcset="[^"]+"[^>]* alt/);
+  // A symbol beside a block the card takes through its slot: the symbol is drawn from the tree, in the accent, and only
+  // the form's slot is asked for, so the core draws no lightbox for the symbol.
+  const beside = htmlToHast('<h3>Signed up</h3><p><img src="/media/s.svg" alt="A symbol"></p><div data-directive="form" data-name="contact"></div>', { fragment: true });
+  const ctx = pageContext({ design: testDesign(), title: 'T' });
+  assert.deepEqual(blockSlots('cards', { symbol: 'item' }, beside, ctx), ['block-2']);
+  assert.match(renderDirective('cards', { symbol: 'item' }, beside, ctx, { slots: { 'block-2': '<form class="konzilo-form" data-name="contact" data-from-slot></form>' } }),
+    /<article class="kn-card"><span class="kn-card-symbol kn-one-colour" style="--kn-one-colour-shape: url\(&quot;\/media\/s\.svg&quot;\)"><img src="\/media\/s\.svg" alt><\/span><h3 class="kn-card-heading"[^>]*>Signed up<\/h3><form class="konzilo-form" data-name="contact" data-from-slot><\/form><\/article>/);
 });
 
 test('a card\'s picture and eyebrow are its own written before its heading or after it', () => {
@@ -685,7 +731,7 @@ Words.
   assert.match(html, /<div class="kn-accordion" data-kn-accordion-mode="multiple"><details class="kn-accordion-item"><summary/);
   assert.match(html, /<div class="kn-tabs" role="group" aria-labelledby="tabs-1"><div class="kn-tabs-label" id="tabs-1"><p data-kn-type="label">Our plans<\/p><\/div><details class="kn-tabs-item" name="tabs-1" open><summary class="kn-tabs-tab">Small<\/summary><div class="kn-tabs-panel"><div class="kn-tabs-text"><p>A balcony\.<\/p><h3 id="what-you-get">What you get<\/h3><\/div><div class="kn-tabs-parts"><div class="kn-accordion" data-kn-accordion-mode="multiple"><details class="kn-accordion-item"><summary class="kn-accordion-summary"><h3 class="kn-accordion-label"/);
   assert.match(html, /<details class="kn-tabs-item" name="tabs-1"><summary class="kn-tabs-tab">Large<\/summary><div class="kn-tabs-panel"><p>An acre\.<\/p><\/div><\/details>/);
-  assert.match(html, /<div class="kn-choice" role="group" aria-labelledby="choice-1"><div class="kn-choice-label" id="choice-1"><p>Do you have a garden\?<\/p><\/div><details class="kn-choice-item" name="choice-1"><summary class="kn-choice-answer" data-kn-surface="raised">Yes<\/summary><div class="kn-choice-panel" data-kn-surface="raised"><h3 id="then-plan-it">Then plan it<\/h3><p>Words\.<\/p><\/div><\/details><details class="kn-choice-item" name="choice-1"><summary class="kn-choice-answer" data-kn-surface="raised">No<\/summary><div class="kn-choice-panel"><div data-directive="form" data-name="contact"><\/div><\/div><\/details><\/div>/);
+  assert.match(html, /<div class="kn-choice" role="group" aria-labelledby="choice-1"><div class="kn-choice-label" id="choice-1"><p>Do you have a garden\?<\/p><\/div><details class="kn-choice-item" name="choice-1"><summary class="kn-choice-answer" data-kn-surface="raised">Yes<\/summary><div class="kn-choice-panel" data-kn-surface="raised"><h3 id="then-plan-it">Then plan it<\/h3><p>Words\.<\/p><\/div><\/details><details class="kn-choice-item" name="choice-1"><summary class="kn-choice-answer" data-kn-surface="raised">No<\/summary><div class="kn-choice-panel"><form class="konzilo-form" data-name="contact"><\/form><\/div><\/details><\/div>/);
   assert.match(html, /<div class="kn-reading-area" data-kn-side="start" data-kn-stack="before"><div class="kn-reading-area-aside"><aside class="kn-aside-block" data-kn-sticky="true"><nav class="kn-toc" aria-labelledby="toc-1" data-kn-type="small" data-kn-follow><p class="kn-toc-label" id="toc-1" data-kn-type="heading-6">In depth<\/p><ol role="list"><li><a href="#the-first-part">The first part<\/a><\/li><li><a href="#the-second-part">The second part<\/a><\/li><\/ol><\/nav><\/aside><\/div><div class="kn-reading-area-flow"><h3 id="the-first-part">The first part<\/h3><p>Words\.<\/p><h3 id="the-second-part">The second part<\/h3><p>Words\.<\/p><\/div><\/div>/);
   const found = ids(html);
   assert.deepEqual(found, [...new Set(found)], 'every id once on the page');
@@ -695,6 +741,83 @@ Words.
 ### One
 
 ::::`, { words: { contents: 'Innehåll' } }), /<nav class="kn-toc" aria-label="Innehåll"/);
+});
+
+test('an item draws a form, a post list, a site\'s own component and a picture with its lightbox through the core\'s slots, at any depth', () => {
+  const markdown = md`::::::section
+
+:::::choice
+
+Shall we write to you?
+
+### Yes
+
+::form{name="contact"}
+
+### No
+
+Then we will not.
+
+:::::
+
+:::::cards
+
+### Latest
+
+::post-list{type="article" presentation="cards"}
+
+### Older
+
+In the archive.
+
+:::::
+
+:::::tabs
+
+### Notes
+
+::note[A note of the site's own]
+
+### More
+
+Words.
+
+:::::
+
+:::::accordion
+
+### A picture
+
+![A bed](/media/bed.webp)
+
+### A form in a fact box
+
+::::aside
+
+::form{name="contact"}
+
+::::
+
+:::::
+
+::::::`;
+  const warnings = [];
+  const html = page(markdown, { warn: (message) => warnings.push(message) });
+  assert.deepEqual(warnings, []);
+  assert.doesNotMatch(html, /data-directive=/);
+  // A panel of only a form takes no Surface.
+  assert.match(html, /<summary class="kn-choice-answer" data-kn-surface="raised">Yes<\/summary><div class="kn-choice-panel"><form class="konzilo-form" data-name="contact"><\/form><\/div>/);
+  assert.match(html, /<h3 class="kn-card-heading" data-kn-type="heading-5" id="latest">Latest<\/h3><div class="test-post-list" data-presentation="cards"><\/div><\/article>/);
+  assert.match(html, /<summary class="kn-tabs-tab">Notes<\/summary><div class="kn-tabs-panel"><p class="test-own" data-component="note">A note of the site's own<\/p><\/div>/);
+  assert.match(html, /<div class="kn-body-text kn-accordion-content"><figure><img src="\/media\/bed\.webp" alt="A bed"><\/figure><dialog class="konzilo-modal konzilo-lightbox"/);
+  assert.match(html, /<div class="kn-body-text kn-accordion-content"><aside class="kn-fact-box" data-kn-surface="tint"><form class="konzilo-form" data-name="contact"><\/form><\/aside><\/div>/);
+  // In the live preview every block keeps its mark, and no element carries two.
+  const preview = page(markdown, { preview: true });
+  assert.equal(unmarked(preview), html);
+  for (const [element, mark] of [['form', '0.0.2'], ['div class="test-post-list"', '0.1.1'], ['p class="test-own"', '0.2.1'], ['figure', '0.3.1'], ['aside', '0.3.3'], ['form', '0.3.3.0']]) {
+    assert.match(preview, new RegExp(`<${element}[^>]* data-konzilo-block="${mark.replaceAll('.', '\\.')}"`), `${element} ${mark}`);
+  }
+  assert.doesNotMatch(preview, /data-konzilo-block="[^"]*"[^>]*data-konzilo-block=/);
 });
 
 test('every block given a mark keeps it, and each part\'s own mark stands on its root where no block\'s does', () => {
@@ -816,8 +939,21 @@ test('the components draw what the renderer draws, with the page\'s context from
 Body text.
 
 :::`);
-  const drawn = await render('directives/astro/Section', { content: section.content, surface: 'raised' }, { default: '<h2 id="head">Head</h2>\n<p>Body text.</p>' }, { locals });
-  assert.equal(drawn.trim(), '<section class="kn-band kn-section" data-kn-surface="raised"><div class="kn-band-content"><header class="kn-section-head"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-2" id="head">Head</h2></hgroup></header><div class="kn-section-body kn-body-text"><p>Body text.</p></div></div></section>');
+  // A section asks the core for the slot of each block of its body, here the paragraph after the heading, and draws it as
+  // the slot holds it.
+  const drawn = await render('directives/astro/Section', { content: section.content, surface: 'raised' }, { default: '<h2 id="head">Head</h2>\n<p>Body text.</p>', 'block-0': '<h2 id="head">Not asked for</h2>', 'block-1': '<p>Body text, as the core drew it.</p>' }, { locals });
+  assert.equal(drawn.trim(), '<section class="kn-band kn-section" data-kn-surface="raised"><div class="kn-band-content"><header class="kn-section-head"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-2" id="head">Head</h2></hgroup></header><div class="kn-section-body kn-body-text"><p>Body text, as the core drew it.</p></div></div></section>');
+  // An item's form through its slot, as the core drew it.
+  const tabs = treeOf(md`::::tabs
+
+### One
+
+::form{name="contact"}
+
+### Two
+
+::::`);
+  assert.match(await render('directives/astro/Tabs', { content: tabs.content }, { 'block-1': '<form class="konzilo-form"></form>' }, { locals }), /<summary class="kn-tabs-tab">One<\/summary><div class="kn-tabs-panel"><form class="konzilo-form"><\/form><\/div>/);
   assert.match(await render('directives/astro/Breadcrumbs', {}, undefined, { locals }), /<nav class="kn-breadcrumbs"/);
   const eyebrow = treeOf('::eyebrow[A *label*]');
   assert.equal((await render('directives/astro/Eyebrow', { content: eyebrow.content }, undefined, { locals })).trim(), '<p data-kn-type="label">A <em>label</em></p>');
