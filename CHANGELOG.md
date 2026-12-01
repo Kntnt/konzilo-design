@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] – 2026-12-01
+
 ### Added
 
 - A term's image, as the Konzilo core hands it from the release that gives terms images, `data.image`, `{ src, alt, focalPoint? }`, is drawn as a round portrait. On a term's page, such as an author's, `TermOpening` draws it between the trail and the heading group, 6rem across, with its alt text, a term of any taxonomy alike. In an article's opening, `ArticleOpening` takes `authors`, the core's `authorsOf()`, and draws each author's portrait before the name in the byline, 1.5rem across, in the middle of the line, inside the link to the author's page where there is one, its alt text empty since the name follows; the line's words and its • are as before. Each is made by `getImage()` in the widths and `sizes` of its square box, `portraitPicture(image, ctx, place, getImage)` and `portraitPictureOf(resolved, place, { ratio })`, cropped to cover it round the image's focal point, written as `data-kn-focal-x` and `data-kn-focal-y` in steps of a tenth, which the new `portrait.css` reads, since no inline style may say it. A term without an image, and a byline whose template gives no `authors`, are drawn exactly as before. `docs/spec/directives.md`, `konzilo.md`, `names.md` and DESIGN.md's Article and new Term Page describe it. This builds issue #54.
