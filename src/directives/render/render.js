@@ -172,26 +172,28 @@ function seriesAt(html, element) {
 }
 
 // A post list of `rows` (issue #12): each row's picture, the <img> in its `.kn-content-picture`, or null for a row without
-// one, as a series' pictures.
+// one, as a series' pictures, and whether it is a document's cover, its box `data-kn-cover` (issue #45). A year's label
+// in a grouped list is an item with no picture.
 function rowsAt(html, element) {
   const rows = childElements(html, element).find((one) => hasClass(one, 'kn-content-rows'));
   if (!rows) return null;
-  const pictures = childElements(html, rows).map((item) => {
+  const boxes = childElements(html, rows).map((item) => {
     const row = childElements(html, item).find((one) => hasClass(one, 'kn-content-row'));
-    const box = row ? childElements(html, row).find((one) => hasClass(one, 'kn-content-picture')) : null;
-    return box ? childElements(html, box).find((one) => one.name === 'img') ?? null : null;
+    return row ? childElements(html, row).find((one) => hasClass(one, 'kn-content-picture')) ?? null : null;
   });
-  return { list: 'rows', behind: false, person: false, pictures };
+  const pictures = boxes.map((box) => (box ? childElements(html, box).find((one) => one.name === 'img') ?? null : null));
+  const covers = boxes.map((box) => !!box && Object.hasOwn(box.attributes, 'data-kn-cover'));
+  return { list: 'rows', behind: false, person: false, pictures, covers };
 }
 
 // The sizes of each picture of a series in `place`: a card's by its series' number of cards, behind the text or not, a
-// person's portrait cropped to a square, and a teaser's by its presentation and the number its list asked for, as the
-// presentation works them out, each by its own proportions, from its width and height; none for a picture with no
+// person's portrait cropped to a square, and a teaser's by its presentation and the number its list asked for, a row's
+// cover whole (issue #45), as the presentation works them out, each by its own proportions, from its width and height; none for a picture with no
 // versions, which keeps what it has.
-function seriesSizes({ list, number, behind, person, pictures }, r, place) {
+function seriesSizes({ list, number, behind, person, pictures, covers }, r, place) {
   const count = pictures.length;
   if (!list) return pictures.map((image) => (image ? imageSizes(image.attributes, r, 'series', { count, behind, person, place }).sizes : undefined));
-  const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { place, number });
+  const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { place, number, covers });
   return pictures.map((image, at) => (image?.attributes.srcset && drawn[at] ? drawn[at].sizes : undefined));
 }
 

@@ -21,7 +21,7 @@ import { defaultInputs, resolve as resolveDesign, DESIGN_FORMAT } from '../src/g
 import { MATH } from '../src/fonts/catalog.js';
 import { copyFonts } from '../src/konzilo/fonts.js';
 import { imageContexts } from '../src/konzilo/index.js';
-import { heroPictureOf, pictureSizes, ratioFrom, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
+import { heroPictureOf, masterWidths, pictureSizes, ratioFrom, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
 import { iconHtml } from '../src/directives/icons.js';
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
@@ -45,6 +45,8 @@ const description = {
   types: {
     page: { collection: 'pages', hierarchical: true, address: '/pages/{path}/', elements: ELEMENTS },
     article: { collection: 'articles', address: '/articles/{slug}/', elements: ['paragraph', 'heading', 'list', 'aside', 'image', 'gallery'] },
+    // A type of the site's own whose posts name documents of the document library (issue #45).
+    report: { label: 'Report', plural: 'Reports', collection: 'reports', address: '/reports/{slug}/', elements: ['paragraph'], fields: { date: {}, excerpt: {}, documents: { label: 'Documents', type: 'document', control: 'document' } } },
   },
   taxonomies: { category: { address: '/category/{slug}/' }, topics: { address: '/topic/{slug}/' } },
   search: { address: '/search/' },
@@ -52,7 +54,7 @@ const description = {
     cards: { label: 'Cards' },
     featured: { label: 'Featured' },
     filtered: { label: 'Filtered', options: { filters: { label: 'Filters', type: 'string', control: 'text' } } },
-    rows: { label: 'Rows', options: { pictures: { label: 'Pictures', type: 'boolean', control: 'toggle' } } },
+    rows: { label: 'Rows', options: { pictures: { label: 'Pictures', type: 'boolean', control: 'toggle' }, group: { label: 'Group', type: 'string', control: 'select', options: ['year'] } } },
   },
   images: { smallestWidth: 400, displayWidth: 1280 },
   forms: { contact: { label: 'Write to us', fields: [{ name: 'email', label: 'Email', kind: 'email', required: true }] } },
@@ -285,6 +287,29 @@ const ROWS = md`::::section
 ::post-list{type="article" number="3" leaveOutShown="false" presentation="rows" pictures="true"}
 
 ::::`;
+
+// A list of reports in rows across a band, grouped by year, with pictures (issue #45): each report's documents under its
+// text, and its first document's cover where it has no picture of its own.
+const REPORTS = md`::::section
+
+## Reports
+
+::post-list{type="report" number="5" presentation="rows" pictures="true" group="year"}
+
+::::`;
+// The documents the reports name, each with its facts as the core publishes them, `documents/<slug>.json`, and a cover,
+// one master of an upright page, where it has one; a notice's has none.
+const DOCUMENTS = [
+  ['prospectus-2026', 'Prospectus', 2418204, true],
+  ['supplement-2026', 'Supplementary prospectus', 812000, true],
+  ['annual-2025', 'Annual report 2025', 4100000, true],
+  ['notice-2025', 'Notice', 98000, false],
+];
+const REPORT_POSTS = [
+  ['share-issue-2026', 'Share issue 2026', '2026-05-04', ['prospectus-2026', 'supplement-2026']],
+  ['annual-report-2025', 'Annual report 2025', '2026-03-12', ['annual-2025']],
+  ['notice-2025', 'A notice to members', '2025-04-20', ['notice-2025']],
+];
 
 // What an item holds that only the core draws, each through its block's slot (issue #16): a form in a choice's answer,
 // a post list in a card, a component of the site's own in a tab, a picture with its lightbox in an accordion's answer,
@@ -771,7 +796,7 @@ before(async () => {
     '',
   ].join('\n'));
   mkdirSync(join(site, 'content/media'), { recursive: true });
-  copyFileSync(join(core, 'site-template/demo-content/media/every-element-898a545757.webp'), join(site, 'content/media', PICTURE));
+  copyFileSync(join(core, 'site-template/demo-content/media/golden-harbours-and-the-harbour-898a545757.webp'), join(site, 'content/media', PICTURE));
   write('content/pages/garden.md', page('Planning a garden', GARDEN));
   write('content/pages/legal.md', page('What we keep about you', LEGAL));
   write('content/pages/formulas.md', page('Formulas', FORMULAS));
@@ -786,6 +811,22 @@ before(async () => {
   write('content/pages/journal.md', page('From the journal', JOURNAL));
   write('content/pages/one.md', page('The latest', ONE));
   write('content/pages/rows.md', page('In rows', ROWS));
+  // The reports and their documents (issue #45): each document's PDF and facts, its cover an upright page, 1240 × 1754.
+  write('content/pages/reports.md', page('Reports', REPORTS));
+  const sharp = createRequire(join(core, 'package.json'))('sharp');
+  const coverBytes = await sharp({ create: { width: 1240, height: 1754, channels: 3, background: { r: 247, g: 245, b: 239 } } }).webp().toBuffer();
+  const coverName = masterName('cover', coverBytes, 'webp');
+  writeFileSync(join(site, 'content/media', coverName), coverBytes);
+  mkdirSync(join(site, 'content/documents'), { recursive: true });
+  for (const [slug, title, size, cover] of DOCUMENTS) {
+    const pdf = Buffer.from(`%PDF-1.4\n% ${title}\n%%EOF\n`);
+    writeFileSync(join(site, `content/documents/${slug}.pdf`), pdf);
+    const facts = { title, type: 'pdf', size, pages: 12, hash: createHash('sha256').update(pdf).digest('hex'), cover: cover ? { src: `../media/${coverName}`, alt: '' } : null };
+    write(`content/documents/${slug}.json`, `${JSON.stringify(facts, null, 2)}\n`);
+  }
+  for (const [slug, title, day, documents] of REPORT_POSTS) {
+    write(`content/reports/${slug}.md`, ['---', `title: "${title}"`, `date: ${day}T08:00:00Z`, `excerpt: "On ${title.toLowerCase()}."`, `documents: ${JSON.stringify(documents.map((one) => `/documents/${one}.pdf`))}`, '---', '', `Words on ${slug}.`, ''].join('\n'));
+  }
   // The symbols' masters: the disc as a lossless WebP with transparency, made by the core's own image library.
   const disc = encodePng(400, 400, (x, y) => ((x - 200) ** 2 + (y - 200) ** 2 < 180 ** 2 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   const webp = await createRequire(join(core, 'package.json'))('sharp')(disc).webp({ lossless: true }).toBuffer();
@@ -920,6 +961,25 @@ test('a site built by the core draws every directive with the package\'s compone
   const row = (picture) => `<li class="kn-content-item"><article class="kn-content-row" data-kn-image-ratio="3:2">${picture}<div class="kn-content-body"><p class="kn-content-meta" data-kn-type="label" data-kn-meta="1" data-kn-separator="dot"><span class="kn-content-meta-item">Guides</span></p><h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="/articles/soil/">Know your soil</a></h3><p class="kn-content-meta" data-kn-type="label" data-kn-meta="2" data-kn-separator="dot"><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="2026-10-05T08:00:00.000Z">5 October 2026</time></span></p><p class="kn-content-text" data-kn-type="small">All about soil\\.</p></div></article></li>`;
   assert.match(rows, new RegExp(`<div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">${row('')}(<li class="kn-content-item"><article class="kn-content-row"(?:(?!kn-content-picture).)*?</li>){2}</ul></div>`));
   assert.match(rows, new RegExp(`<div class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">${row('<a class="kn-content-picture" href="/articles/soil/" aria-hidden="true" tabindex="-1"><img src="/_astro/[^"]+" srcset="[^"]+" sizes="[^"]+" width="\\d+" height="\\d+" alt loading="lazy" decoding="async"></a>')}`));
+  // Reports in rows, grouped by year, each with the documents the core hands with it, each a link straight to its file
+  // with its title, type and size, and its first document's cover where it has no picture, linked as its headline is,
+  // or the plate where its first document has none (issue #45).
+  const reports = main(built.page('pages/reports')).replace(/>\s+</g, '><');
+  const space = '(?:\u00a0|&nbsp;|&#160;)';
+  const documentLink = (slug, title, size) => `<li><a class="kn-content-document" href="/documents/${slug}.pdf"><span class="kn-content-document-title">${title}</span><span class="kn-content-file">PDF, ${size.replace('.', '\\.').replace(' ', space)}</span></a></li>`;
+  const coverOf = (slug) => `<a class="kn-content-picture" href="/reports/${slug}/" aria-hidden="true" tabindex="-1" data-kn-cover><img src="/_astro/[^"]+" srcset="[^"]+" sizes="[^"]+" width="\\d+" height="\\d+" alt loading="lazy" decoding="async"></a>`;
+  const report = (slug, title, picture, links) => `<li class="kn-content-item"><article class="kn-content-row" data-kn-image-ratio="3:2">${picture}<div class="kn-content-body"><h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="/reports/${slug}/">${title}</a></h3><p class="kn-content-meta"[^>]*><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="[^"]+">[^<]+</time></span></p><p class="kn-content-text" data-kn-type="small">On ${title.toLowerCase()}\\.</p><ul class="kn-content-documents" data-kn-type="small" role="list">${links.join('')}</ul></div></article></li>`;
+  const year = (label) => `<li class="kn-content-group" data-kn-content-group="${label}" data-kn-type="small"><span>${label}</span></li>`;
+  assert.match(reports, new RegExp(`<div class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">${year(2026)}`
+    + report('share-issue-2026', 'Share issue 2026', coverOf('share-issue-2026'), [documentLink('prospectus-2026', 'Prospectus', '2.4 MB'), documentLink('supplement-2026', 'Supplementary prospectus', '812 kB')])
+    + report('annual-report-2025', 'Annual report 2025', coverOf('annual-report-2025'), [documentLink('annual-2025', 'Annual report 2025', '4.1 MB')])
+    + year(2025)
+    + report('notice-2025', 'A notice to members', '<div class="kn-content-picture" data-kn-placeholder aria-hidden="true"></div>', [documentLink('notice-2025', 'Notice', '98 kB')])
+    + '</ul></div>'), reports);
+  // The type and size stand a space after the title, inside the link, so that its accessible name reads them.
+  assert.equal((built.page('pages/reports').match(/<\/span> <span class="kn-content-file">/g) ?? []).length, 4);
+  // Each link leads to a document the build published.
+  for (const [slug] of DOCUMENTS) assert.ok(existsSync(join(site, `dist/documents/${slug}.pdf`)), slug);
   // A page below it has its trail first in its hero, from the core's levels.
   assert.match(main(built.page('pages/garden/tools')), /^<section class="kn-band kn-hero"[^>]*><div class="kn-band-content kn-hero-content"><div class="kn-hero-text"><nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small"[^>]* data-kn-current="true"[^>]*><ol role="list"><li><a href="\/">.*<span class="kn-breadcrumbs-label">[^<]+<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><a href="\/pages\/garden\/"><span class="kn-breadcrumbs-label">Planning a garden<\/span><\/a><\/li><li><span class="kn-breadcrumbs-separator" aria-hidden="true"><\/span><span aria-current="page">Tools for a garden<\/span><\/li><\/ol><\/nav><hgroup/s);
   // A page's ids once each.
@@ -1158,6 +1218,9 @@ Head gardener
   assert.deepEqual(list({ pictures: 'true' }), []);
   assert.deepEqual(list({}), []);
   assert.deepEqual(list({ picture: 'true' }), ['refusal.list-option']);
+  // And group="year", which it declares as a choice of one, and refuses another (issue #45).
+  assert.deepEqual(list({ group: 'year' }), []);
+  assert.notDeepEqual(list({ group: 'month' }), []);
   assert.deepEqual(reasons(':::section{align="center"}\n\n## Ready?\n\nTell us where you live.\n\n::form{name="contact"}\n\n:::'), []);
   assert.deepEqual(reasons(':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::'), ['A section with a heading and paragraphs alone sets the paragraphs beside the heading, so it cannot be centred. Leave out align="center".']);
 });
@@ -1426,6 +1489,17 @@ test('in a designed site built by the core, each teaser\'s picture and an articl
     assert.ok(Math.abs(ratioFrom(attributeOf(img, 'width'), attributeOf(img, 'height')) - 1.6) < 0.005);
     assert.deepEqual(candidatesOf(img).map(({ width }) => width), ofMaster(row.widths));
   });
+  // The covers in a list of reports across a band, as wide as a row's picture and whole, told their place by the section
+  // around it, made from their master, 1240 × 1754 (issue #45).
+  const covers = [...readFileSync(join(site, 'dist/pages/reports/index.html'), 'utf8').matchAll(/<a class="kn-content-picture"[^>]*data-kn-cover><img ([^>]*)>/g)].map(([, attributes]) => attributes);
+  assert.equal(covers.length, 2);
+  const [, cover] = teaserPictures(resolved, 'rows', 2, [1.6, 1240 / 1754], { place: 'across', covers: [false, true] });
+  for (const img of covers) {
+    assert.equal(attributeOf(img, 'sizes'), cover.sizes);
+    assert.notEqual(cover.sizes, row.sizes);
+    assert.deepEqual(candidatesOf(img).map(({ width }) => width), masterWidths(cover.widths, 1240));
+    noNearDuplicate(img, 'a cover');
+  }
   // "Read more", a series of its related posts across a band, where it always stands, so it is made in the widths of an
   // item there too.
   const more = /<h2 class="kn-heading-group-heading" data-kn-type="heading-2">Read more<\/h2>[\s\S]*?<\/section>/.exec(soil)[0];
@@ -1502,7 +1576,7 @@ test('in a designed site built by the core, a teaser card\'s picture loads the v
 // A row's picture in a list of rows across a band, as Content Row draws it in a section's body: a browser loads the
 // narrowest version that covers it, and each row stands on its own hairline, no margin of body text's lists between them
 // (issue #12).
-test('in a designed site built by the core, a row\'s picture loads the version that covers how wide its row draws it, on two phones, a 64rem window and a wide screen, at density 1 and 2', { skip: why ?? false, timeout: 600000 }, async (t) => {
+test('in a designed site built by the core, a row\'s picture and a document\'s cover load the version that covers how wide its row draws it, on two phones, a 64rem window and a wide screen, at density 1 and 2', { skip: why ?? false, timeout: 600000 }, async (t) => {
   if (!existsSync(join(site, 'dist/pages/rows/index.html'))) {
     const built = await build('dist');
     assert.equal(built.status, 0, built.output);
@@ -1536,6 +1610,24 @@ test('in a designed site built by the core, a row\'s picture loads the version t
             assert.ok(Math.abs(drawn - (width <= 24 * 16 ? row : Math.min(224, Math.max(80, 0.22 * row)))) < 1, where);
             assert.ok(margins.every((margin) => margin === '0px 0px'), `${where}: ${margins}`);
             t.diagnostic(`${engine}, ${width} px, density ${density}: drawn ${drawn} px, loaded the ${chosen.width} px version`);
+            // A document's cover in a list of reports (issue #45): as wide as a row's picture beside its words, whole at its
+            // own proportions, upright, and on a phone still beside its words, smaller; it loads the narrowest version that
+            // covers it.
+            await tab.goto(`${server.origin}/pages/reports/`);
+            const page = tab.locator('.kn-content-picture[data-kn-cover] img').first();
+            await page.scrollIntoViewIfNeeded();
+            await tab.waitForFunction(() => [...document.querySelectorAll('.kn-content-picture img')].every((image) => image.complete && image.naturalWidth > 0));
+            const shown = await page.evaluate((image) => {
+              const box = image.getBoundingClientRect();
+              const body = image.closest('.kn-content-row').querySelector('.kn-content-body').getBoundingClientRect();
+              return { wide: box.width, high: box.height, top: box.top, bodyTop: body.top, beside: body.left >= box.right, current: new URL(image.currentSrc).pathname, row: image.closest('.kn-content-row').getBoundingClientRect().width, srcset: image.getAttribute('srcset') };
+            });
+            const coverCandidates = shown.srcset.split(', ').map((candidate) => ({ url: candidate.split(' ')[0], width: Number(candidate.split(' ')[1].slice(0, -1)) }));
+            const at = `${engine} at ${width} px, density ${density}: a cover drawn ${shown.wide} × ${shown.high} px in a row of ${shown.row} px, ${shown.current} loaded`;
+            assert.ok(Math.abs(shown.wide - Math.min(224, Math.max(80, 0.22 * shown.row))) < 1, at);
+            assert.ok(Math.abs(shown.high / shown.wide - 1754 / 1240) < 0.02, at);
+            assert.ok(shown.beside && Math.abs(shown.top - shown.bodyTop) < 1, at);
+            assert.equal(coverCandidates.find(({ url }) => url === shown.current), coverCandidates.find(({ width: w }) => w >= shown.wide * density), at);
             await context.close();
           }
         }

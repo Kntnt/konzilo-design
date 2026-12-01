@@ -13,6 +13,9 @@
      hair with its shadow lifting, except where the visitor asks for reduced motion (the owner, 2026-11-12). A row casts
      none and does not move. */
   :is(.kn-content-card, .kn-content-row):is(:hover, :focus-within) .kn-content-link { color: var(--kn-link); text-decoration: underline; }
+  /* A row's documents are links of their own, so pointing at one, or focusing it, marks that link and not the heading's
+     (issue #45). */
+  .kn-content-row:has(.kn-content-document:is(:hover, :focus-visible)) .kn-content-link:not(:hover, :focus-visible) { color: var(--kn-text); text-decoration: none; }
   .kn-content-card[data-kn-surface]:is(:hover, :focus-within) { box-shadow: var(--kn-shadow-box-lifted); }
   @container not style(--kn-shadow-box: none) {
     .kn-content-card[data-kn-surface]:has(.kn-content-link):is(:hover, :focus-within) { translate: 0 -0.125rem; }
@@ -27,7 +30,10 @@
   [data-kn-image-ratio="2:1"] > .kn-content-picture { aspect-ratio: 2 / 1; }
   [data-kn-image-ratio="1:1"] > .kn-content-picture { aspect-ratio: 1; }
   .kn-content-card[data-kn-surface][data-kn-image-inset="false"] > .kn-content-picture { max-inline-size: none; inline-size: calc(100% + 2 * var(--kn-space-plate)); margin-inline: calc(-1 * var(--kn-space-plate)); margin-block-start: calc(-1 * var(--kn-space-plate)); border-radius: 0; border-start-start-radius: max(0rem, calc(var(--kn-radius-card) - var(--kn-frame-width))); border-start-end-radius: max(0rem, calc(var(--kn-radius-card) - var(--kn-frame-width))); }
-  .kn-content-meta, .kn-content-file { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25em 0.5em; color: var(--kn-text-muted); }
+  /* Content Summary's line of a file's type and size is a line of its own; the same class on a span, after a link to a
+     document in a row or, as the core writes it, in a body's text, stays in its line (issue #45). */
+  .kn-content-meta, p.kn-content-file { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25em 0.5em; color: var(--kn-text-muted); }
+  span.kn-content-file { color: var(--kn-text-muted); font-weight: normal; white-space: nowrap; }
   .kn-content-meta a { color: inherit; text-decoration: none; text-underline-offset: 0.18em; }
   .kn-content-meta a:hover { text-decoration: underline; }
   .kn-content-meta-item { display: inline-flex; align-items: baseline; }
@@ -39,6 +45,13 @@
   .kn-pill a { color: inherit; text-decoration: none; }
   .kn-pill a:hover { text-decoration: underline; }
   .kn-content-text { color: var(--kn-text-muted); }
+  /* A post's documents under its text, each a link straight to its file, its type and size after its title in the link
+     (issue #45). Two classes, so body text's lists and links, where a list of rows stands in a section's body, reach none
+     of it. */
+  .kn-content-body > .kn-content-documents { display: grid; gap: 0.35em; margin: 0; padding: 0; list-style: none; }
+  .kn-content-documents > li { margin-block: 0; }
+  .kn-content-documents .kn-content-document { color: var(--kn-link); text-decoration: none; text-underline-offset: 0.18em; }
+  .kn-content-documents .kn-content-document:is(:hover, :focus-visible) > .kn-content-document-title { text-decoration: underline; }
   .kn-content-body mark { background: var(--kn-background-alt); color: var(--kn-text); }
   .kn-content-cta > a { display: inline-flex; align-items: center; gap: 0.4em; font-size: var(--kn-type-small-size); font-weight: var(--kn-type-heading-6-weight); }
   .kn-content-cta > a:not(.kn-button) { color: var(--kn-link); text-decoration: none; }
@@ -57,4 +70,10 @@
   [data-kn-presentation="cards"] .kn-content-group { display: none; }
   .kn-content-loop [hidden] { display: none; }
   @media (width <= 24rem) { .kn-content-row { flex-wrap: wrap; } .kn-content-row > .kn-content-picture { flex-basis: 100%; } }
+  /* A document's cover (issue #45): whole, upright at its own proportions, as wide as a row's picture's column and as
+     tall as its proportions make it, its page's edge a hairline inside it; on a phone it stays beside the words, smaller,
+     where a picture stacks over them. */
+  .kn-content-picture[data-kn-cover] { aspect-ratio: auto; background: none; }
+  .kn-content-picture[data-kn-cover] img { box-sizing: border-box; block-size: auto; object-fit: contain; border: 1px solid var(--kn-border); border-radius: inherit; }
+  .kn-content-row > .kn-content-picture[data-kn-cover] { flex-basis: clamp(5rem, 22%, 14rem); }
 }

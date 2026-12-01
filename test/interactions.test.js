@@ -161,6 +161,12 @@ test('Content Loop renders linked semantic rows, document metadata, video trigge
   assert.equal(all(tree, 'h4[data-kn-type="heading-5"] a').length, 3);
   assert.equal(one(tree, 'time').attributes.datetime, '2026-10-20');
   assert.match(textOf(one(tree, '.kn-content-file')), /TXT2 kB/);
+  // Its line of type and size is a line of its own as a paragraph; the same class on a span, as a row's document link and
+  // the core's words after a body's link to a document hold it, stays in its line of text (issue #45).
+  assert.equal(one(tree, '.kn-content-file').name, 'p');
+  const loopCss = await readFile(new URL('../src/components/content-loop.css', import.meta.url), 'utf8');
+  assert.match(loopCss, /\.kn-content-meta, p\.kn-content-file \{ display: flex;/);
+  assert.doesNotMatch(loopCss, /(?:^|[\s,])\.kn-content-file[^{]*\{[^}]*display/m);
   assert.equal(all(tree, '[data-kn-embed-overlay]').length, 1);
   assert.equal(one(tree, '[data-kn-embed-overlay]').name, 'a');
   assert.equal(one(tree, 'mark').children[0].value, 'Garden');
