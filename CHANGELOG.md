@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] – 2026-12-01
+
 ### Added
 
 - A post list has a fourth presentation, `rows`: Content Loop's rows, for posts read by their facts. Each row holds the post's label, its category else its eyebrow, over its teaser headline, which is the row's link and its heading, then the post's date as `<time datetime>`, then its teaser text, in Content Row's markup, `ul.kn-content-items.kn-content-rows` in the list's `div.kn-post-list[data-kn-presentation="rows"]`, so a site that styles Content Loop's rows styles these. A post of a type with no address is a row with no link. As the other presentations it writes one root with its mark in the live preview, the core's pager last, and the list's text where nothing matches.
