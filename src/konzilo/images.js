@@ -991,3 +991,23 @@ export function teaserRows(r) {
   rows.push({ key: 'teaser-lone', picture: 'teaser-lone', ...inPlace('cards', 1, 'columns')[0] }, { key: 'teaser-one', picture: 'teaser-one', ...one }, { key: 'featured-first', picture: 'featured-first', ...first }, { key: 'featured-other', picture: 'featured-other', ...other }, { key: 'teaser-row', picture: 'teaser-row', ...inPlace('rows', 1, 'across')[0] }, { key: 'teaser-cover', picture: 'teaser-cover', ...cover });
   return rows;
 }
+
+// ---------- A term's portrait (issue #54) ----------
+
+// A term's image, such as an author's portrait, is drawn round in a square box (portrait.css): on its term's page over
+// its name, `term` rem, and in an article's byline before the author's name, `byline` rem.
+export const PORTRAIT = Object.freeze({ term: 6, byline: 1.5 });
+
+/**
+ * The widths and sizes of a term's portrait in `place`, made through Astro's getImage(): its square box, cropped to
+ * cover it, so as wide as the picture's proportions, `ratio`, make that; none where they are not given, as
+ * seriesPicture().
+ * @param {object} r A design file's `resolved`.
+ * @param {'term' | 'byline'} place
+ * @param {{ ratio?: number }} [options]
+ * @returns {{ widths: number[], sizes: string } | null}
+ */
+export function portraitPictureOf(r, place, { ratio } = {}) {
+  if (!(place in PORTRAIT)) throw new Error(`a portrait stands on a term's page, term, or in a byline, byline, not ${place}`);
+  return isRatio(ratio) ? drawnPicture(r, times(fixed(PORTRAIT[place]), Math.max(1, ratio))) : null;
+}

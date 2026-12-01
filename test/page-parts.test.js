@@ -37,6 +37,20 @@ test('a term\'s opening names its taxonomy over its name and takes its descripti
   assert.match(termOpening(context(), { term, taxonomy: 'authors', eyebrow: 'Writer' }), /data-kn-type="label">Writer</);
 });
 
+// An author as the core hands a term's page it, with a portrait: its master as Astro's image import gives it.
+const ADA = { id: 'ada-lind', collection: 'authors', data: { name: 'Ada Lind', description: 'Keeps the harbour\'s history.', image: { src: { src: '/_astro/ada.webp', width: 800, height: 1200, format: 'webp' }, alt: 'Ada Lind on the quay', focalPoint: { x: 0.5, y: 0.3 } } } };
+
+test('a term\'s opening draws its image as a round portrait over its eyebrow, with its alt text, cropped round its focal point', () => {
+  const portrait = { src: '/_astro/ada-192.webp', srcset: '/_astro/ada-96.webp 96w, /_astro/ada-192.webp 192w', sizes: '6rem', width: 192, height: 288, alt: 'Ada Lind on the quay', loading: 'eager', decoding: 'async', 'data-kn-focal-y': '30' };
+  assert.equal(tight(termOpening(context(), { term: ADA, portrait })), `<section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head">${TRAIL_HTML}<img class="kn-portrait" data-kn-portrait="term" src="/_astro/ada-192.webp" srcset="/_astro/ada-96.webp 96w, /_astro/ada-192.webp 192w" sizes="6rem" width="192" height="288" alt="Ada Lind on the quay" loading="eager" decoding="async" data-kn-focal-y="30"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Author</p><h1 class="kn-heading-group-heading" data-kn-type="heading-1">Ada Lind</h1><p class="kn-heading-group-deck" data-kn-type="lead">Keeps the harbour's history.</p></hgroup></header></div></section>`);
+  // Not made by getImage(), as a template that calls the part itself: the master's address, its alt text and its focal point.
+  assert.match(termOpening(context(), { term: ADA }), /<img class="kn-portrait" data-kn-portrait="term" src="\/_astro\/ada\.webp" alt="Ada Lind on the quay" loading="eager" decoding="async" data-kn-focal-y="30"><hgroup/);
+  // A term of any taxonomy with an image is drawn the same; one without draws as before, with no empty frame.
+  assert.match(termOpening(context(), { term: { ...ADA, collection: 'regions' } }), /<img class="kn-portrait" data-kn-portrait="term"/);
+  const plain = { ...ADA, data: { name: 'Ben Holm' } };
+  assert.equal(termOpening(context(), { term: plain }), titleBand(context(), { title: 'Ben Holm', eyebrow: 'Author' }));
+});
+
 test('a body\'s loose blocks stand in a section of their own, read by the six rules\' groups, and its bands as they are', () => {
   const ctx = context();
   const body = drawn(md`![A shed](/media/shed.webp)
@@ -193,6 +207,32 @@ test('the meta line is the core\'s pieces: a byline of the authors, the date as 
   assert.equal(metaLineHtml([], [{ name: 'Soil', url: '/topic/soil/' }]), '<p class="kn-article-meta" data-kn-type="small"><span class="kn-article-topics"><a class="kn-pill" href="/topic/soil/">Soil</a></span></p>');
 });
 
+test('an article\'s byline draws a small round portrait before each author that has one, in the byline\'s order, its wording and its • as before', () => {
+  const pieces = [
+    { text: 'By ', variable: null, url: null, datetime: null },
+    { text: 'Ben Holm', variable: 'authors', url: '/author/ben-holm/', datetime: null },
+    { text: ', ', variable: 'authors', url: null, datetime: null },
+    { text: 'Ada Lind', variable: 'authors', url: null, datetime: null },
+    { text: ' • Published ', variable: null, url: null, datetime: null },
+    { text: '10 October 2026', variable: 'date', url: null, datetime: '2026-10-10T08:00:00.000Z' },
+  ];
+  const ada = { src: '/_astro/ada-45.webp', srcset: '/_astro/ada-32.webp 32w, /_astro/ada-45.webp 45w', sizes: '1.5rem', width: 45, height: 68, alt: 'Ada Lind on the quay', loading: 'eager', decoding: 'async', 'data-kn-focal-y': '30' };
+  const ben = { src: '/_astro/ben-45.webp', sizes: '2.25rem', alt: 'Ben Holm', loading: 'eager', decoding: 'async' };
+  // Two authors, the second with a portrait: only hers, before her name; its alt text empty, since her name follows it.
+  assert.equal(metaLineHtml(pieces, [], [{ name: 'Ben Holm', portrait: null }, { name: 'Ada Lind', portrait: ada }]),
+    '<p class="kn-article-meta" data-kn-type="small"><span class="kn-article-line">By <span class="kn-article-byline"><a href="/author/ben-holm/">Ben Holm</a>, <img class="kn-portrait" data-kn-portrait="byline" src="/_astro/ada-45.webp" srcset="/_astro/ada-32.webp 32w, /_astro/ada-45.webp 45w" sizes="1.5rem" width="45" height="68" alt loading="eager" decoding="async" data-kn-focal-y="30">Ada Lind</span> • Published <time class="kn-article-date" datetime="2026-10-10T08:00:00.000Z">10 October 2026</time></span></p>');
+  // Both: each in its own place, an author with a page has it inside the link, so the picture leads there too.
+  const both = metaLineHtml(pieces, [], [{ name: 'Ben Holm', portrait: ben }, { name: 'Ada Lind', portrait: ada }]);
+  assert.match(both, /<a href="\/author\/ben-holm\/"><img class="kn-portrait" data-kn-portrait="byline" src="\/_astro\/ben-45\.webp" sizes="2\.25rem" alt loading="eager" decoding="async">Ben Holm<\/a>, <img [^>]*src="\/_astro\/ada-45\.webp"[^>]*>Ada Lind<\/span>/);
+  // Without portraits, or authors not given, exactly as before.
+  const before = metaLineHtml(pieces, []);
+  assert.equal(metaLineHtml(pieces, [], [{ name: 'Ben Holm', portrait: null }, { name: 'Ada Lind', portrait: null }]), before);
+  assert.doesNotMatch(before, /<img/);
+  // The article's opening hands its authors on to its meta line.
+  assert.equal(articleOpening(context(), { data: { headline: 'Know your soil' }, metaLine: pieces, authors: [{ name: 'Ada Lind', portrait: ada }] }).match(/<img class="kn-portrait"[^>]*>/g).length, 1);
+  assert.equal(articleOpening(context(), { data: { headline: 'Know your soil' }, metaLine: pieces }), articleOpening(context(), { data: { headline: 'Know your soil' }, metaLine: pieces, authors: [] }));
+});
+
 test('an article\'s opening is a Hero of its main image, its headline in three parts, its standfirst and its meta line', () => {
   const data = { headline: 'Know your soil', subheadline: 'What lies below', standfirst: 'Dig first, plant later.' };
   const picture = { src: '/_astro/soil.webp', srcset: '/_astro/soil-800.webp 800w', sizes: '100vw', width: 1600, height: 1000, alt: 'A spade in soil' };
@@ -265,7 +305,10 @@ test('the parts\' components draw what the parts draw, from the page\'s context 
   designPage({ locals }, { design: testDesign(), title: 'Planning a garden', breadcrumbs: TRAIL });
   assert.match(await render('page-parts/TitleBand', { eyebrow: 'Find' }, undefined, { locals }), /<p class="kn-heading-group-eyebrow" data-kn-type="label">Find<\/p><h1 class="kn-heading-group-heading" data-kn-type="heading-1">Planning a garden<\/h1>/);
   const term = { id: 'guides', collection: 'categories', data: { name: 'Guides' } };
-  assert.match(await render('page-parts/TermOpening', { term }, undefined, { locals }), /Category<\/p><h1[^>]*>Guides<\/h1>/);
+  assert.match(await render('page-parts/TermOpening', { term }, undefined, { locals }), /<\/nav><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Category<\/p><h1[^>]*>Guides<\/h1>/);
+  // An author's portrait, made by getImage() in the widths and sizes of its box, with its alt text.
+  const author = { ...ADA, data: { ...ADA.data, image: { ...ADA.data.image, src: { name: 'ada', width: 800, height: 1200 } } } };
+  assert.match(await render('page-parts/TermOpening', { term: author }, undefined, { locals }), /<\/nav><img class="kn-portrait" data-kn-portrait="term" src="\/_astro\/ada\.webp" srcset="\/_astro\/ada_\d+\.webp \d+w(, \/_astro\/ada_\d+\.webp \d+w)*" sizes="6rem" width="\d+" height="\d+" alt="Ada Lind on the quay" loading="eager" decoding="async" data-kn-focal-y="30"><hgroup/);
   assert.match(tight(await render('page-parts/PageBody', {}, { default: '<p>Words.</p>' }, { locals })), /<h1[^>]*>Planning a garden<\/h1>.*<div class="kn-section-body kn-body-text"><p>Words\.<\/p><\/div>/s);
   assert.match(await render('page-parts/ArticleBody', { menu: false }, { default: '<p><strong>Why?</strong></p>' }, { locals }), /<p class="kn-question"><strong>Why\?<\/strong><\/p>/);
   await assert.rejects(render('page-parts/TitleBand', {}, undefined, { locals: {} }), /designPage/);

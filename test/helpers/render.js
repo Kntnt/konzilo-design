@@ -13,6 +13,8 @@ export async function render(name, props = {}, slots, { locals } = {}) {
       name: 'interaction-components',
       resolveId(id, importer) {
         if (id === 'virtual:component') return id;
+        // Astro's getImage(), which only a build has: here a version of each width asked for, named by the master's name.
+        if (id === 'astro:assets') return 'virtual:astro-assets';
         // An asset's address, as Vite gives it to a component: here only its name.
         if (/\?url\b/.test(id)) return `virtual:url:${id.split('?')[0].split('/').pop()}`;
         // A file's text, as Vite gives it to a component that writes it inline.
@@ -24,6 +26,7 @@ export async function render(name, props = {}, slots, { locals } = {}) {
       },
       async load(id) {
         if (id.startsWith('virtual:raw:')) return `export default ${JSON.stringify(await readFile(id.slice(12), 'utf8'))};`;
+        if (id === 'virtual:astro-assets') return 'export const getImage = async ({ src, widths }) => ({ src: `/_astro/${src.name}.webp`, srcSet: { attribute: widths.map((width) => `/_astro/${src.name}_${width}.webp ${width}w`).join(\', \') }, attributes: { width: widths.at(-1), height: Math.round(widths.at(-1) * src.height / src.width) } });';
         if (id.startsWith('virtual:url:')) return `export default ${JSON.stringify(`/_astro/${id.slice(12)}`)};`;
         return id === 'virtual:component' ? `export { default } from ${JSON.stringify(entry.href)};` : id.endsWith('.astro') ? transform(await readFile(id, 'utf8'), { filename: id, internalURL: 'astro/compiler-runtime', resultScopedSlot: true }).code : null;
       },

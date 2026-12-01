@@ -21,7 +21,7 @@ import { escapeAttribute, escapeText, tag, voidTag } from '../directives/render/
 import { breadcrumbsHtml, groupEyebrows, sectionAttributes, sectionPhoto, withBodySizes, withSeriesSizes } from '../directives/render/render.js';
 import { allElements, classesOf, hasClass, innerHtml, retagged, textOfHtml, topElements } from '../directives/render/scan.js';
 import { postPicture, ratioOf, teaserCard } from '../presentations/teasers.js';
-import { cornerToCorner, heroPictureOf, imageSizes, seriesPicture } from '../konzilo/images.js';
+import { cornerToCorner, heroPictureOf, imageSizes, portraitPictureOf, seriesPicture } from '../konzilo/images.js';
 
 const innerOf = innerHtml;
 const long = (text) => [...String(text ?? '').replace(/\s+/g, ' ').trim()].length > DECK_LINE;
@@ -32,11 +32,12 @@ const long = (text) => [...String(text ?? '').replace(/\s+/g, ' ').trim()].lengt
  * A section's head of its own, for the page's H1: the trail, an eyebrow, the title and a deck; and a body under it, read
  * by the section's rules, whose figures and series take the sizes of where the section draws them (withBodySizes()).
  * @param {object} ctx The page's context.
- * @param {{ title?: string, eyebrow?: string, deck?: string, surface?: string, trail?: boolean, body?: string }} [options]
+ * @param {{ title?: string, eyebrow?: string, deck?: string, surface?: string, trail?: boolean, body?: string, portrait?: object | null }} [options]
  *   `title` the context's by default; `trail` false leaves the trail out; `surface` the band's, the page's by default;
- *   `body` the HTML under the head, as the search page holds the core's search.
+ *   `body` the HTML under the head, as the search page holds the core's search; `portrait` a term's image over the
+ *   heading group, as portraitPicture() makes it.
  */
-export function titleBand(ctx, { title = ctx.title, eyebrow, deck, surface, trail = true, body = '' } = {}) {
+export function titleBand(ctx, { title = ctx.title, eyebrow, deck, surface, trail = true, body = '', portrait = null } = {}) {
   if (typeof title !== 'string' || title === '') throw new Error('A title band shows the page\'s title: give it to designPage(Astro, { title }), or as `title`.');
   const grouped = groupEyebrows(String(body ?? '')).trim();
   // Its head is the title and the deck, and everything given it its body.
@@ -46,6 +47,7 @@ export function titleBand(ctx, { title = ctx.title, eyebrow, deck, surface, trai
     tag('div', { class: 'kn-band-content' },
       tag('header', { class: 'kn-section-head' },
         trail ? breadcrumbsHtml(ctx) : '',
+        portrait ? portraitHtml(portrait, 'term') : '',
         tag('hgroup', { class: 'kn-heading-group' },
           eyebrow ? tag('p', { class: 'kn-heading-group-eyebrow', 'data-kn-type': 'label' }, escapeText(eyebrow)) : '',
           tag('h1', { class: 'kn-heading-group-heading', 'data-kn-type': 'heading-1' }, escapeText(title)),
@@ -57,19 +59,62 @@ export function titleBand(ctx, { title = ctx.title, eyebrow, deck, surface, trai
 const TAXONOMIES = Object.freeze({ categories: 'category', topics: 'topics', authors: 'authors' });
 
 /**
- * A term's opening, as a term's page shows it: the trail, the taxonomy's word as its eyebrow, the term's name as the
- * page's H1 and its description as the deck.
+ * A term's opening, as a term's page shows it: the trail, the term's image as a portrait where it has one, the
+ * taxonomy's word as its eyebrow, the term's name as the page's H1 and its description as the deck.
  * @param {object} ctx The page's context.
- * @param {{ term: { collection: string, data: { name: string, description?: string } }, taxonomy?: string, eyebrow?: string, surface?: string }} options
+ * @param {{ term: { collection: string, data: { name: string, description?: string, image?: { src: object | string, alt: string, focalPoint?: { x: number, y: number } } } }, taxonomy?: string, eyebrow?: string, surface?: string, portrait?: object | null }} options
+ *   `portrait` the term's image as portraitPicture() makes it; left out, the image's master as it is.
  */
-export function termOpening(ctx, { term, taxonomy, eyebrow, surface }) {
+export function termOpening(ctx, { term, taxonomy, eyebrow, surface, portrait }) {
   const name = taxonomy ?? TAXONOMIES[term?.collection] ?? term?.collection;
   return titleBand(ctx, {
     title: term?.data?.name,
     eyebrow: eyebrow ?? ctx.words.taxonomies[name] ?? (name ? name.charAt(0).toUpperCase() + name.slice(1) : undefined),
     deck: term?.data?.description,
     surface,
+    portrait: portrait === undefined ? portraitAsGiven(term?.data?.image) : portrait,
   });
+}
+
+// ---------- A term's portrait ----------
+
+// A term's image, such as an author's portrait (issue #54), is drawn round, cropped to cover its square box round its
+// focal point: on its term's page over the heading group, PORTRAIT.term rem, and in an article's byline before each
+// author's name, PORTRAIT.byline rem (portrait.css). No style may say where the focal point is (directives.md, No inline
+// style), so it is written in steps of a tenth, `data-kn-focal-x` and `data-kn-focal-y`, which portrait.css reads; the
+// middle, where a crop starts anyway, is left unwritten.
+const FOCAL_STEP = 10;
+function focalAttributes(focalPoint) {
+  const step = (at) => (Number.isFinite(at) ? Math.round(Math.min(1, Math.max(0, at)) * 100 / FOCAL_STEP) * FOCAL_STEP : 50);
+  const [x, y] = [step(focalPoint?.x), step(focalPoint?.y)];
+  return { 'data-kn-focal-x': x === 50 ? undefined : String(x), 'data-kn-focal-y': y === 50 ? undefined : String(y) };
+}
+
+// A term's image not made by getImage(): its master's address as given, its alt text and its focal point; none for none.
+function portraitAsGiven(image) {
+  if (!image?.src) return null;
+  return { src: String(image.src?.src ?? image.src), alt: image.alt ?? '', loading: 'eager', decoding: 'async', ...focalAttributes(image.focalPoint) };
+}
+
+/**
+ * A term's image as a portrait, made by Astro's getImage() in the widths and with the sizes of its square box in
+ * `place`, `term` or `byline` (portraitPictureOf()), cropped round its focal point; as given where it is no master, and
+ * null where there is none. Above the fold, so loaded at once.
+ * @param {{ src: object | string, alt?: string, focalPoint?: { x: number, y: number } } | undefined} image The term's `data.image`.
+ * @param {object} ctx The page's context.
+ * @param {'term' | 'byline'} place
+ * @param {Function} [getImage] Astro's getImage().
+ */
+export async function portraitPicture(image, ctx, place, getImage) {
+  if (!image?.src) return null;
+  const made = await postPicture(image, portraitPictureOf(ctx.design.resolved, place, { ratio: ratioOf(image) }), getImage);
+  return { ...made, loading: 'eager', decoding: 'async', ...focalAttributes(image.focalPoint) };
+}
+
+// A portrait's <img>, its class and its place first; in a byline its alt text empty, since the author's name follows it.
+function portraitHtml(picture, place) {
+  const { alt, loading, decoding, 'data-kn-focal-x': x, 'data-kn-focal-y': y, ...made } = picture;
+  return voidTag('img', { class: 'kn-portrait', 'data-kn-portrait': place, ...made, alt: place === 'byline' ? '' : alt ?? '', loading, decoding, 'data-kn-focal-x': x, 'data-kn-focal-y': y });
 }
 
 // ---------- A page's body ----------
@@ -328,19 +373,31 @@ export function pageBody(html, ctx, { title = true } = {}) {
 /**
  * An article's meta line (directives.md, An article, The opening): the core's line, its metaLine() pieces in order, the
  * authors in a byline, a date as a <time>, the category as a link where it has a page; then the article's topics as
- * pills, each a link to its page where it has one. Nothing where it has neither.
+ * pills, each a link to its page where it has one. Nothing where it has neither. Each author that has a portrait has it
+ * before the name, inside the link to the author's page where there is one (issue #54): `authors` in the byline's
+ * order, as the core's authorsOf() gives them, each name matched in turn with the byline's next piece of the same words,
+ * so a comma between two is never taken for one.
  * @param {{ text: string, variable: string | null, url: string | null, datetime: string | null }[]} pieces
  * @param {{ name: string, url?: string | null }[]} topics
+ * @param {{ name: string, portrait?: object | null }[]} [authors] Each portrait as portraitPicture() makes it, or null.
  */
-export function metaLineHtml(pieces = [], topics = []) {
+export function metaLineHtml(pieces = [], topics = [], authors = []) {
   const line = [];
+  let next = 0;
+  const portraitOf = (text) => {
+    if (authors[next]?.name !== text) return '';
+    const { portrait } = authors[next];
+    next += 1;
+    return portrait ? portraitHtml(portrait, 'byline') : '';
+  };
   for (let at = 0; at < pieces.length; at += 1) {
     const piece = pieces[at];
     if (piece.variable === 'authors') {
       const byline = [];
       while (pieces[at]?.variable === 'authors') {
         const one = pieces[at];
-        byline.push(one.url ? tag('a', { href: one.url }, escapeText(one.text)) : escapeText(one.text));
+        const words = portraitOf(one.text) + escapeText(one.text);
+        byline.push(one.url ? tag('a', { href: one.url }, words) : words);
         at += 1;
       }
       at -= 1;
@@ -379,10 +436,11 @@ export const openingPicture = (image, ctx, getImage) => postPicture(image, heroP
  *   category's name, or a type's own, such as a case study's customer.
  * @param {{ src: string, srcset?: string, sizes?: string, width?: number, height?: number, alt: string } | null} [options.picture]
  * @param {Array} [options.metaLine] The core's metaLine() pieces. @param {Array} [options.topics] `{ name, url }` each.
+ * @param {Array} [options.authors] `{ name, portrait }` each, in the byline's order, for the portraits beside it.
  * @param {string} [options.after] HTML after the meta line, such as a type's facts or actions.
  * @param {string} [options.surface] The hero's Surface where no picture stands behind it, the design's by default.
  */
-export function articleOpening(ctx, { data = {}, eyebrow, picture, metaLine = [], topics = [], after = '', surface } = {}) {
+export function articleOpening(ctx, { data = {}, eyebrow, picture, metaLine = [], topics = [], authors = [], after = '', surface } = {}) {
   const settings = ctx.design.resolved.hero ?? {};
   const behind = settings.picture === 'behind' && !!picture;
   const chosen = surface ?? (settings.surface === 'none' ? undefined : settings.surface);
@@ -402,7 +460,7 @@ export function articleOpening(ctx, { data = {}, eyebrow, picture, metaLine = []
         tag('h1', { class: 'kn-heading-group-heading', 'data-kn-type': settings.type ?? 'heading-1' }, escapeText(headline)),
         data.subheadline ? tag('p', { class: 'kn-heading-group-subheadline' }, escapeText(data.subheadline)) : '',
         data.standfirst ? tag('p', { class: 'kn-heading-group-deck', 'data-kn-type': 'lead' }, escapeText(data.standfirst)) : ''),
-      metaLineHtml(metaLine, topics),
+      metaLineHtml(metaLine, topics, authors),
       after),
     picture && !behind ? tag('div', { class: 'kn-hero-media' }, voidTag('img', { ...picture, alt: picture.alt ?? '', loading: 'eager' })) : ''),
   // The main image behind is the band's, as Band draws it, after the text, with the srcset and sizes it is given.

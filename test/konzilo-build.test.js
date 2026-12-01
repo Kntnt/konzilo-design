@@ -62,10 +62,10 @@ const description = {
 
 const PICTURE = 'garden-898a545757.webp';
 const page = (title, body) => `---\ntitle: "${title}"\ndate: 2026-10-01T08:00:00Z\nmodified: 2026-10-01T08:00:00Z\n---\n\n${body}\n`;
-const article = (slug, { headline, category, topics, day, body = `Words on ${slug}.` }) => [`content/articles/${slug}.md`, [
+const article = (slug, { headline, category, topics, day, body = `Words on ${slug}.`, authors = ['a-writer'] }) => [`content/articles/${slug}.md`, [
   '---', `title: "${headline}"`, `date: 2026-10-${day}T08:00:00Z`, `modified: 2026-10-${day}T08:00:00Z`,
   `image: {"src":"../media/${PICTURE}","alt":"A bed of ${slug}"}`, `headline: "${headline}"`, `standfirst: "All about ${slug}."`,
-  'authors: ["a-writer"]', `category: ["${category}"]`, `topics: ${JSON.stringify(topics)}`, '---', '', body, ''].join('\n')];
+  `authors: ${JSON.stringify(authors)}`, `category: ["${category}"]`, `topics: ${JSON.stringify(topics)}`, '---', '', body, ''].join('\n')];
 
 // An article's body: a lede, crossheads, an interview's question and a fact box with an anchor.
 const SOIL = md`The lede.
@@ -717,7 +717,7 @@ before(async () => {
     "import { getEntries, render } from 'astro:content';",
     `import Body from '${CORE}/astro/Body.astro';`,
     `import { breadcrumbs } from '${CORE}/astro/breadcrumbs';`,
-    `import { metaLine } from '${CORE}/astro/helpers';`,
+    `import { authorsOf, metaLine } from '${CORE}/astro/helpers';`,
     `import { relatedPosts } from '${CORE}/astro/post-lists';`,
     "import ArticleOpening from '@kntnt/konzilo-design/page-parts/ArticleOpening.astro';",
     "import ArticleBody from '@kntnt/konzilo-design/page-parts/ArticleBody.astro';",
@@ -738,7 +738,7 @@ before(async () => {
     "designPage(Astro, { design, title: entry.data.headline, breadcrumbs: await breadcrumbs(entry, Astro.url) });",
     "const topics = (await getEntries(entry.data.topics)).map((topic) => ({ name: topic.data.name, url: `/topic/${topic.id}/` }));",
     '---',
-    "<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{entry.data.headline}</title></head><body><main><ArticleOpening entry={entry} metaLine={await metaLine(entry, Astro.url)} topics={topics}><Fragment slot=\"after\"><ValueList items={[{ label: 'Office', value: 'Leeds' }, { label: 'Write', value: '<a href=\"mailto:jobs@gardens.example\">jobs@gardens.example</a>' }]} /><Actions links={[{ label: 'How to apply', href: '#planting' }]} /></Fragment></ArticleOpening><ArticleBody><Body post={entry}><Content /></Body></ArticleBody><ReadMore posts={await relatedPosts(entry)} more={{ label: 'More articles', href: '/articles/' }} surface=\"raised\" /><Section surface=\"raised\" heading=\"Other articles\"><Cards posts={await listedPosts({ type: 'article', number: 2 }, { post: entry })} options={{}} empty=\"\" /><Actions links={[{ label: 'All articles', href: '/articles/' }]} /></Section><Section surface=\"brand\" heading=\"Find out what your garden can do\" actions={[{ label: 'Book a visit', href: '/pages/garden/' }, { label: 'Ask for a reference', href: '/pages/garden/' }]}><Fragment slot=\"deck\">A gardener visits and, within two weeks, <a href=\"/pages/garden/\">writes it down</a>.</Fragment></Section></main></body></html>",
+    "<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{entry.data.headline}</title></head><body><main><ArticleOpening entry={entry} metaLine={await metaLine(entry, Astro.url)} authors={await authorsOf(entry)} topics={topics}><Fragment slot=\"after\"><ValueList items={[{ label: 'Office', value: 'Leeds' }, { label: 'Write', value: '<a href=\"mailto:jobs@gardens.example\">jobs@gardens.example</a>' }]} /><Actions links={[{ label: 'How to apply', href: '#planting' }]} /></Fragment></ArticleOpening><ArticleBody><Body post={entry}><Content /></Body></ArticleBody><ReadMore posts={await relatedPosts(entry)} more={{ label: 'More articles', href: '/articles/' }} surface=\"raised\" /><Section surface=\"raised\" heading=\"Other articles\"><Cards posts={await listedPosts({ type: 'article', number: 2 }, { post: entry })} options={{}} empty=\"\" /><Actions links={[{ label: 'All articles', href: '/articles/' }]} /></Section><Section surface=\"brand\" heading=\"Find out what your garden can do\" actions={[{ label: 'Book a visit', href: '/pages/garden/' }, { label: 'Ask for a reference', href: '/pages/garden/' }]}><Fragment slot=\"deck\">A gardener visits and, within two weeks, <a href=\"/pages/garden/\">writes it down</a>.</Fragment></Section></main></body></html>",
     '',
   ].join('\n'));
   write('src/components/SearchPage.astro', [
@@ -860,13 +860,15 @@ Words.
 ::::`));
   for (const [path, text] of [
     article('soil', { headline: 'Know your soil', category: 'guides', topics: ['soil'], day: '05', body: SOIL }),
-    article('tools', { headline: 'The right tools', category: 'guides', topics: ['tools', 'soil'], day: '04' }),
+    article('tools', { headline: 'The right tools', category: 'guides', topics: ['tools', 'soil'], day: '04', authors: ['b-writer', 'a-writer'] }),
     article('water', { headline: 'Water early', category: 'news', topics: ['water'], day: '03', body: `Words on water.\n\n![A watering can](../media/${PICTURE})\n\nMore words on water.` }),
     article('seeds', { headline: 'Seeds that last', category: 'news', topics: ['soil'], day: '02', body: `Words on seeds.\n\n![A packet of seeds](../media/${PICTURE})\n![A tray of seedlings](../media/${PICTURE})\nA spring.` }),
   ]) write(path, text);
   for (const [path, name] of [['authors/a-writer', 'A. Writer'], ['categories/guides', 'Guides'], ['categories/news', 'News'], ['topics/soil', 'Soil'], ['topics/tools', 'Tools'], ['topics/water', 'Water']]) {
     write(`content/${path}.json`, JSON.stringify({ name, description: `On ${name.toLowerCase()}.` }));
   }
+  // An author with a portrait, the term's image (issue #54), its focal point in its upper part.
+  write('content/authors/b-writer.json', JSON.stringify({ name: 'B. Writer', description: 'On tools.', image: { src: `../media/${PICTURE}`, alt: 'B. Writer in the garden', focalPoint: { x: 0.5, y: 0.3 } } }));
 });
 after(() => { if (site && !process.env.KONZILO_BUILD_OUT) rmSync(site, { recursive: true, force: true }); });
 
@@ -1013,6 +1015,12 @@ test('a site built by the core draws every directive with the package\'s compone
   // An article: its opening with the core's meta line, its body with its following menu and question, and Read more.
   const soil = main(built.page('articles/soil'));
   assert.match(soil, /^<section class="kn-band kn-hero kn-article-opening" data-kn-surface="picture-dark"[^>]*><div class="kn-band-content kn-hero-content"><div class="kn-hero-text"><nav class="kn-breadcrumbs".*?<span aria-current="page">Know your soil<\/span><\/li><\/ol><\/nav><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Guides<\/p><h1 class="kn-heading-group-heading" data-kn-type="heading-1">Know your soil<\/h1><p class="kn-heading-group-deck" data-kn-type="lead">All about soil\.<\/p><\/hgroup><p class="kn-article-meta" data-kn-type="small"><span class="kn-article-line">By <span class="kn-article-byline">A\. Writer<\/span> • Published <time class="kn-article-date" datetime="2026-10-05T08:00:00\.000Z">5 October 2026<\/time> in <a class="kn-article-category" href="\/category\/guides\/">Guides<\/a><\/span><span class="kn-article-topics"><a class="kn-pill" href="\/topic\/soil\/">Soil<\/a><\/span><\/p>/s);
+  // An article with two authors, the first with a portrait: that one portrait, before its author's name, in the byline's
+  // order; the article whose author has none draws its byline as before, above (issue #54).
+  const tools = main(built.page('articles/tools'));
+  assert.match(tools, /<span class="kn-article-line">By <span class="kn-article-byline"><img class="kn-portrait" data-kn-portrait="byline" src="\/_astro\/[^"]+" srcset="[^"]+" sizes="[\d.]+rem" width="\d+" height="\d+" alt loading="eager" decoding="async" data-kn-focal-y="30">B\. Writer, A\. Writer<\/span> • Published /);
+  assert.equal((tools.match(/class="kn-portrait"/g) ?? []).length, 1);
+  assert.doesNotMatch(soil, /kn-portrait/);
   assert.match(soil, /<ol role="list"><li><a href="#what-lies-below">What lies below<\/a><\/li><li><a href="#in-short">In short<\/a><\/li><li><a href="#planting">Planting<\/a><\/li><\/ol>/);
   assert.match(soil, /<p class="kn-question"><strong>What did you find\?<\/strong><\/p>/);
   assert.match(soil, /<section class="kn-band kn-section" data-kn-surface="raised">.*<h2 class="kn-heading-group-heading" data-kn-type="heading-2">Read more<\/h2>.*<article class="kn-card" data-kn-surface="page">.*href="\/articles\/tools\/".*<a class="kn-action" href="\/articles\/" data-kn-main>More articles<\/a>/s);

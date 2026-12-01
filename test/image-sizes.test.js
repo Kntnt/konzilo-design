@@ -12,12 +12,12 @@ import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { heroProps } from '../src/components/design-props.js';
 import { pageContext } from '../src/directives/render/context.js';
-import { articleBody, articleOpening, looseSection, openingPicture, pageBody, readMore, readMorePicture, section, titleBand } from '../src/page-parts/parts.js';
+import { articleBody, articleOpening, looseSection, openingPicture, pageBody, portraitPicture, readMore, readMorePicture, section, titleBand } from '../src/page-parts/parts.js';
 import { renderDirective, withRoom } from '../src/directives/render/render.js';
 import { presentationHtml, teaserCard, teaserImageOf, teaserOf } from '../src/presentations/teasers.js';
 import { imageContexts } from '../src/konzilo/index.js';
 import {
-  ACCORDION, BADGE, CARD, FEATURED, GALLERY, HEADER, HERO_HEIGHTS, HERO_STACKED, LOGO, LOGOS, OFFER, ONE_POST, ROW, SECTION, SWITCH, SYMBOL, WIDEST,
+  ACCORDION, BADGE, CARD, FEATURED, GALLERY, HEADER, HERO_HEIGHTS, HERO_STACKED, LOGO, LOGOS, OFFER, ONE_POST, PORTRAIT, ROW, SECTION, SWITCH, SYMBOL, WIDEST,
   bandPictureSizes, bodyPictures, cornerToCorner, drawnWidths, heroPictureOf, masterWidths, noWider, pictureSizes, placeRows, seriesPicture,
   teaserPictures, teaserRows,
 } from '../src/konzilo/images.js';
@@ -1561,6 +1561,39 @@ test('an article\'s opening makes its main image in the widths and sizes of a he
   assert.equal(behind.sizes, 'max(100vw, 88.8889vh)');
   // A picture of its own address, as a site's public folder holds it, is written as given.
   assert.deepEqual(await openingPicture({ src: '/public/soil.webp', alt: '' }, contextFor(), getImage), { src: '/public/soil.webp', alt: '' });
+});
+
+// A term's image, such as an author's portrait, is drawn round in a square box (issue #54): 6rem on its term's page and
+// 1.5rem in an article's byline, cropped to cover it, so a picture wider than it is high is drawn as wide as its
+// proportions make the box's height.
+test('a term\'s portrait is made in the widths and sizes of its square box, on its page and in a byline, cropped round its focal point', async () => {
+  const ctx = contextFor();
+  const portrait = { src: { name: 'ada', width: 800, height: 1200 }, alt: 'Ada Lind on the quay', focalPoint: { x: 0.24, y: 0.3 } };
+  for (const [place, rem] of [['term', 6], ['byline', 1.5]]) {
+    const picture = await portraitPicture(portrait, ctx, place, getImage);
+    assert.equal(picture.sizes, `${rem}rem`, place);
+    // From the version that covers the box at density 1 to the one that covers it at density 2.
+    const widths = widthsIn(picture.srcset);
+    assert.ok(widths[0] >= rem * 16 && widths.at(-1) >= rem * 32 && widths.slice(0, -1).every((width) => width < rem * 32), `${place}: ${widths}`);
+    assert.deepEqual([picture.alt, picture.loading, picture['data-kn-focal-x'], picture['data-kn-focal-y']], ['Ada Lind on the quay', 'eager', '20', '30'], place);
+  }
+  // A picture of 3:2 covers the square at its height, half as wide again; one with its focal point in the middle, or none,
+  // writes none.
+  const wide = await portraitPicture({ src: { name: 'ben', width: 1500, height: 1000 }, alt: 'Ben Holm', focalPoint: { x: 0.5, y: 0.5 } }, ctx, 'byline', getImage);
+  assert.equal(wide.sizes, '2.25rem');
+  assert.ok(!('data-kn-focal-x' in wide && wide['data-kn-focal-x'] !== undefined) && wide['data-kn-focal-y'] === undefined);
+  // A picture of its own address is written as given; a term without an image has no portrait.
+  assert.deepEqual(await portraitPicture({ src: '/public/ada.webp', alt: 'Ada' }, ctx, 'term', getImage), { src: '/public/ada.webp', alt: 'Ada', loading: 'eager', decoding: 'async', 'data-kn-focal-x': undefined, 'data-kn-focal-y': undefined });
+  assert.equal(await portraitPicture(undefined, ctx, 'term', getImage), null);
+  // The CSS draws each in the box its sizes say, round and cropped to cover it, round its focal point by the steps the
+  // markup writes, the middle where it writes none.
+  const css = read('../src/components/portrait.css');
+  assert.ok(css.includes(`.kn-portrait { display: block; inline-size: ${PORTRAIT.term}rem; block-size: ${PORTRAIT.term}rem; max-inline-size: none; border-radius: 50%; object-fit: cover; object-position: var(--kn-focal-x, 50%) var(--kn-focal-y, 50%); }`));
+  assert.ok(css.includes(`.kn-portrait[data-kn-portrait="byline"] { display: inline-block; inline-size: ${PORTRAIT.byline}rem; block-size: ${PORTRAIT.byline}rem;`));
+  for (const step of [0, 10, 20, 30, 40, 60, 70, 80, 90, 100]) {
+    for (const axis of ['x', 'y']) assert.ok(css.includes(`.kn-portrait[data-kn-focal-${axis}="${step}"] { --kn-focal-${axis}: ${step}%; }`), `${axis} ${step}`);
+  }
+  assert.ok(read('../src/components/index.css').includes('@import "./portrait.css";'));
 });
 
 // The core makes a body's image in the body's and the lightbox's widths, which reach past any master, so it makes the
