@@ -546,14 +546,16 @@ test('a teaser whose list\'s place the package knows says exactly the width it i
           });
         }
       }
-      // A row's picture in `rows`, by its list's width there, whatever the number of posts (issue #12).
-      const [{ sizes }] = teaserPictures(r, 'rows', 3, photos(3), { place });
-      for (let px = 320; px <= 3200; px += 2.5) {
-        const at = (v) => rowPicture(knownRow(r, v, place)[0], v);
-        const [said, drawn] = [sizesAt(sizes, px), at(px)];
-        const why = `${name}, rows ${place} at ${px}px: sizes says ${said}, drawn ${drawn}`;
-        assert.ok(said > drawn - 0.1, why);
-        if (Math.abs(at(px - 0.1) - at(px + 0.1)) <= 0.3) assert.ok(said < drawn + 0.1, why);
+      // A row's picture in `rows`, by its list's width there, whatever the number of posts (issue #12), and a document's
+      // cover there, which stays beside its words on a phone (issue #45).
+      const [{ sizes: photo }, { sizes: coverSizes }] = teaserPictures(r, 'rows', 2, [PHOTO, A4], { place, covers: [false, true] });
+      for (const [kind, sizes, at] of [['picture', photo, (v) => rowPicture(knownRow(r, v, place)[0], v)], ['cover', coverSizes, (v) => rowCover(knownRow(r, v, place)[0])]]) {
+        for (let px = 320; px <= 3200; px += 2.5) {
+          const [said, drawn] = [sizesAt(sizes, px), at(px)];
+          const why = `${name}, rows' ${kind} ${place} at ${px}px: sizes says ${said}, drawn ${drawn}`;
+          assert.ok(said > drawn - 0.1, why);
+          if (Math.abs(at(px - 0.1) - at(px + 0.1)) <= 0.3) assert.ok(said < drawn + 0.1, why);
+        }
       }
     }
   }
@@ -1199,6 +1201,14 @@ test('a section writes on each series in its body, and in an accordion there, th
   const rowsNarrow = rendered(`:::::section\n\n## Journal\n\n::post-list{type="article" number="3" presentation="rows" pictures="true"}\n\n::form{name="contact"}\n\n:::::`, ctx, [rowsList]);
   assert.deepEqual(rowPictures(rowsNarrow), Array(3).fill(teaserPictures(r, 'rows', 3, Array(3).fill(1.6), { place: 'narrow' })[0].sizes));
   assert.notEqual(rowPictures(rowsNarrow)[0], rowPictures(rowsList)[0]);
+  // A document's cover in a row, where its post has no picture of its own, says its place's as a cover (issue #45).
+  const reports = postsOf(2).map((post, at) => ({ ...post, entry: { ...post.entry, data: { title: `Report ${at}` } }, documents: [{ address: `/documents/r${at}.pdf`, title: 'R', type: 'PDF', sizeText: '1\u00a0MB', cover: { src: { name: `cover-${at}`, width: 1240, height: 1754 }, alt: '' } }] }));
+  const coversList = await presentationHtml('rows', { posts: [postsOf(1)[0], ...reports], options: { pictures: true } }, ctx, { getImage: async (options) => ({ ...(await getImage(options)), attributes: options.src.name.startsWith('cover') ? { width: 1240, height: 1754 } : { width: 1600, height: 1000 } }) });
+  const covers = rendered(`:::::section\n\n## Reports\n\n::post-list{type="report" number="3" presentation="rows" pictures="true"}\n\n::form{name="contact"}\n\n:::::`, ctx, [coversList]);
+  const [narrowPhoto, narrowCover] = teaserPictures(r, 'rows', 2, [1.6, 1240 / 1754], { place: 'narrow', covers: [false, true] });
+  assert.deepEqual(rowPictures(covers), [narrowPhoto.sizes, narrowCover.sizes, narrowCover.sizes]);
+  assert.notEqual(narrowPhoto.sizes, narrowCover.sizes);
+  assert.equal((covers.match(/data-kn-cover/g) ?? []).length, 2);
   const loose = await presentationHtml('cards', { posts: [{ entry: { id: 'loose', data: { title: 'Loose', image: { src: '/public/soil.webp', alt: '' } } }, url: '/loose/' }, ...postsOf(1)], options: {} }, ctx, { getImage });
   assert.deepEqual(teasers(rendered(`::::section\n\n## Journal\n\n::post-list{type="article" number="2" presentation="cards"}\n\n::::`, ctx, [loose])), [undefined, teaserPictures(r, 'cards', 2, [undefined, 1.6], { place: 'across' })[1].sizes]);
 });
@@ -1263,6 +1273,10 @@ test('the Details page lists a card\'s sizes across a band by its number of card
           // The one post a list asked for, across its row (issue #17).
           assert.equal(entry.sizes, teaserPictures(r, 'cards', 1, [PHOTO], { place, number: 1 })[0].sizes, why);
           assert.notEqual(entry.sizes, teaserPictures(r, 'cards', 1, [PHOTO], { place: 'across', number: 1 })[0].sizes, why);
+        } else if (entry.picture === 'teaser-cover') {
+          // A document's cover in `rows`, whole (issue #45).
+          assert.equal(entry.sizes, teaserPictures(r, 'rows', 1, [A4], { place, covers: [true] })[0].sizes, why);
+          assert.notEqual(entry.sizes, teaserPictures(r, 'rows', 1, [A4], { place: 'across', covers: [true] })[0].sizes, why);
         } else if (entry.picture === 'teaser-row') {
           // A row's picture in `rows`, whatever the number of posts (issue #12).
           assert.equal(entry.sizes, teaserPictures(r, 'rows', 1, [PHOTO], { place })[0].sizes, why);
@@ -1293,6 +1307,10 @@ test('the Details page lists a card\'s sizes across a band by its number of card
   const row = teaserRows(r).find(({ key }) => key === 'teaser-row');
   assert.deepEqual([row.sizes, row.widths], ['sizes', 'widths'].map((key) => teaserPictures(r, 'rows', 3, photos(3), { place: 'across' })[0][key]));
   assert.ok(placeRows(r).find(({ key }) => key === 'narrow').entries.some(({ picture }) => picture === 'teaser-row'));
+  // A document's cover in rows, across a band, and at Narrow, where it is drawn narrower (issue #45).
+  const coverRow = teaserRows(r).find(({ key }) => key === 'teaser-cover');
+  assert.deepEqual([coverRow.sizes, coverRow.widths], ['sizes', 'widths'].map((key) => teaserPictures(r, 'rows', 1, [A4], { place: 'across', covers: [true] })[0][key]));
+  assert.ok(placeRows(r).find(({ key }) => key === 'narrow').entries.some(({ picture }) => picture === 'teaser-cover'));
   for (const { counts, sizes, widths } of teaserRows(r).filter(({ picture }) => picture === 'teaser')) {
     for (const count of counts) assert.deepEqual([sizes, widths], ['sizes', 'widths'].map((key) => teaserPictures(r, 'filtered', count, photos(count), { place: 'across' })[0][key]));
   }
@@ -1349,9 +1367,15 @@ const widestTeaser = (r, px, count) => Math.max(...listPlaces(r, px).map((row) =
 // 14rem, beside its words, and the row's own width on a window of 24rem or less, where it stacks; whatever the number
 // of posts.
 const rowPicture = (row, px) => (px <= 24 * 16 ? row : Math.min(14 * 16, Math.max(5 * 16, 0.22 * row)));
+// A document's cover in `rows` (issue #45): in the same column, whole and as wide as it, and on a phone it stays beside
+// its words, so never as wide as the row.
+const rowCover = (row) => Math.min(14 * 16, Math.max(5 * 16, 0.22 * row));
+// A cover's proportions, an A4 page's, upright.
+const A4 = 210 / 297;
 const TEASERS = {
   ...Object.fromEntries([1, 2, 3, 4, 5, 7].map((count) => [`filtered-${count}`, (r, px) => widestTeaser(r, px, count)])),
   ...Object.fromEntries([1, 3, 7].map((count) => [`rows-${count}`, (r, px) => Math.max(...listPlaces(r, px).map((row) => rowPicture(row, px)))])),
+  'rows-cover': (r, px) => Math.max(...listPlaces(r, px).map((row) => rowCover(row))),
   'featured-first': (r, px) => Math.max(...listPlaces(r, px).map((row) => featuredItem(row, gaps(r, px).column, true))),
   'featured-other': (r, px) => Math.max(...listPlaces(r, px).map((row) => featuredItem(row, gaps(r, px).column, false))),
   'cards-1': (r, px) => Math.max(widestTeaser(r, px, 1), contentArea(r, px) >= 2 * 18 * 16 + gaps(r, px).column ? halfOf(r, px) : contentArea(r, px)),
@@ -1359,15 +1383,19 @@ const TEASERS = {
 const teaserOfKind = (r, kind) => {
   const [presentation, which] = kind.split('-');
   if (presentation === 'featured') return teaserPictures(r, presentation, 3, photos(3))[which === 'first' ? 0 : 1];
+  if (which === 'cover') return teaserPictures(r, presentation, 2, [PHOTO, A4], { covers: [false, true] })[1];
   return teaserPictures(r, presentation, Number(which), photos(Number(which)))[0];
 };
 
 test('a teaser\'s picture says the widest it is drawn in any place a post list stands in, at every window, by its presentation and number of posts', () => {
   for (const [name, inputs] of Object.entries(DESIGNS)) {
     const r = design(inputs);
-    const steps = imageContexts(r).lightbox.widths;
     for (const [kind, widest] of Object.entries(TEASERS)) {
       const { sizes, widths } = teaserOfKind(r, kind);
+      // A cover, at least 5rem wide on a phone, takes the ladder's steps below the narrowest version too, since the
+      // package makes it itself through getImage() (issue #45).
+      // The ladder starts from Narrow, or from Wide where Wide is the narrower.
+      const steps = kind === 'rows-cover' ? ladderOf({ layout: { narrow: Math.min(r.layout.narrow, r.layout.wide) } }) : imageContexts(r).lightbox.widths;
       let most = 0;
       for (let px = 320; px <= 3200; px += 0.5) {
         const [said, drawn] = [sizesAt(sizes, px), widest(r, px)];
@@ -1401,6 +1429,10 @@ test('the lengths the CSS draws a post list\'s teasers by are the CSS\'s own', (
   assert.ok(loop.includes(`@media (width <= ${ROW.stacked}rem) { .kn-content-row { flex-wrap: wrap; } .kn-content-row > .kn-content-picture { flex-basis: 100%; } }`));
   assert.ok(loop.includes('.kn-content-picture { display: block; min-inline-size: 0; min-block-size: 0; border-radius: var(--kn-radius-card); overflow: clip; background: var(--kn-background-alt); aspect-ratio: 3 / 2; }'));
   assert.equal(ROW.box, 2 / 3);
+  // A document's cover, in the same column whole, which stays beside its words on a phone (issue #45).
+  assert.ok(loop.includes(`.kn-content-row > .kn-content-picture[data-kn-cover] { flex-basis: clamp(${ROW.least}rem, ${ROW.share * 100}%, ${ROW.most}rem); }`));
+  assert.ok(loop.includes('.kn-content-picture[data-kn-cover] { aspect-ratio: auto; background: none; }'));
+  assert.ok(loop.includes('.kn-content-picture[data-kn-cover] img { box-sizing: border-box; block-size: auto; object-fit: contain;'));
   // A lone teaser of `cards` fills its column beside a quotation.
   assert.ok(read('../src/components/section.css').includes('.kn-section[data-kn-body="columns"] > .kn-band-content > .kn-section-body > .kn-post-list[data-kn-presentation="cards"] > .kn-cards:has(> :only-child) {\n    grid-template-columns: minmax(0, 1fr);'));
 });

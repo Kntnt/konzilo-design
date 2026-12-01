@@ -32,6 +32,8 @@ test('a teaser takes the core\'s summary, the category\'s name or else the eyebr
     href: '/soil/', headline: 'Know your soil', text: 'What lies below.', label: 'Guides',
     picture: { src: '/_astro/soil.webp', srcset: '/_astro/soil-360.webp 360w, /_astro/soil-509.webp 509w, /_astro/soil-720.webp 720w', sizes: '(min-width: 40rem) 20rem, 100vw', width: 1200, height: 800, alt: 'A spade in soil', loading: 'lazy', decoding: 'async' },
     terms: { topics: ['soil'] },
+    // A post that names no document, as the core hands it, or a core that hands none.
+    documents: [],
   });
   const water = await teaserOf(POSTS[2], { getEntry });
   assert.deepEqual([water.label, water.text, water.picture], ['A note', 'Before the heat.', null]);
@@ -288,10 +290,19 @@ test('a row of rows is Content Row\'s markup, as ContentRow.astro writes it from
   const picture = { src: '/_astro/soil.webp', srcset: '/_astro/soil-360.webp 360w, /_astro/soil-720.webp 720w', sizes: '14rem', width: 1200, height: 800, alt: 'A spade', loading: 'lazy', decoding: 'async' };
   const teaser = { href: '/soil/', headline: 'Know <your> soil', text: 'What lies below.', label: 'Guides', picture, terms: {} };
   const parts = { title: 'Know <your> soil', href: '/soil/', meta1: [{ text: 'Guides' }], meta2: [{ text: '1 October 2026', datetime: date.toISOString(), kind: 'date' }], text: 'What lies below.' };
-  for (const [pictures, given] of [[false, picture], [true, picture], [true, null]]) {
-    const row = teaserRow({ ...teaser, picture: given }, { date, pictures, words });
+  // A document's cover, drawn whole (issue #45), linked and not.
+  for (const [pictures, given, href] of [[false, picture], [true, picture], [true, null], [true, { ...picture, cover: true }], [true, { ...picture, cover: true }, null]]) {
+    const row = teaserRow({ ...teaser, picture: given, ...(href === null ? { href: null } : {}) }, { date, pictures, words });
+    if (href === null) {
+      assert.match(row, /<div class="kn-content-picture" aria-hidden="true" data-kn-cover><img/);
+      continue;
+    }
     assert.equal(same(row), same(await render('ContentRow', { ...parts, images: pictures, picture: given ?? undefined })), `${pictures} ${!!given}`);
-  }
+  }  // A post's documents, each a link to its file with its type and size, as Content Summary writes them (issue #45).
+  const documents = [{ href: '/documents/a.pdf', title: 'Prospectus <a>', type: 'PDF', size: '2.4\u00a0MB' }, { href: '/documents/b.pdf', title: 'Supplement', type: 'PDF', size: '0.8\u00a0MB' }];
+  const row = teaserRow({ ...teaser, documents }, { date, pictures: false, words });
+  assert.match(row, /kn-content-documents/);
+  assert.equal(same(row), same(await render('ContentRow', { ...parts, images: false, picture, documents })));
 });
 
 test('rows without pictures read no post\'s image, whose original Astro\'s build would keep wherever its address is read', async () => {
@@ -302,4 +313,107 @@ test('rows without pictures read no post\'s image, whose original Astro\'s build
   assert.equal(read, 0);
   await presentationHtml('rows', { posts: [post], options: { pictures: true } }, context(), { getEntry, getImage });
   assert.ok(read > 0);
+});
+
+// ---------- documents in rows (issue #45) ----------
+
+// A report and the documents the core hands with it, as documentOf() gives each: its address, title, type, size, size
+// as a visitor reads it, page count and cover.
+const cover = (name) => ({ src: { name, width: 800, height: 1131 }, alt: '', widths: [400, 800], sizes: '33vw' });
+const documentOf = (slug, title, sizeText, coverOf = null) => ({ address: `/documents/${slug}.pdf`, title, type: 'PDF', size: 1000, sizeText, pages: 12, cover: coverOf });
+const report = (id, data, documents, url = `/reports/${id}/`) => ({ entry: { id, collection: 'reports', data: { title: id, ...data } }, url, documents });
+const ISSUE = report('share-issue-2026', { headline: 'Share issue 2026', date: new Date('2026-05-04T08:00:00Z'), excerpt: 'New shares.' }, [
+  documentOf('prospectus-2026', 'Prospectus', '2.4 MB', cover('prospectus')),
+  documentOf('supplement-2026', 'Supplementary <prospectus>', '0.8 MB', cover('supplement')),
+]);
+
+test('a post naming two documents is one row, with a link to each file under its teaser text, each with its title, type and size', async () => {
+  const html = await presentationHtml('rows', { posts: [ISSUE], options: {} }, context(), { getEntry, getImage });
+  assert.equal((html.match(/<article class="kn-content-row"/g) ?? []).length, 1);
+  assert.ok(html.includes('<h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="/reports/share-issue-2026/">Share issue 2026</a></h3>'));
+  assert.ok(html.includes('<p class="kn-content-text" data-kn-type="small">New shares.</p><ul class="kn-content-documents" data-kn-type="small" role="list">'
+    + '<li><a class="kn-content-document" href="/documents/prospectus-2026.pdf"><span class="kn-content-document-title">Prospectus</span> <span class="kn-content-file">PDF, 2.4 MB</span></a></li>'
+    + '<li><a class="kn-content-document" href="/documents/supplement-2026.pdf"><span class="kn-content-document-title">Supplementary &lt;prospectus&gt;</span> <span class="kn-content-file">PDF, 0.8 MB</span></a></li>'
+    + '</ul></div></article>'), html);
+});
+
+test('with pictures, a post without a teaser picture takes its first document\'s cover, whole at its own proportions, and a post with neither the plate', async () => {
+  const ctx = context();
+  const r = ctx.design.resolved;
+  const pictured = report('annual-report', { headline: 'Annual report', date: new Date('2026-03-01T08:00:00Z'), image: { src: { name: 'harbour', width: 1200, height: 800 }, alt: 'A harbour' } }, [documentOf('annual-2025', 'Annual report 2025', '4.1 MB', cover('annual'))]);
+  const bare = report('notice', { headline: 'A notice', date: new Date('2026-02-01T08:00:00Z') }, [documentOf('notice', 'Notice', '0.1 MB')]);
+  const open = report('closed-issue', { headline: 'A closed issue', date: new Date('2025-11-01T08:00:00Z') }, [documentOf('closed', 'Prospectus', '1.0 MB', cover('closed'))], null);
+  for (const place of [undefined, 'narrow']) {
+    const html = await presentationHtml('rows', { posts: [ISSUE, pictured, bare, open], options: { pictures: true }, place }, ctx, { getEntry, getImage });
+    const [photo] = teaserPictures(r, 'rows', 1, [1.5], { place });
+    const [drawn] = teaserPictures(r, 'rows', 1, [800 / 1131], { place, covers: [true] });
+    // The cover is as wide as a row's picture is beside its words, and not as wide as the row on a phone, where a photo stacks.
+    assert.notEqual(drawn.sizes, photo.sizes);
+    const srcset = (name, widths) => widths.map((width) => `/_astro/${name}-${width}.webp ${width}w`).join(', ');
+    // The first document's cover, not the second's, linked as the headline is and marked as a cover.
+    assert.ok(html.includes(`<article class="kn-content-row" data-kn-image-ratio="3:2"><a class="kn-content-picture" href="/reports/share-issue-2026/" aria-hidden="true" tabindex="-1" data-kn-cover><img src="/_astro/prospectus.webp" srcset="${srcset('prospectus', drawn.widths)}" sizes="${drawn.sizes}" width="1200" height="800" alt loading="lazy" decoding="async"></a>`), String(place));
+    assert.doesNotMatch(html, /supplement\.webp/);
+    // A teaser picture of its own wins over a cover, cropped as any row's picture.
+    assert.ok(html.includes(`<a class="kn-content-picture" href="/reports/annual-report/" aria-hidden="true" tabindex="-1"><img src="/_astro/harbour.webp" srcset="${srcset('harbour', photo.widths)}" sizes="${photo.sizes}"`), String(place));
+    // Neither: the plate; and a post with no address has its cover in a div and a headline with no link.
+    assert.match(html, /<article class="kn-content-row" data-kn-image-ratio="3:2"><div class="kn-content-picture" data-kn-placeholder aria-hidden="true"><\/div><div class="kn-content-body"><h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="\/reports\/notice\/">A notice<\/a>/);
+    assert.match(html, /<div class="kn-content-picture" aria-hidden="true" data-kn-cover><img src="\/_astro\/closed\.webp"[^>]*><\/div><div class="kn-content-body"><h3 class="kn-content-heading" data-kn-type="heading-5">A closed issue<\/h3>/);
+    assert.match(html, /A closed issue<\/h3>.*<a class="kn-content-document" href="\/documents\/closed\.pdf">/);
+  }
+  // Without pictures no cover is read, as no teaser picture is.
+  let read = 0;
+  const counted = report('counted', { headline: 'Counted' }, [{ ...documentOf('counted', 'Counted', '1 MB'), cover: { alt: '', get src() { read += 1; return { name: 'counted', width: 800, height: 1131 }; } } }]);
+  assert.doesNotMatch(await presentationHtml('rows', { posts: [counted], options: {} }, ctx, { getEntry, getImage }), /<img/);
+  assert.equal(read, 0);
+});
+
+test('group="year" groups the rows under Content Row\'s group label by the year of each post\'s date, in the order the list hands them', async () => {
+  const dated = (id, date) => report(id, { headline: id, date: new Date(date) }, []);
+  const posts = [dated('may', '2026-05-04T08:00:00Z'), dated('january', '2026-01-01T00:30:00Z'), dated('december', '2025-12-31T23:30:00Z'), dated('march', '2024-03-01T08:00:00Z'), report('undated', { headline: 'undated' }, [])];
+  const warned = [];
+  const html = await presentationHtml('rows', { posts, options: { group: 'year' } }, context({ warn: (message) => warned.push(message) }), { getEntry });
+  const label = (year) => `<li class="kn-content-group" data-kn-content-group="${year}" data-kn-type="small"><span>${year}</span></li>`;
+  const items = html.match(/<li class="kn-content-(?:group|item)"[^>]*>(?:<span>\d+<\/span>|<article.*?<h3[^>]*><a[^>]*>(\w+))/g).map((one) => (/<span>(\d+)/.exec(one) ?? /(\w+)$/.exec(one))[1]);
+  // The year in UTC, as the core writes a post's date; a post with no date, which the core's posts all have, starts no
+  // label of its own.
+  assert.deepEqual(items, ['2026', 'may', 'january', '2025', 'december', '2024', 'march', 'undated']);
+  assert.ok(html.startsWith(`<div class="kn-post-list" data-kn-presentation="rows"><ul class="kn-content-items kn-content-rows" role="list">${label(2026)}<li class="kn-content-item">`));
+  assert.deepEqual(warned, []);
+  // Off by default; and a value of another kind is drawn ungrouped, saying so.
+  assert.doesNotMatch(await presentationHtml('rows', { posts, options: {} }, context(), { getEntry }), /kn-content-group/);
+  assert.doesNotMatch(await presentationHtml('rows', { posts, options: { group: 'month' } }, context({ warn: (message) => warned.push(message) }), { getEntry }), /kn-content-group/);
+  assert.match(warned[0], /by year, and it was given group="month"/);
+});
+
+test('group="year": a post with no date between two of one year leaves one label for that year', async () => {
+  const posts = [report('a', { headline: 'a', date: new Date('2025-06-01T08:00:00Z') }, []), report('b', { headline: 'b' }, []), report('c', { headline: 'c', date: new Date('2025-02-01T08:00:00Z') }, [])];
+  const html = await presentationHtml('rows', { posts, options: { group: 'year' } }, context(), { getEntry });
+  assert.equal((html.match(/class="kn-content-group"/g) ?? []).length, 1);
+});
+
+test('group="year" groups only a list whose years each stand together, as a list by date, either way; one ordered otherwise is drawn ungrouped, saying so', async () => {
+  const dated = (id, date) => report(id, { headline: id, date: new Date(date) }, []);
+  const labels = (html) => [...html.matchAll(/data-kn-content-group="(\d+)"/g)].map(([, year]) => year);
+  // Oldest first, by date ascending: its years in that order.
+  const oldest = [dated('a', '2024-01-01T08:00:00Z'), dated('b', '2025-03-01T08:00:00Z'), dated('c', '2025-04-01T08:00:00Z')];
+  assert.deepEqual(labels(await presentationHtml('rows', { posts: oldest, options: { group: 'year' } }, context(), { getEntry })), ['2024', '2025']);
+  // By title: 2026, 2025, 2026, so a year would stand twice.
+  const warned = [];
+  const byTitle = [dated('alpha', '2026-05-01T08:00:00Z'), dated('beta', '2025-05-01T08:00:00Z'), dated('gamma', '2026-01-01T08:00:00Z')];
+  const html = await presentationHtml('rows', { posts: byTitle, options: { group: 'year' } }, context({ warn: (message) => warned.push(message) }), { getEntry });
+  assert.deepEqual(labels(html), []);
+  assert.equal((html.match(/<article class="kn-content-row"/g) ?? []).length, 3);
+  assert.match(warned[0], /group="year".*ordered by date/);
+});
+
+test('a row\'s date is in the page\'s language, which a template gives designPage(), and words.date still overrides it', async () => {
+  const post = [report('a', { headline: 'a', date: new Date('2026-10-05T08:00:00Z') }, [])];
+  const time = (html) => /<time [^>]*>([^<]+)<\/time>/.exec(html)[1];
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE' }), { getEntry })), '5 oktober 2026');
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'de' }), { getEntry })), '5. Oktober 2026');
+  // British English where it gives none, as before.
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context(), { getEntry })), '5 October 2026');
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE', words: { date: () => 'i höstas' } }), { getEntry })), 'i höstas');
+  // A language no Intl knows stops the build, naming it.
+  assert.throws(() => context({ language: 'not a tag' }), /designPage\(\) takes the page's language as a language tag/);
 });

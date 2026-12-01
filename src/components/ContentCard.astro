@@ -3,7 +3,8 @@ import type { HTMLAttributes } from 'astro/types';
 import type { ContentParts } from './interaction-types';
 import type { Surface } from './frame-types';
 import ContentSummary from './ContentSummary.astro';
-interface Props extends Omit<HTMLAttributes<'article'>, 'title'>, ContentParts {
+// A card is a link as a whole, which holds no links of its own, so it takes no documents (issue #45).
+interface Props extends Omit<HTMLAttributes<'article'>, 'title'>, Omit<ContentParts, 'documents'> {
   surface?: Surface; imageRatio?: '2:1' | '3:2'; imageInset?: boolean;
 }
 const { surface, picture, imageRatio = '3:2', imageInset = false, class: className, title, href, level, type, meta1, meta2, metaSeparator, text, excerpt, cta, kind, fileType, fileSize, linkAttributes, ...attributes } = Astro.props;

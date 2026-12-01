@@ -184,7 +184,7 @@ async function checkImages(page, inputs, fixture) {
     assert.equal(await lists.locator(`[data-picture="${key}"] [data-widths]`).textContent(), widths.join(', '), `${fixture}: ${key}'s widths`);
   }
   assert.deepEqual(teasers.filter(({ picture }) => picture === 'teaser').flatMap(({ counts }) => counts).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8], `${fixture}: each number of posts once`);
-  assert.deepEqual(teasers.filter(({ picture }) => picture !== 'teaser').map(({ key }) => key), ['teaser-lone', 'teaser-one', 'featured-first', 'featured-other', 'teaser-row']);
+  assert.deepEqual(teasers.filter(({ picture }) => picture !== 'teaser').map(({ key }) => key), ['teaser-lone', 'teaser-one', 'featured-first', 'featured-other', 'teaser-row', 'teaser-cover']);
   assert.match(await lists.locator('[data-picture^="teaser-"]').nth(0).locator('th').textContent(), /posts/);
 }
 
@@ -230,7 +230,7 @@ test('copy has no unused keys and all values are strings', async () => {
     ...['behind', 'beside', 'none'].map((name) => `images.hero.${name}`),
     ...['context', 'widths', 'sizes', 'ratio', 'picture', 'place'].map((name) => `details.images.${name}`),
     ...['series', 'teaser', 'across', 'beside', 'corners', 'form', 'narrow', 'columns', 'head', 'unknown'].map((name) => `details.place.${name}`),
-    ...['series', 'series-behind', ...SECTION_LAYOUTS.photo.map((layout) => `section-photo.${layout}`), ...SECTION_LAYOUTS.body.map((layout) => `section-body.${layout}`), 'hero', 'band', 'hero-logo', 'badge', 'logo', 'symbol.item', 'symbol.heading', 'teaser', 'teaser-lone', 'teaser-one', 'featured-first', 'featured-other', 'teaser-row'].map((name) => `details.picture.${name}`),
+    ...['series', 'series-behind', ...SECTION_LAYOUTS.photo.map((layout) => `section-photo.${layout}`), ...SECTION_LAYOUTS.body.map((layout) => `section-body.${layout}`), 'hero', 'band', 'hero-logo', 'badge', 'logo', 'symbol.item', 'symbol.heading', 'teaser', 'teaser-lone', 'teaser-one', 'featured-first', 'featured-other', 'teaser-row', 'teaser-cover'].map((name) => `details.picture.${name}`),
     ...['display', 'heading-1', 'heading-2', 'heading-3', 'heading-4', 'heading-5', 'heading-6', 'lead', 'body', 'small', 'label', 'before', 'after'].map((name) => `type.${name}`),
     ...['main', 'heading', 'heading-1', 'display', 'label', 'monospace'].map((name) => `role.${name}`),
     ...[100, 200, 300, 400, 500, 600, 700, 800, 900].map((name) => `weight.${name}`),

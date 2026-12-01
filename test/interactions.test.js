@@ -161,6 +161,12 @@ test('Content Loop renders linked semantic rows, document metadata, video trigge
   assert.equal(all(tree, 'h4[data-kn-type="heading-5"] a').length, 3);
   assert.equal(one(tree, 'time').attributes.datetime, '2026-10-20');
   assert.match(textOf(one(tree, '.kn-content-file')), /TXT2 kB/);
+  // Its line of type and size is a line of its own as a paragraph; the same class on a span, as a row's document link and
+  // the core's words after a body's link to a document hold it, stays in its line of text (issue #45).
+  assert.equal(one(tree, '.kn-content-file').name, 'p');
+  const loopCss = await readFile(new URL('../src/components/content-loop.css', import.meta.url), 'utf8');
+  assert.match(loopCss, /\.kn-content-meta, p\.kn-content-file \{ display: flex;/);
+  assert.doesNotMatch(loopCss, /(?:^|[\s,])\.kn-content-file[^{]*\{[^}]*display/m);
   assert.equal(all(tree, '[data-kn-embed-overlay]').length, 1);
   assert.equal(one(tree, '[data-kn-embed-overlay]').name, 'a');
   assert.equal(one(tree, 'mark').children[0].value, 'Garden');
@@ -238,4 +244,12 @@ test('Consent Banner is hidden without script, non-modal, page by default, and s
   const banner = one(tree, '.kn-consent'); assert.ok('hidden' in banner.attributes); assert.equal(banner.attributes.role, 'dialog'); assert.equal(banner.attributes['aria-modal'], 'false'); assert.equal(banner.attributes['data-kn-surface'], 'page');
   assert.ok(one(banner, 'h3')); for (const name of ['accept', 'reject']) assert.equal(one(banner, `[data-kn-consent-${name}]`).attributes['data-kn-variant'], 'filled');
   const dialog = one(tree, 'dialog'); assert.equal(dialog.attributes.id, banner.attributes['data-kn-settings']); assert.ok(one(dialog, 'input[disabled][checked]')); assert.ok(one(dialog, 'button[type="submit"]'));
+});
+
+test('Content Loop lists an item\'s documents in a row, and a card, a link as a whole, takes none (issue #45)', async () => {
+  const items = [{ title: 'Share issue', href: '/issue/', documents: [{ href: '/documents/p.pdf', title: 'Prospectus', type: 'PDF', size: '2.4 MB' }] }];
+  const rows = await render('ContentLoop', { presentation: 'rows', images: false, items });
+  assert.match(rows, /<a class="kn-content-document" href="\/documents\/p\.pdf"><span class="kn-content-document-title">Prospectus<\/span> <span class="kn-content-file">PDF, 2\.4 MB<\/span><\/a>/);
+  const cards = await render('ContentLoop', { presentation: 'cards', items });
+  assert.doesNotMatch(cards, /kn-content-document|documents=/);
 });

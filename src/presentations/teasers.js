@@ -11,6 +11,7 @@ import { DESIGN_PRESENTATIONS } from '../konzilo/directives.js';
 import { iconHtml } from '../directives/icons.js';
 import { surfaceOf } from '../directives/surfaces.js';
 import { FILTER_GROUPS, FILTER_VALUES, filterKeys, itemMatches } from '../components/visitor-filters.js';
+import { fileWords } from '../components/content-loop.js';
 import { escapeText, tag, voidTag } from '../directives/render/html.js';
 import { withMark } from '../directives/render/render.js';
 
@@ -56,6 +57,20 @@ async function termName(reference, taxonomy, { list, getEntry }) {
 export const teaserImageOf = (entry) => entry?.data?.teaser?.image ?? entry?.data?.image;
 
 /**
+ * The picture a post shows at the start of its row in `rows` (issue #45): its teaser picture, or else its first
+ * document's cover, as the core hands it with the post, `{ src, alt }`, which a row draws whole; `{ image: undefined }`
+ * where it has neither.
+ * @param {{ entry?: object, documents?: { cover?: { src: object, alt?: string } | null }[] }} post
+ * @returns {{ image: object | undefined, cover: boolean }}
+ */
+export function rowImageOf({ entry, documents } = {}) {
+  const own = teaserImageOf(entry);
+  if (own?.src) return { image: own, cover: false };
+  const cover = Array.isArray(documents) ? documents[0]?.cover : undefined;
+  return cover?.src ? { image: cover, cover: true } : { image: undefined, cover: false };
+}
+
+/**
  * A post's image's width over its height, from the master Astro's image import gives, or undefined where it is not known,
  * as for an image given by its address.
  * @param {{ src?: { width?: number, height?: number } | string } | undefined} image
@@ -92,10 +107,13 @@ export async function postPicture(image, drawn, getImage) {
  * @param {object} [options] `list`, `getEntry` and `getImage` as the presentation has them; `picture`, the widths and sizes
  *   its picture is made in, `{ widths, sizes }` as teaserPictures() gives them; `taxonomies`, the taxonomies whose terms the
  *   teaser carries; `pictured` false for a teaser with no picture, as a row of `rows` without pictures, whose image is
- *   then not read, since Astro's build keeps an image's original file wherever its address is read.
+ *   then not read, since Astro's build keeps an image's original file wherever its address is read; `image`, the picture
+ *   it shows where it is not its teaser image, as rowImageOf() gives it, a cover marked `cover` on its picture.
  */
-export async function teaserOf({ entry, url }, { list, getEntry, getImage, picture, taxonomies = [], pictured = true } = {}) {
+export async function teaserOf({ entry, url, documents }, { list, getEntry, getImage, picture, taxonomies = [], pictured = true, image } = {}) {
   const data = entry?.data ?? {};
+  const shown = image ?? { image: teaserImageOf(entry), cover: false };
+  const made = pictured ? await postPicture(shown.image, picture, getImage) : null;
   const [category] = termsOf(entry, 'category');
   const label = category ? await termName(category, 'category', { list, getEntry }) : (typeof data.eyebrow === 'string' && data.eyebrow.trim() ? data.eyebrow : undefined);
   return {
@@ -103,9 +121,37 @@ export async function teaserOf({ entry, url }, { list, getEntry, getImage, pictu
     headline: data.teaser?.headline ?? data.headline ?? data.title ?? '',
     text: ownSummary(data),
     label,
-    picture: pictured ? await postPicture(teaserImageOf(entry), picture, getImage) : null,
+    picture: made && shown.cover ? { ...made, cover: true } : made,
     terms: Object.fromEntries(taxonomies.map((taxonomy) => [taxonomy, termsOf(entry, taxonomy).map((reference) => reference.id)])),
+    documents: rowDocuments(documents),
   };
+}
+
+/**
+ * The documents a post names, as a row draws them (issue #45): from what the core hands with each post in a list,
+ * `documents`, each as its documentOf() gives it, in its order, each `{ href, title, type, size }`, its address, its
+ * title, the core's word for its type and its size as a visitor reads it, `sizeText`. None where the core hands none, as
+ * a core before Konzilo's documents, or a post that names none.
+ * @param {{ address: string, title: string, type: string, sizeText: string }[] | undefined} documents
+ */
+export function rowDocuments(documents) {
+  if (!Array.isArray(documents)) return [];
+  return documents.filter((one) => typeof one?.address === 'string' && one.address !== '')
+    .map(({ address, title, type, sizeText }) => ({ href: address, title: String(title ?? ''), type: String(type ?? ''), size: String(sizeText ?? '') }));
+}
+
+
+/**
+ * The documents of a row as a list of links (issue #45), each straight to its file, with its title and, in
+ * `.kn-content-file`, its type and size inside the link, so that its accessible name says it is a file; none for none.
+ * @param {{ href: string, title: string, type: string, size: string }[]} documents As rowDocuments() gives them.
+ */
+export function documentsHtml(documents = []) {
+  if (documents.length === 0) return '';
+  return tag('ul', { class: 'kn-content-documents', 'data-kn-type': 'small', role: 'list' }, documents.map((document) => tag('li', {},
+    tag('a', { class: 'kn-content-document', href: document.href },
+      tag('span', { class: 'kn-content-document-title' }, escapeText(document.title)),
+      fileWords(document) ? ` ${tag('span', { class: 'kn-content-file' }, escapeText(fileWords(document)))}` : ''))));
 }
 
 /**
@@ -154,15 +200,58 @@ const metaLine = (place, item) => tag('p', { class: 'kn-content-meta', 'data-kn-
 export function teaserRow(teaser, { date = null, pictures = false, words }) {
   const linked = typeof teaser.href === 'string';
   const image = teaser.picture ? voidTag('img', { src: teaser.picture.src, srcset: teaser.picture.srcset, sizes: teaser.picture.sizes, width: teaser.picture.width, height: teaser.picture.height, alt: '', loading: teaser.picture.loading ?? 'lazy', decoding: teaser.picture.decoding }) : '';
+  // A document's cover is drawn whole, at its own proportions (issue #45).
+  const cover = teaser.picture?.cover ? '' : undefined;
   let picture = '';
   if (pictures && !image) picture = tag('div', { class: 'kn-content-picture', 'data-kn-placeholder': '', 'aria-hidden': 'true' });
-  else if (pictures) picture = linked ? tag('a', { class: 'kn-content-picture', href: teaser.href, 'aria-hidden': 'true', tabindex: '-1' }, image) : tag('div', { class: 'kn-content-picture', 'aria-hidden': 'true' }, image);
+  else if (pictures) picture = linked ? tag('a', { class: 'kn-content-picture', href: teaser.href, 'aria-hidden': 'true', tabindex: '-1', 'data-kn-cover': cover }, image) : tag('div', { class: 'kn-content-picture', 'aria-hidden': 'true', 'data-kn-cover': cover }, image);
   return tag('article', { class: 'kn-content-row', 'data-kn-image-ratio': '3:2' }, picture,
     tag('div', { class: 'kn-content-body' },
       teaser.label ? metaLine(1, tag('span', { class: 'kn-content-meta-item' }, escapeText(teaser.label))) : '',
       tag('h3', { class: 'kn-content-heading', 'data-kn-type': 'heading-5' }, linked ? tag('a', { class: 'kn-content-link', href: teaser.href }, escapeText(teaser.headline)) : escapeText(teaser.headline)),
       date ? metaLine(2, tag('span', { class: 'kn-content-meta-item', 'data-kn-meta-kind': 'date' }, tag('time', { datetime: date.toISOString() }, escapeText(words.date(date))))) : '',
-      teaser.text ? tag('p', { class: 'kn-content-text', 'data-kn-type': 'small' }, escapeText(teaser.text)) : ''));
+      teaser.text ? tag('p', { class: 'kn-content-text', 'data-kn-type': 'small' }, escapeText(teaser.text)) : '',
+      documentsHtml(teaser.documents)));
+}
+
+/**
+ * A list of rows (directives.md, `presentation="rows"`): Content Row's list, each teaser a row, and, where the list is
+ * grouped by year, `group` `'year'`, Content Loop's group label before the first row of each year, the year of each
+ * post's date in UTC, as the core writes a post's date, in the order the list hands them, so a list by date, latest
+ * first, reads its years latest first (issue #45). A post with no date starts no label, nor ends its year's.
+ * presentationHtml() groups only a list whose years each stand together (yearsTogether()).
+ * @param {object[]} teasers As teaserOf() gives them.
+ * @param {{ dates: (Date | null)[], pictures?: boolean, words: object, group?: 'year' }} options
+ */
+export function rowsHtml(teasers, { dates, pictures = false, words, group }) {
+  let last;
+  return tag('ul', { class: 'kn-content-items kn-content-rows', role: 'list' }, teasers.map((teaser, at) => {
+    const year = group === 'year' && dates[at] ? String(dates[at].getUTCFullYear()) : undefined;
+    const label = year && year !== last ? tag('li', { class: 'kn-content-group', 'data-kn-content-group': year, 'data-kn-type': 'small' }, tag('span', {}, year)) : '';
+    // A post with no date leaves the year before it open, so the next post of that year takes no second label.
+    if (year) last = year;
+    return label + tag('li', { class: 'kn-content-item' }, teaserRow(teaser, { date: dates[at], pictures, words }));
+  }));
+}
+
+// The values of a list's option `group`, by which `rows` groups its rows (issue #45).
+export const ROW_GROUPS = Object.freeze(['year']);
+
+/**
+ * Whether the years of a list's posts each stand together, as in a list ordered by date, newest or oldest first: no year
+ * comes back after another, the posts with no date passed over. The core hands a presentation no order of its list, so
+ * the years tell it; a list by title, whose years come and go, would label a year twice (issue #45).
+ * @param {(Date | null)[]} dates
+ */
+export function yearsTogether(dates) {
+  const years = dates.filter(Boolean).map((date) => date.getUTCFullYear());
+  const seen = new Set();
+  return years.every((year, at) => {
+    if (at > 0 && year === years[at - 1]) return true;
+    if (seen.has(year)) return false;
+    seen.add(year);
+    return true;
+  });
 }
 
 // Whether a list asks for its rows' pictures: the option `pictures`, a toggle, as the core hands it, true, or its text.
@@ -325,10 +414,20 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
   // A row takes its picture only where the list asks for pictures (issue #12).
   if (name === 'rows') {
     const pictures = asksForPictures(options);
-    const drawn = pictures ? teaserPictures(ctx.design.resolved, name, posts.length, ratiosOf(), { place }) : [];
-    const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, picture: drawn[at], pictured: pictures })));
-    return root(tag('ul', { class: 'kn-content-items kn-content-rows', role: 'list' }, teasers.map((teaser, at) => tag('li', { class: 'kn-content-item' },
-      teaserRow(teaser, { date: dateOf(posts[at].entry), pictures, words: ctx.words })))), pagerHtml(pager));
+    // Each row's picture, its teaser picture or else its first document's cover, read only where the list asks for
+    // pictures (issue #45).
+    const shown = pictures ? posts.map(rowImageOf) : [];
+    const drawn = pictures ? teaserPictures(ctx.design.resolved, name, posts.length, shown.map(({ image }) => ratioOf(image)), { place, covers: shown.map(({ cover }) => cover) }) : [];
+    const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, picture: drawn[at], pictured: pictures, image: shown[at] })));
+    const asked = options.group;
+    const dates = posts.map((post) => dateOf(post.entry));
+    let group = ROW_GROUPS.includes(asked) ? asked : undefined;
+    if (asked !== undefined && asked !== '' && !group) ctx.warn(`a list of rows groups its rows by ${ROW_GROUPS.join(' or ')}, and it was given group="${asked}": it draws them ungrouped`);
+    if (group === 'year' && !yearsTogether(dates)) {
+      ctx.warn('a list of rows with group="year" groups its rows only where it is ordered by date, so that each year stands together, and this one is not: it draws them ungrouped');
+      group = undefined;
+    }
+    return root(rowsHtml(teasers, { dates, pictures, words: ctx.words, group }), pagerHtml(pager));
   }
   const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
   const pictures = teaserPictures(ctx.design.resolved, name, posts.length, ratiosOf(), { place, number: one ? 1 : undefined });

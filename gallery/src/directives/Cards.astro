@@ -1,13 +1,14 @@
 ---
 import Section from './Section.astro';
 import Card from './Card.astro';
-import { landscape, portrait } from '../samples.js';
+import { cover, landscape, portrait } from '../samples.js';
 import { symbols } from '../directive-samples.js';
 import { iconHtml, markerAttributes } from '../../../src/directives/index.js';
-import { teaserCard, teaserRow } from '../../../src/presentations/teasers.js';
+import { rowsHtml, teaserCard, teaserRow } from '../../../src/presentations/teasers.js';
 import { WORDS } from '../../../src/directives/render/context.js';
 // :::cards in each of its forms, people's cards, steps numbered and marked by their headings, and reasons, and the four
-// presentations of ::post-list, a list that asked for one post in two of them, and rows with their pictures.
+// presentations of ::post-list, a list that asked for one post in two of them, rows with their pictures, and a list of
+// reports in rows with their documents and covers, grouped by year.
 const picture = (alt: string) => ({ src: landscape, alt });
 const counts = [1, 2, 3, 4, 5, 6, 7];
 const words = ['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'];
@@ -25,6 +26,15 @@ const posts = [
   ['Costs', 'Our checklist for a series', ['costs', 'planning']],
 ] as const;
 const teaser = 'A short teaser text that says what the field note holds.';
+// Reports, each naming its documents (issue #45): a share issue with its prospectus and a supplement, an annual report with
+// one and a picture of its own, and a notice whose document has no cover; their covers where they have no picture.
+const documentOf = (title: string, size: string) => ({ href: '#directive-posts', title, type: 'PDF', size });
+const reports = [
+  { headline: 'Share issue 2026', date: Date.UTC(2026, 4, 4), text: 'New shares for the second garden, open to every member until June.', documents: [documentOf('Prospectus', '2.4\u00a0MB'), documentOf('Supplementary prospectus', '0.8\u00a0MB')], picture: { src: cover, alt: '', cover: true } },
+  { headline: 'Annual report 2025', date: Date.UTC(2026, 2, 12), text: 'The year in figures: beds, visits and what the shop sold.', documents: [documentOf('Annual report 2025', '4.1\u00a0MB')], picture: picture('') },
+  { headline: 'Share issue 2025', date: Date.UTC(2025, 9, 1), text: 'The first issue, which paid for the greenhouse.', documents: [documentOf('Prospectus', '1.9\u00a0MB')], picture: { src: cover, alt: '', cover: true } },
+  { headline: 'A notice to members', date: Date.UTC(2025, 3, 20), text: 'The meeting moves to the shop by the road.', documents: [documentOf('Notice', '0.1\u00a0MB')], picture: null },
+];
 // People's cards, as :::cards{type="people"} draws them: a portrait, the name, the role and the contacts, one person
 // without a portrait and one without contacts.
 const people = [
@@ -122,6 +132,11 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
     <ul class="kn-content-items kn-content-rows" role="list">{posts.slice(0, 4).map(([category, title], index) => <li class="kn-content-item"><Fragment set:html={teaserRow({ href: '#directive-article', headline: title, text: teaser, label: category, picture: pictures && index !== 2 ? picture('') : null }, { date: new Date(Date.UTC(2026, 9, 20 - 6 * index)), pictures, words: WORDS })} /></li>)}</ul>
   </div>
 </Section>)}
+<Section heading="54 / Post List · rows, documents" deck={'A list of reports with pictures="true" group="year": each row leads straight to the documents its post names, each with its type and size, under its teaser text; the first document\'s cover where the post has no picture, whole at its own proportions; and the rows under each year.'}>
+  <div class="kn-post-list" data-kn-presentation="rows">
+    <Fragment set:html={rowsHtml(reports.map(({ headline, text, documents, picture: shown }) => ({ href: '#directive-article', headline, text, label: 'Reports', picture: shown, documents })), { dates: reports.map(({ date }) => new Date(date)), pictures: true, words: WORDS, group: 'year' })} />
+  </div>
+</Section>
 <Section heading="54 / Post List · filtered" deck="A row of categories, a row of topics and a search row over the cards: check pills to show the posts with any of a row's and one of every row's, by CSS alone; a search sends the rows with it.">
   <div class="kn-post-list" data-kn-presentation="filtered">
     <form class="kn-visitor-filters" role="search" method="get" action="#directive-posts">

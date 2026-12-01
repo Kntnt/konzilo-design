@@ -591,7 +591,13 @@ test('the directive chapters show every directive and variant as the contract wr
   for (const presentation of ['cards', 'featured']) assert.ok(has(tree, `.kn-post-list[data-kn-presentation="${presentation}"][data-kn-number="1"]`, '.kn-card', '.kn-card-body', 'h3.kn-card-heading[data-kn-type="heading-3"]'), `${presentation} of one post asked for`);
   // Rows, as Content Row draws them, without pictures and with them, one post with no picture of its own (issue #12).
   const rows = all(tree, '.kn-post-list[data-kn-presentation="rows"]');
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 3);
+  // A list of reports in rows with their documents, covers and years (issue #45).
+  const reports = rows[2];
+  assert.deepEqual(all(reports, '.kn-content-group').map((label) => textOf(label)), ['2026', '2025']);
+  assert.deepEqual(all(reports, '.kn-content-row').map((row) => all(row, 'a.kn-content-document[href] .kn-content-file').length), [2, 1, 1, 1]);
+  assert.equal(all(reports, '.kn-content-picture[data-kn-cover] > img').length, 2);
+  assert.ok(all(reports, 'a.kn-content-picture > img').length === 3 && one(reports, 'div.kn-content-picture[data-kn-placeholder]'));
   assert.ok(rows.every((list) => has(list, 'ul.kn-content-items.kn-content-rows', 'li.kn-content-item', 'article.kn-content-row', '.kn-content-body', 'h3.kn-content-heading', 'a.kn-content-link') && one(list, '.kn-content-meta[data-kn-meta="2"] time[datetime]')));
   assert.equal(all(rows[0], '.kn-content-picture').length, 0);
   assert.ok(all(rows[1], '.kn-content-row').every((row) => one(row, '.kn-content-picture')));
