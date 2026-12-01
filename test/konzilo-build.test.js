@@ -697,6 +697,7 @@ before(async () => {
     `import Body from '${CORE}/astro/Body.astro';`,
     `import { breadcrumbs } from '${CORE}/astro/breadcrumbs';`,
     `import { entryPages } from '${CORE}/astro/languages';`,
+    `import { publicSite } from '${CORE}/astro';`,
     "import { designPage } from '@kntnt/konzilo-design/design-props';",
     "import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';",
     "import design from '../../design/site.design.json';",
@@ -705,7 +706,8 @@ before(async () => {
     "export function getStaticPaths() { return entryPages('pages', 'page'); }",
     'const { entry, page } = Astro.props;',
     'const { Content } = await render(entry);',
-    "designPage(Astro, { design, title: entry.data.title, breadcrumbs: await breadcrumbs(entry, Astro.url), search: '/search/' });",
+    // The page's language, as konzilo.md's template gives it, in which a row's date is written (issue #45).
+    "designPage(Astro, { design, title: entry.data.title, breadcrumbs: await breadcrumbs(entry, Astro.url), search: '/search/', language: publicSite(Astro.url).languageTag });",
     '---',
     '<html lang="en"><head><meta charset="utf-8"><title>{entry.data.title}</title></head><body><main><PageBody><Body post={entry} page={page}><Content /></Body></PageBody></main></body></html>',
     '',
@@ -1628,6 +1630,21 @@ test('in a designed site built by the core, a row\'s picture and a document\'s c
             assert.ok(Math.abs(shown.high / shown.wide - 1754 / 1240) < 0.02, at);
             assert.ok(shown.beside && Math.abs(shown.top - shown.bodyTop) < 1, at);
             assert.equal(coverCandidates.find(({ url }) => url === shown.current), coverCandidates.find(({ width: w }) => w >= shown.wide * density), at);
+            // A document clicked by the mouse keeps the focus, but once the pointer leaves, the row's headline does not look
+            // active, as it does while a document is pointed at or focused (issue #45).
+            if (width === 1440 && density === 1) {
+              const documentLink = tab.locator('.kn-content-document').first();
+              await documentLink.evaluate((link) => link.addEventListener('click', (event) => event.preventDefault()));
+              const headline = tab.locator('.kn-content-row').first().locator('.kn-content-link');
+              const marked = () => headline.evaluate((link) => getComputedStyle(link).textDecorationLine);
+              await documentLink.hover();
+              assert.equal(await marked(), 'none', `${at}: a document pointed at`);
+              await documentLink.click();
+              await tab.mouse.move(1, 1);
+              assert.equal(await marked(), 'none', `${at}: a document clicked, the pointer gone`);
+              await headline.hover();
+              assert.equal(await marked(), 'underline', `${at}: the headline pointed at`);
+            }
             await context.close();
           }
         }

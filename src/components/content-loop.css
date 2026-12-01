@@ -13,9 +13,9 @@
      hair with its shadow lifting, except where the visitor asks for reduced motion (the owner, 2026-11-12). A row casts
      none and does not move. */
   :is(.kn-content-card, .kn-content-row):is(:hover, :focus-within) .kn-content-link { color: var(--kn-link); text-decoration: underline; }
-  /* A row's documents are links of their own, so pointing at one, or focusing it, marks that link and not the heading's
-     (issue #45). */
-  .kn-content-row:has(.kn-content-document:is(:hover, :focus-visible)) .kn-content-link:not(:hover, :focus-visible) { color: var(--kn-text); text-decoration: none; }
+  /* A row's documents are links of their own, so pointing at one, or a document holding the focus by any means, a mouse's
+     click too, marks that link and not the heading's (issue #45). */
+  .kn-content-row:has(.kn-content-document:is(:hover, :focus)) .kn-content-link:not(:hover, :focus) { color: var(--kn-text); text-decoration: none; }
   .kn-content-card[data-kn-surface]:is(:hover, :focus-within) { box-shadow: var(--kn-shadow-box-lifted); }
   @container not style(--kn-shadow-box: none) {
     .kn-content-card[data-kn-surface]:has(.kn-content-link):is(:hover, :focus-within) { translate: 0 -0.125rem; }

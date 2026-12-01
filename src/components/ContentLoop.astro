@@ -19,12 +19,13 @@ const { items, presentation = 'cards', level = 3, type = 'heading-5', surface, c
 items.filter((item) => item.kind === 'video').forEach((item) => recogniseEmbed(item.href));
 const keys = filteredBy ? filterKeys(filterGroups(filteredBy)) : undefined;
 const data = (item: ContentItem) => ({ 'data-kn-item': '', 'data-kn-matches': keys ? itemMatches(keys, item.filters) : undefined });
-const parts = ({ surface: itemSurface, group, filters, ...item }: ContentItem) => ({ ...itemProps, ...item, level: item.level ?? level, type: item.type ?? type, picture: images ? item.picture ?? itemProps.picture : undefined, metaSeparator: item.metaSeparator ?? metaSeparator, cta: item.cta ?? cta, linkAttributes: { ...item.linkAttributes, ...(item.kind === 'video' ? { 'data-kn-embed-overlay': '', 'data-kn-embed-title': item.title, 'data-kn-embed-close': closeLabel, 'data-kn-gallery-note': galleryNote } : {}) } });
+// A row lists an item's documents; a card, a link as a whole, takes none (issue #45).
+const parts = ({ surface: itemSurface, group, filters, documents, ...item }: ContentItem) => ({ ...itemProps, ...item, level: item.level ?? level, type: item.type ?? type, picture: images ? item.picture ?? itemProps.picture : undefined, metaSeparator: item.metaSeparator ?? metaSeparator, cta: item.cta ?? cta, linkAttributes: { ...item.linkAttributes, ...(item.kind === 'video' ? { 'data-kn-embed-overlay': '', 'data-kn-embed-title': item.title, 'data-kn-embed-close': closeLabel, 'data-kn-gallery-note': galleryNote } : {}) } });
 ---
 <div {...attributes} id={id} class:list={['kn-content-loop', className]} data-kn-presentation={presentation}>
   <ul class:list={['kn-content-items', presentation === 'cards' ? 'kn-card-grid' : 'kn-content-rows']} data-kn-columns={columns} role="list">{items.map((item, index) => <>
     {item.group && item.group !== items[index - 1]?.group && <li class="kn-content-group" data-kn-content-group={item.group} data-kn-type="small"><span>{item.group}</span></li>}
-    <li class="kn-content-item" {...data(item)}>{presentation === 'cards' ? <ContentCard {...parts(item)} surface={item.surface ?? surface} imageRatio={imageRatio === '1:1' ? '3:2' : imageRatio} imageInset={imageInset} /> : <ContentRow {...parts(item)} images={images} surface={item.surface ?? surface} imageRatio={imageRatio === '2:1' ? '3:2' : imageRatio} />}</li>
+    <li class="kn-content-item" {...data(item)}>{presentation === 'cards' ? <ContentCard {...parts(item)} surface={item.surface ?? surface} imageRatio={imageRatio === '1:1' ? '3:2' : imageRatio} imageInset={imageInset} /> : <ContentRow {...parts(item)} documents={item.documents} images={images} surface={item.surface ?? surface} imageRatio={imageRatio === '2:1' ? '3:2' : imageRatio} />}</li>
   </>)}</ul>
   <p class="kn-content-loop-empty" hidden={items.length > 0}>{empty}</p>
 </div>

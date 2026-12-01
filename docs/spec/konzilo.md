@@ -383,6 +383,7 @@ A site draws the directives of directives.md with this package's components, and
 import { render } from 'astro:content';
 import Body from '@kntnt/konzilo/astro/Body.astro';
 import { breadcrumbs } from '@kntnt/konzilo/astro/breadcrumbs';
+import { publicSite } from '@kntnt/konzilo/astro';
 import { designPage } from '@kntnt/konzilo-design/design-props';
 import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
 import design from '../../design/site.design.json';
@@ -395,7 +396,8 @@ designPage(Astro, {
   breadcrumbs: await breadcrumbs(page, Astro.url), // the trail's levels, as the core gives them
   search: `${import.meta.env.BASE_URL}search/`,    // where a filtered list's search goes
   types: { articles: { name: 'article', label: 'Article', plural: 'Articles' } }, // for a filtered list's count
-  // words: { contents: 'Innehåll', search: 'Sök', date: (date) => longDate(date, Astro.url), … }, the site's own words over the package's
+  language: publicSite(Astro.url).languageTag,     // the page's language, as <html lang> has it, for a row's date
+  // words: { contents: 'Innehåll', search: 'Sök', … }, the site's own words over the package's
 });
 ---
 <Site entry={page} page={number}>
@@ -403,7 +405,7 @@ designPage(Astro, {
 </Site>
 ```
 
-`words.date` writes a post's date in a list of `rows`, a `Date`, as the core's meta line writes one, a long date in UTC: the package's is British English, "5 October 2026", and a site in another language gives the core's `longDate` from `@kntnt/konzilo/astro/helpers` with the page's address, as above (issue #12). `search` and `types` are for a filtered list where the core does not say what the list is of; a version of the core that gives a presentation `list` says it itself, and then the terms and the count over every page too. A component on a page whose template did not call `designPage()` stops the build, naming the call. A term's page calls `Filtered` itself, with `settled` for the row it settles:
+`language` is the page's language as a language tag, `sv-SE`, as the core's `publicSite(Astro.url).languageTag` gives it and the layout writes in `<html lang>`, and a post's date in a list of `rows` is written in it, a long date in UTC, by Intl's `dateStyle: 'long'`, as the core's `longDate(date, Astro.url)` writes the meta line's on the same page: "5 oktober 2026" on a Swedish page (issue #12; *fixed* 2026-12-01 with issue #45, where the date was British English on every page that gave no `words.date`). Left out, it is British English, "5 October 2026", as before; a tag Intl does not read stops the build, naming it. `words.date`, a function of a `Date`, still writes it where a site gives one. The package cannot read the page's language itself, since it imports nothing of the core's and the core hands a presentation none, so the template says it, once, beside the rest of the page's context. The package's other words, the trail's name, a table of contents' label, a filtered list's search, legends and count among them, are words rather than formats, which no language tag translates, so they stay British English until a site gives its own under `words`. `search` and `types` are for a filtered list where the core does not say what the list is of; a version of the core that gives a presentation `list` says it itself, and then the terms and the count over every page too. A component on a page whose template did not call `designPage()` stops the build, naming the call. A term's page calls `Filtered` itself, with `settled` for the row it settles:
 
 ```astro
 <Filtered posts={posts} pager={pager} empty={empty} options={{ filters: 'category topics search' }} settled={{ taxonomy: 'category', term: term.id }} />

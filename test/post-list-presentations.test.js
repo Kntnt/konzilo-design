@@ -384,3 +384,36 @@ test('group="year" groups the rows under Content Row\'s group label by the year 
   assert.doesNotMatch(await presentationHtml('rows', { posts, options: { group: 'month' } }, context({ warn: (message) => warned.push(message) }), { getEntry }), /kn-content-group/);
   assert.match(warned[0], /by year, and it was given group="month"/);
 });
+
+test('group="year": a post with no date between two of one year leaves one label for that year', async () => {
+  const posts = [report('a', { headline: 'a', date: new Date('2025-06-01T08:00:00Z') }, []), report('b', { headline: 'b' }, []), report('c', { headline: 'c', date: new Date('2025-02-01T08:00:00Z') }, [])];
+  const html = await presentationHtml('rows', { posts, options: { group: 'year' } }, context(), { getEntry });
+  assert.equal((html.match(/class="kn-content-group"/g) ?? []).length, 1);
+});
+
+test('group="year" groups only a list whose years each stand together, as a list by date, either way; one ordered otherwise is drawn ungrouped, saying so', async () => {
+  const dated = (id, date) => report(id, { headline: id, date: new Date(date) }, []);
+  const labels = (html) => [...html.matchAll(/data-kn-content-group="(\d+)"/g)].map(([, year]) => year);
+  // Oldest first, by date ascending: its years in that order.
+  const oldest = [dated('a', '2024-01-01T08:00:00Z'), dated('b', '2025-03-01T08:00:00Z'), dated('c', '2025-04-01T08:00:00Z')];
+  assert.deepEqual(labels(await presentationHtml('rows', { posts: oldest, options: { group: 'year' } }, context(), { getEntry })), ['2024', '2025']);
+  // By title: 2026, 2025, 2026, so a year would stand twice.
+  const warned = [];
+  const byTitle = [dated('alpha', '2026-05-01T08:00:00Z'), dated('beta', '2025-05-01T08:00:00Z'), dated('gamma', '2026-01-01T08:00:00Z')];
+  const html = await presentationHtml('rows', { posts: byTitle, options: { group: 'year' } }, context({ warn: (message) => warned.push(message) }), { getEntry });
+  assert.deepEqual(labels(html), []);
+  assert.equal((html.match(/<article class="kn-content-row"/g) ?? []).length, 3);
+  assert.match(warned[0], /group="year".*ordered by date/);
+});
+
+test('a row\'s date is in the page\'s language, which a template gives designPage(), and words.date still overrides it', async () => {
+  const post = [report('a', { headline: 'a', date: new Date('2026-10-05T08:00:00Z') }, [])];
+  const time = (html) => /<time [^>]*>([^<]+)<\/time>/.exec(html)[1];
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE' }), { getEntry })), '5 oktober 2026');
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'de' }), { getEntry })), '5. Oktober 2026');
+  // British English where it gives none, as before.
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context(), { getEntry })), '5 October 2026');
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE', words: { date: () => 'i höstas' } }), { getEntry })), 'i höstas');
+  // A language no Intl knows stops the build, naming it.
+  assert.throws(() => context({ language: 'not a tag' }), /designPage\(\) takes the page's language as a language tag/);
+});

@@ -11,6 +11,7 @@ import { DESIGN_PRESENTATIONS } from '../konzilo/directives.js';
 import { iconHtml } from '../directives/icons.js';
 import { surfaceOf } from '../directives/surfaces.js';
 import { FILTER_GROUPS, FILTER_VALUES, filterKeys, itemMatches } from '../components/visitor-filters.js';
+import { fileWords } from '../components/content-loop.js';
 import { escapeText, tag, voidTag } from '../directives/render/html.js';
 import { withMark } from '../directives/render/render.js';
 
@@ -139,9 +140,6 @@ export function rowDocuments(documents) {
     .map(({ address, title, type, sizeText }) => ({ href: address, title: String(title ?? ''), type: String(type ?? ''), size: String(sizeText ?? '') }));
 }
 
-// A document's type and size as Content Summary's `.kn-content-file` holds them, and the core writes them after a link
-// to a document in a body: `PDF, 2.4 MB`.
-const fileWords = ({ type, size }) => [type, size].filter(Boolean).join(', ');
 
 /**
  * The documents of a row as a list of links (issue #45), each straight to its file, with its title and, in
@@ -220,7 +218,8 @@ export function teaserRow(teaser, { date = null, pictures = false, words }) {
  * A list of rows (directives.md, `presentation="rows"`): Content Row's list, each teaser a row, and, where the list is
  * grouped by year, `group` `'year'`, Content Loop's group label before the first row of each year, the year of each
  * post's date in UTC, as the core writes a post's date, in the order the list hands them, so a list by date, latest
- * first, reads its years latest first (issue #45). A post with no date starts no label.
+ * first, reads its years latest first (issue #45). A post with no date starts no label, nor ends its year's.
+ * presentationHtml() groups only a list whose years each stand together (yearsTogether()).
  * @param {object[]} teasers As teaserOf() gives them.
  * @param {{ dates: (Date | null)[], pictures?: boolean, words: object, group?: 'year' }} options
  */
@@ -229,13 +228,31 @@ export function rowsHtml(teasers, { dates, pictures = false, words, group }) {
   return tag('ul', { class: 'kn-content-items kn-content-rows', role: 'list' }, teasers.map((teaser, at) => {
     const year = group === 'year' && dates[at] ? String(dates[at].getUTCFullYear()) : undefined;
     const label = year && year !== last ? tag('li', { class: 'kn-content-group', 'data-kn-content-group': year, 'data-kn-type': 'small' }, tag('span', {}, year)) : '';
-    last = year;
+    // A post with no date leaves the year before it open, so the next post of that year takes no second label.
+    if (year) last = year;
     return label + tag('li', { class: 'kn-content-item' }, teaserRow(teaser, { date: dates[at], pictures, words }));
   }));
 }
 
 // The values of a list's option `group`, by which `rows` groups its rows (issue #45).
 export const ROW_GROUPS = Object.freeze(['year']);
+
+/**
+ * Whether the years of a list's posts each stand together, as in a list ordered by date, newest or oldest first: no year
+ * comes back after another, the posts with no date passed over. The core hands a presentation no order of its list, so
+ * the years tell it; a list by title, whose years come and go, would label a year twice (issue #45).
+ * @param {(Date | null)[]} dates
+ */
+export function yearsTogether(dates) {
+  const years = dates.filter(Boolean).map((date) => date.getUTCFullYear());
+  const seen = new Set();
+  return years.every((year, at) => {
+    if (at > 0 && year === years[at - 1]) return true;
+    if (seen.has(year)) return false;
+    seen.add(year);
+    return true;
+  });
+}
 
 // Whether a list asks for its rows' pictures: the option `pictures`, a toggle, as the core hands it, true, or its text.
 const asksForPictures = (options) => options?.pictures === true || options?.pictures === 'true';
@@ -403,9 +420,14 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
     const drawn = pictures ? teaserPictures(ctx.design.resolved, name, posts.length, shown.map(({ image }) => ratioOf(image)), { place, covers: shown.map(({ cover }) => cover) }) : [];
     const teasers = await Promise.all(posts.map((post, at) => teaserOf(post, { list, getEntry, getImage, picture: drawn[at], pictured: pictures, image: shown[at] })));
     const asked = options.group;
-    const group = ROW_GROUPS.includes(asked) ? asked : undefined;
+    const dates = posts.map((post) => dateOf(post.entry));
+    let group = ROW_GROUPS.includes(asked) ? asked : undefined;
     if (asked !== undefined && asked !== '' && !group) ctx.warn(`a list of rows groups its rows by ${ROW_GROUPS.join(' or ')}, and it was given group="${asked}": it draws them ungrouped`);
-    return root(rowsHtml(teasers, { dates: posts.map((post) => dateOf(post.entry)), pictures, words: ctx.words, group }), pagerHtml(pager));
+    if (group === 'year' && !yearsTogether(dates)) {
+      ctx.warn('a list of rows with group="year" groups its rows only where it is ordered by date, so that each year stands together, and this one is not: it draws them ungrouped');
+      group = undefined;
+    }
+    return root(rowsHtml(teasers, { dates, pictures, words: ctx.words, group }), pagerHtml(pager));
   }
   const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
   const pictures = teaserPictures(ctx.design.resolved, name, posts.length, ratiosOf(), { place, number: one ? 1 : undefined });

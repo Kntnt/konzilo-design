@@ -245,3 +245,11 @@ test('Consent Banner is hidden without script, non-modal, page by default, and s
   assert.ok(one(banner, 'h3')); for (const name of ['accept', 'reject']) assert.equal(one(banner, `[data-kn-consent-${name}]`).attributes['data-kn-variant'], 'filled');
   const dialog = one(tree, 'dialog'); assert.equal(dialog.attributes.id, banner.attributes['data-kn-settings']); assert.ok(one(dialog, 'input[disabled][checked]')); assert.ok(one(dialog, 'button[type="submit"]'));
 });
+
+test('Content Loop lists an item\'s documents in a row, and a card, a link as a whole, takes none (issue #45)', async () => {
+  const items = [{ title: 'Share issue', href: '/issue/', documents: [{ href: '/documents/p.pdf', title: 'Prospectus', type: 'PDF', size: '2.4 MB' }] }];
+  const rows = await render('ContentLoop', { presentation: 'rows', images: false, items });
+  assert.match(rows, /<a class="kn-content-document" href="\/documents\/p\.pdf"><span class="kn-content-document-title">Prospectus<\/span> <span class="kn-content-file">PDF, 2\.4 MB<\/span><\/a>/);
+  const cards = await render('ContentLoop', { presentation: 'cards', items });
+  assert.doesNotMatch(cards, /kn-content-document|documents=/);
+});

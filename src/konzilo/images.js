@@ -794,11 +794,10 @@ const onePostItem = (row, gap) => switched(row, fixed(ONE_POST.beside), halfOf(r
 // `share` of the row, at least `least` and at most `most` rem, beside its words, and as wide as the row on a window of
 // `stacked` rem or less, where the row stacks; its box is 3:2, `box` its height over its width (issue #12).
 export const ROW = Object.freeze({ least: 5, share: 0.22, most: 14, stacked: 24, box: 2 / 3 });
+// A document's cover in a row stands in the column alone, whole at its own proportions and as wide as the column, and on
+// a phone it stays beside the words rather than stacking over them, so it is never as wide as the row (issue #45).
 const rowColumn = (row) => least(fixed(ROW.most), greatest(fixed(ROW.least), times(row, ROW.share)));
 const rowPicture = (row) => fromWindow(ROW.stacked, rowColumn(row), row, { strict: true });
-// A document's cover in a row stands in the same column, whole at its own proportions and as wide as the column, and on
-// a phone it stays beside the words rather than stacking over them, so it is never as wide as the row (issue #45).
-const rowCover = (row) => rowColumn(row);
 
 /**
  * The widths and sizes of each teaser's picture in a post list of `count` posts as the package's post-list presentation
@@ -832,7 +831,7 @@ export function teaserPictures(r, presentation, count, ratios = [], { place, num
   const crop = (drawn, at, box = CARD.box) => (isRatio(ratios[at]) ? drawnPicture(r, times(drawn, Math.max(1, ratios[at] * box))) : null);
   if (presentation === 'rows') {
     const drawn = byListWidth(r, place, rowPicture, 0);
-    const cover = covers.some(Boolean) ? drawnPicture(r, byListWidth(r, place, rowCover, 0)) : null;
+    const cover = covers.some(Boolean) ? drawnPicture(r, byListWidth(r, place, rowColumn, 0)) : null;
     return Array.from({ length: count }, (_, at) => (covers[at] ? cover : crop(drawn, at, ROW.box)));
   }
   if (number === 1 && count === 1 && ['cards', 'featured'].includes(presentation)) return [crop(byListWidth(r, place, onePostItem, ONE_POST.beside), 0)];
