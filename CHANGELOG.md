@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] – 2026-12-02
+
 ### Added
 
 - A design may put a table's caption under the table: `table.caption-place`, `above` or `below`, so a site can give a table's source as its caption. Every table follows it, one the Konzilo core writes, in its `.konzilo-table` wrapper or bare, and the Table component, in every engine; the core CSS writes it as `--kn-table-caption-place`, which `table.css` reads by a style query. In the design tool the Text page has The caption, Above the table or Under the table; the schema and `DESIGN.md` follow. A design without the key resolves as before, byte for byte, with the same CSS, and the recipes version stays at 1: the key is saved and resolved only where it is set, and the tool saves none for Above the table. The choices left to the assistant, each of which the owner may veto, stand in `docs/spec/components.md`, *Tables*: the key's name and place, `table.caption-place` beside `tabs.rule-place` with its words `above` and `below`; the key saved and resolved only where a design sets it, so a design without it resolves as before and the recipes version stays; and the caption's look under the table, the same small, muted, start-aligned line as above it, as far under the rows as it stands above them (#60).
