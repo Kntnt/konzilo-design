@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On paper every hero is as tall as what it holds: one without a picture, which kept about two thirds of the window's height and printed the page's title half-way down the first sheet, and one with a picture beside its text, which takes the text's height (#56).
+
 ## [0.22.0] – 2026-12-02
 
 ### Added

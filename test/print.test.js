@@ -201,7 +201,8 @@ async function printPage(resolved, mode) {
   }
   const main = [
     await render('SkipLink', { href: '#content' }),
-    await render('Hero', { heading: 'Print a clear page', eyebrow: 'On paper', deck: 'A deck on the brand.', surface: 'brand', class: 'print-hero' }, { default: `${await render('Button', { href: '#go' }, { default: 'Get started' })} ${await render('Button', { href: '#more', variant: 'outline' }, { default: 'Learn more' })}` }),
+    // The page's opening at the default design's height, a share of the window that means nothing on paper.
+    await render('Hero', { heading: 'Print a clear page', eyebrow: 'On paper', deck: 'A deck on the brand.', surface: 'brand', height: 'two-thirds', class: 'print-hero' }, { default: `${await render('Button', { href: '#go' }, { default: 'Get started' })} ${await render('Button', { href: '#more', variant: 'outline' }, { default: 'Learn more' })}` }),
     await band(undefined, `<div class="kn-body-text">${NOTED}${SPECIMEN(Object.keys(resolved.type))}
       ${await render('Callout', { variant: 'warning', title: 'A useful note', level: 3 }, { default: '<p>Bring a notebook.</p>' })}
       ${await render('Quotation', { name: 'Rowan Vale', context: 'Juniper Atlas', surface: 'tint' }, { default: '<p>Keep a question nearby.</p>' })}
@@ -219,6 +220,7 @@ async function printPage(resolved, mode) {
       <p>A site's own button, which its stylesheet keeps on paper: <button type="button" class="kn-button print-site-kept">A kept term</button></p>
       ${await render('VisitorFilters', { for: 'notes', variant: 'search', search: { label: 'Find notes' }, total: 3 })}
       ${await render('Pagination', { page: 2, pages: 3, base: '/notes/' })}</div>`, 'content'),
+    await render('Hero', { heading: 'A picture beside', level: 2, type: 'heading-2', picture: '/landscape-1.webp', alt: 'A landscape', height: 'half', class: 'print-hero-beside' }),
     await band('inverse', '<h2 class="print-inverse">An inverse band</h2><p class="print-inverse-text">Its words, and <a href="#x">a link</a>.</p>'),
     renderMarkdown('::::section{surface="brand"}\n\n## A brand section\n\nIts words.\n\n:::cards\n\n### A card\n\nIts words, [read on](/on/).\n\n### Another card\n\nMore words.\n\n:::\n\n::::'),
     await band(undefined, `${await render('Card', { surface: 'brand', heading: 'A card on the brand', text: 'Its words.', class: 'print-dark-card' })}`),
@@ -326,6 +328,12 @@ function readPrint({ left, shown, kept, dark, own }) {
     shown: Object.fromEntries(Object.entries(shown).map(([name, selector]) => [name, nodes(selector).filter((node) => !rendered(node)).map((node) => node.outerHTML.slice(0, 120))])),
     kept: Object.fromEntries(Object.entries(kept).map(([name, selector]) => [name, [...new Set(nodes(selector).map((node) => getComputedStyle(node).breakInside))]])),
     headings: [...new Set(nodes('h2, h3, [data-kn-type^="heading-"]').map((node) => getComputedStyle(node).breakAfter))],
+    // Each hero's height, and what it holds: its content and its own padding and borders.
+    heroes: nodes('.kn-hero').map((node) => {
+      const s = getComputedStyle(node);
+      const edges = ['paddingBlockStart', 'paddingBlockEnd', 'borderBlockStartWidth', 'borderBlockEndWidth'].reduce((sum, key) => sum + parseFloat(s[key]), 0);
+      return { hero: node.className, height: node.getBoundingClientRect().height, holds: node.querySelector(':scope > .kn-hero-content').getBoundingClientRect().height + edges };
+    }),
     dark: Object.fromEntries(Object.entries(dark).map(([name, selector]) => [name, nodes(selector).map(style)])),
     own: Object.fromEntries(Object.entries(own).map(([name, selector]) => [name, nodes(selector).map(style)])),
     headerParts: headerParts.map((node) => node.outerHTML.slice(0, 120)),
@@ -393,6 +401,10 @@ test('in print, in each engine at the width of A4 and Letter, every component pr
       await t.test(`${at}: a card, a figure, a key figure, a callout, a quotation, a fact box and a table's row stay on one sheet, and no heading ends one`, () => {
         for (const [name, values] of Object.entries(report.kept)) assert.deepEqual(values, ['avoid'], `${at}: ${name}`);
         assert.ok(report.headings.every((value) => value === 'avoid' || value === 'avoid-page'), `${at}: headings break after as ${report.headings}`);
+      });
+      await t.test(`${at}: a hero, with or without a picture beside it, is as tall as what it holds, whatever its height on screen`, () => {
+        assert.deepEqual(report.heroes.map(({ hero }) => hero), ['kn-band kn-hero print-hero', 'kn-band kn-hero print-hero-beside'], `${at}: the page holds both heroes`);
+        for (const { hero, height, holds } of report.heroes) assert.ok(Math.abs(height - holds) < 1, `${at}: ${hero} is ${height} px tall, holding ${holds} px`);
       });
       await t.test(`${at}: a band, a hero, a section and a card on a dark Surface print in the page's light colours, with no background`, () => {
         assert.equal(hex(report.page.color), LIGHT.text, `${at}: the page's text`);
