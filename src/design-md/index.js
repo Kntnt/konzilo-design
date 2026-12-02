@@ -424,13 +424,20 @@ A picture inside a card on a Surface runs flush to the card's edges and takes it
 ${frameWords(r)}`;
 }
 
+// The icon set's own file for each icon, by its upstream name, for DESIGN.md written alone.
+const ICON_FILES = {
+  lucide: 'https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/',
+  tabler: 'https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/',
+};
+
 function sharedRules(r, assets) {
   const lucide = assets?.icons
     ? `From **Lucide** (free, ISC licence): each as \`${assets.icons.lucide}/<name>.svg\`, beside this file, with the licence in \`${assets.icons.lucide}/LICENSE\` to keep beside them.`
-    : 'From **Lucide** (free, ISC licence): download every icon at once as `lucide-icons-<version>.zip` from https://github.com/lucide-icons/lucide/releases/latest, or each as `https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/<name>.svg`; keep the licence, that repository\'s `LICENSE`, beside them.';
+    : 'From **Lucide** (free, ISC licence): each from its link, the icon set\'s own file, saved under the name given here; keep the licence, that repository\'s `LICENSE`, beside them.';
   const tabler = assets?.icons
     ? `From **Tabler**'s outline set (free, MIT licence), for links to social media, in the footer and as actions: each as \`${assets.icons.tabler}/<name>.svg\`, with the licence in \`${assets.icons.tabler}/LICENSE\`.`
-    : 'From **Tabler**\'s outline set (free, MIT licence), for links to social media, in the footer and as actions: each as `https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/<name>.svg`, keeping that repository\'s `LICENSE` beside them.';
+    : 'From **Tabler**\'s outline set (free, MIT licence), for links to social media, in the footer and as actions: each from its link, saved under the name given here, keeping that repository\'s `LICENSE` beside them.';
+  const iconList = (set) => ICONS[set].map(([name, use, file = name]) => `- ${assets?.icons ? `\`${name}\`` : `[\`${name}\`](${ICON_FILES[set]}${file}.svg)`}: ${use}.`).join('\n');
   return `### Shared rules
 
 - **Roles:** every colour a recipe names, such as \`text\` or \`border\`, is that role of the Surface the component stands on, so one recipe serves every Surface and both modes.
@@ -447,11 +454,11 @@ Line icons, 1em square on a 24-unit grid, stroked at width 2 in the current text
 
 ${lucide}
 
-${ICONS.lucide.map(([name, use]) => `- \`${name}\`: ${use}.`).join('\n')}
+${iconList('lucide')}
 
 ${tabler}
 
-${ICONS.tabler.map(([name, use]) => `- \`${name}\`: ${use}.`).join('\n')}`;
+${iconList('tabler')}`;
 }
 
 function componentSection({ project, resolved, assets }) {

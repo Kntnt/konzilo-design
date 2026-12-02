@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The client's footer words carry links in the design tool's preview and the Presentation: in a text cell, the upper band's A2 and the lower band's A1 and B1, `[words](address)` to an address beginning `https:`, `http:`, `mailto:` or `tel:`, a relative path or a fragment is drawn as a link, shown but not followed, and everything else as typed, other Markdown and a `javascript:` link included. A sentence pasted from a site into one of those fields keeps its links in that form, and drops its other formatting. Each field's tooltip says the syntax, and the sample's words, its grey text, hold a link. `project.footer` keeps the words as typed; the schema, the Fingerprint and the CSS are unchanged. The choices left to the assistant, each of which the owner may veto, stand in `docs/spec/tool.md`, *Links in the client's footer words*: the accepted addresses (not `//host`), the Links cells keeping their sample addresses, a pasted link's words and address cleaned of what would end them, and HTML without a link pasted as the browser pastes it. This builds issue #11.
 
+### Changed
+
+- The Export for AI names every icon as the component set does, the name `iconHtml()` draws: `triangle-alert`, `linkedin`, `facebook`, `youtube`, `instagram` and `spotify`, where it named the icon sets' own files, `triangle-exclamation-point` and `brand-linkedin` and the like. The archive holds each icon's file under that name, by its set's address pattern; `DESIGN.md` written alone links each icon to its set's upstream file. The library's names, `iconHtml()` and the components are unchanged. The assistant's choices, which the owner may veto: every icon has a link of its own, not only those whose names differ, and `DESIGN.md` alone no longer points at Lucide's release ZIP, whose files go by the set's names (#6).
+
 ## [0.22.1] – 2026-12-02
 
 ### Fixed
