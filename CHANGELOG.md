@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A link in the client's footer words is no link where its address begins with a backslash in place of a slash, `/\host`, `\\host` or `\/host`, which a browser reads as `//host`, leaving the page's host; typed or pasted alike (#11).
 - A sentence pasted into a footer text field stays one line where its HTML source wraps, as the browser draws it: white space runs together outside a `<pre>`, and only a line break or a block ends a line. A pasted address with a space of any kind is percent-encoded as its UTF-8 bytes, so `/our&nbsp;terms/` is written `/our%C2%A0terms/`, where it became an invalid `%A0`. The link is written by `linkMarkdown()` in `presentation/src/links.js`, beside the syntax's reader (#11).
+- The design tool gives the first heading a line-height shift of zero of its own while the role it follows has one, so the first heading can keep its plain line height while the other headings are looser or tighter: the slider saves no key only at the followed role's shift, where at zero it took the followed shift again (#13).
 - The design tool's panel and `tool/README.md` say *post-list presentation*, not *presentation* alone, which is the client's document (#14).
 
 ## [0.22.1] – 2026-12-02

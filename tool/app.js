@@ -771,10 +771,11 @@ function setRole(key, value) {
 function setAxis(tag, value) {
   if (tag === 'wght') return setRole('weight', value);
   if (tag === 'spacing') return setRole('letter-spacing', value);
-  // No change is no key, so a design brought back to where it was keeps its Fingerprint.
+  // No change is no key, so a design brought back to where it was keeps its Fingerprint. For the first heading no change
+  // is the shift of the role it follows, so its own zero, where that role has a shift, is a key.
   if (tag === 'line-height') {
     const shift = Math.round(value * 100) / 100;
-    if (shift) return setRole('line-height-shift', shift);
+    if (shift !== followedShift(ui.role)) return setRole('line-height-shift', shift);
     return resetAxis(tag);
   }
   const roles = (model.inputs.type.roles ??= {});
@@ -799,13 +800,13 @@ const isSet = (tag) => {
   if (tag === 'line-height') return settings?.['line-height-shift'] !== undefined;
   return settings?.axes?.[tag] !== undefined;
 };
-// The line-height shift a role has: its own, or for the first heading the role it follows where it has none.
-function shiftOf(role) {
+// The line-height shift a role has without one of its own: for the first heading the role it follows has, else none.
+function followedShift(role) {
   const { roles = {}, 'heading-1-role': follows } = model.inputs.type;
-  const own = roles[role]?.['line-height-shift'];
-  if (own !== undefined || role !== 'heading-1') return own ?? 0;
-  return roles[follows === 'display' ? 'display' : 'heading']?.['line-height-shift'] ?? 0;
+  return role === 'heading-1' ? roles[follows === 'display' ? 'display' : 'heading']?.['line-height-shift'] ?? 0 : 0;
 }
+// The line-height shift a role has: its own, or the one it follows.
+const shiftOf = (role) => model.inputs.type.roles?.[role]?.['line-height-shift'] ?? followedShift(role);
 // The styles a role sets, each with its name, the headings below the first as one, since they move as one.
 const STYLES_OF_ROLE = {
   main: [['body', 'Body'], ['lead', 'Lead'], ['small', 'Small']],
