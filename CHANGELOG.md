@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `resolve` writes this package's values and recipes version over a file of older or newer recipes. The design tool shows such a file as the package's recipes give it, with a notice at the top that names both versions and says the next save writes the new values, until that save; opening still writes nothing, and the save keeps the old file as `<name>.bak.json`, as any first save of a run does. The presentation and `design-md` print one line that what was drawn comes from this package's recipes, and never stop or write the design file. `check` names the recipes version it passed (#7).
 - The choices left to the agent, each of which the owner may veto: the key's name, `recipes-version`; the readers check it after the format and the Fingerprint and before the schema; a file never resolved has no recipes to differ; the record keeps a hash of each family of the example design's, the stress fixture's, a new design's and the defaults' resolved values; the presentation's and `design-md`'s line goes to stderr once the command has finished; the tool's notice is the existing notice under the menu, which a contrast failure may take over for a while, and which comes back until the save (#7).
 
+### Fixed
+
+- Three cards or more, each written with its picture or eyebrows right before its heading and words after it, each have their own picture and eyebrows: the middle card's no longer stayed at the end of the card before it, which then had two. A run at the end of a card's blocks is taken for the next card's where that card takes it, before the card is asked whether it has a picture or an eyebrow of its own after its heading; the rules for a card whose picture is all it holds, and for a card with a picture of its own after its heading, are as before. `seriesItems()` in `src/directives/items.js` parts both the rendered cards and the checks' body model, so a symbol check no longer refuses such a middle card. The Presentation's people cards have their portraits before the names again (#57).
+
 ## [0.22.1] – 2026-12-02
 
 ### Fixed
