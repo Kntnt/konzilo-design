@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wire` checks a design's logos before it copies its fonts, so a logo it cannot write, such as a path that leads nowhere, stops it with nothing of the site's written, as `docs/spec/konzilo.md` says; it left `design/fonts/` behind. `checkLogos(designFile)` in `src/konzilo/logos.js` is that check, which `writeLogos` makes too (#18).
 - `docs/spec/konzilo.md` labels the option `filters` of the presentation `filtered` *Filters*, as `wire` declares it, where it said *Rows*, and `docs/spec/names.md` names `languageProps` (#18).
 - The design tool's panel and `tool/README.md` say *post-list presentation*, not *presentation* alone, which is the client's document (#14).
+- Three cards or more, each written with its picture or eyebrows right before its heading and words after it, each have their own picture and eyebrows: the middle card's no longer stayed at the end of the card before it, which then had two. A run at the end of a card's blocks is taken for the next card's where that card takes it, before the card is asked whether it has a picture or an eyebrow of its own after its heading; the rules for a card whose picture is all it holds, and for a card with a picture of its own after its heading, are as before. `seriesItems()` in `src/directives/items.js` parts both the rendered cards and the checks' body model, so a symbol check no longer refuses such a middle card. The Presentation's people cards have their portraits before the names again (#57).
 
 ## [0.22.1] – 2026-12-02
 

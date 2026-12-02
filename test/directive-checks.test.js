@@ -196,6 +196,7 @@ test('cards: those that lead on are links as a whole, symbols need pictures, and
   // A symbol for every card, written before its heading or after it.
   none('cards', { symbol: 'item' }, [h(3, 'One'), image('One'), h(3, 'Two'), image('Two')]);
   none('cards', { symbol: 'heading' }, [image('One'), h(3, 'One'), p('Text.'), image('Two'), h(3, 'Two')]);
+  none('cards', { symbol: 'item' }, [image('One'), h(3, 'One'), p('Text.'), image('Two'), h(3, 'Two'), p('Text.'), image('Three'), h(3, 'Three'), p('Text.')]);
   refused('cards', { symbol: 'item' }, [h(3, 'One'), image('One'), h(3, 'Two'), p('Text.')], /shows its picture as a symbol here, and the card “Two” has no picture/);
   refused('cards', { markers: '1', picture: 'behind' }, [h(3, 'One')], /Numbered cards are drawn as steps, which take no picture behind and no symbol/);
   refused('cards', { markers: 'a)', symbol: 'item' }, [h(3, 'One'), image('One')], /Numbered cards are drawn as steps/);
