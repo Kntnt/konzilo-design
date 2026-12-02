@@ -301,6 +301,14 @@ function readPrint({ left, shown, kept, dark, own }) {
       note: nodes('.konzilo-link-note').map((node) => { const s = getComputedStyle(node); return { size: parseFloat(s.fontSize), align: s.verticalAlign, text: node.textContent }; }),
       mark: (() => { const s = getComputedStyle(document.querySelector('[data-footnote-ref]').parentElement); return { align: s.verticalAlign }; })(),
       list: nodes('.konzilo-link-notes-item').map((node) => { const box = node.getBoundingClientRect(); return { size: parseFloat(getComputedStyle(node).fontSize), right: box.right, width: document.documentElement.clientWidth }; }),
+      // Where each line of an item's address starts, the space before it left out: the first line's and a wrapped one's.
+      hang: nodes('.konzilo-link-notes-item').map((node) => {
+        const words = node.lastChild;
+        const range = document.createRange();
+        range.setStart(words, words.textContent.length - words.textContent.trimStart().length);
+        range.setEnd(words, words.textContent.length);
+        return [...new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.left * 10) / 10))];
+      }),
       line: nodes('.konzilo-printed-page').map((node) => ({ size: parseFloat(getComputedStyle(node).fontSize), list: node.closest('.kn-post-list')?.dataset.knPresentation })),
     },
   };
@@ -388,6 +396,8 @@ test('in print, in each engine at the width of A4 and Letter, every component pr
         assert.ok(report.notes.note.length === 3 && report.notes.note.every(({ size, align, text }) => size === report.page.small && align === 'baseline' && /^\[\d\]$/.test(text)), `${at}: ${JSON.stringify(report.notes.note)}`);
         assert.notEqual(report.notes.mark.align, 'baseline', `${at}: a footnote's mark is raised`);
         assert.ok(report.notes.list.length === 2 && report.notes.list.every(({ size, right, width }) => size === report.page.small && right <= width + 0.5), `${at}: the list's items in small type within the sheet, ${JSON.stringify(report.notes.list)}`);
+        // The numbers hang: every line of an address, the first and a wrapped one, starts at the same place.
+        assert.ok(report.notes.hang.length === 2 && report.notes.hang.every((starts) => starts.length === 1), `${at}: an address's lines start at ${JSON.stringify(report.notes.hang)}`);
         assert.deepEqual(report.notes.line.map(({ list }) => list), PRESENTATIONS, `${at}: a line in each presentation`);
         assert.ok(report.notes.line.every(({ size }) => size === report.page.small), `${at}: the line in small type`);
       });

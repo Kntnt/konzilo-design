@@ -543,8 +543,10 @@
       letter-spacing: var(--kn-type-small-letter-spacing);
     }
     .konzilo-link-notes-heading { margin-block: 0 0.5em; color: var(--kn-text); font-weight: var(--kn-type-heading-6-weight); break-after: avoid; }
-    .konzilo-link-notes-item { margin: 0; padding-inline-start: 2.75em; text-indent: -2.75em; overflow-wrap: anywhere; break-inside: avoid; }
-    .konzilo-link-notes-number { display: inline-block; min-inline-size: 2.75em; text-indent: 0; font-variant-numeric: tabular-nums; }
+    /* The number hangs in the item's margin, floated there, so the space the core writes after it starts no line, and an
+       address's first line and a wrapped one start at one place. */
+    .konzilo-link-notes-item { margin: 0; padding-inline-start: 2.75em; overflow-wrap: anywhere; break-inside: avoid; }
+    .konzilo-link-notes-number { float: inline-start; inline-size: 2.75em; margin-inline-start: -2.75em; font-variant-numeric: tabular-nums; }
     .konzilo-printed-page { margin-block: var(--kn-space-component-gap) 0; color: var(--kn-text-muted); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); letter-spacing: var(--kn-type-small-letter-spacing); overflow-wrap: anywhere; }
     .kn-post-list > .konzilo-printed-page, .kn-post-list + .konzilo-pager + .konzilo-printed-page { margin-block-start: var(--kn-space-column-gap); }
     .konzilo-pager, .konzilo-search-box, .konzilo-search form, .konzilo-form-send { display: none; }
