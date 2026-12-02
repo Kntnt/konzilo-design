@@ -1,6 +1,6 @@
-// A post list that asked for one post (issue #17): in `cards` and `featured` its teaser stands across the list's width,
-// its picture at the start edge and its words beside it, and stacks as a card where the list is too narrow for the two;
-// every other lone teaser keeps its column. Laid out without script in every installed engine.
+// A post list that asked for one post (issue #17), or asked for more and found one (issue #59): in `cards` and `featured`
+// its teaser stands across the list's width, its picture at the start edge and its words beside it, and stacks as a card
+// where the list is too narrow for the two; a lone teaser on the last of several pages keeps its column. Laid out without script in every installed engine.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -27,10 +27,15 @@ const post = (linked) => ({ entry: { id: 'courtyard', data: { title: 'From pavin
 const quotation = '> We stop to see what has grown.\n>\n> <cite>A. Gardener, resident</cite>';
 const section = (presentation, columns) => `:::section${columns ? '{body="columns"}' : ''}\n\n## From the journal\n\n::post-list{type="article" number="1" presentation="${presentation}"}${columns ? `\n\n${quotation}` : ''}\n\n:::`;
 
-// A list of one post, drawn by its presentation in a section across a band or beside a quotation: `asked` the number of
-// posts it asked for, which the presentation reads from the core's total over every page, or `found` one of three.
-async function fixture({ presentation = 'cards', asked = true, linked = true, columns = false }) {
-  const list = await presentationHtml(presentation, { posts: [post(linked)], options: {}, list: { total: asked ? 4 : 1 } }, pageContext({ design, title: 'Journal' }));
+// A list of one post, drawn by its presentation in a section across a band or beside a quotation, as the core hands it:
+// `asked` for one of four, `found` one where it asked for three, or `paged`, the last post of seven on the third page.
+const LISTS = {
+  asked: { list: { number: 1, total: 4 } },
+  found: { list: { number: 3, total: 1 } },
+  paged: { list: { number: 3, total: 7 }, pager: { label: 'Pages', items: [1, 2, 3].map((number) => ({ number, url: `/${number}/`, label: `Page ${number}`, current: number === 3 })), previous: { url: '/2/', label: 'Previous' }, next: null } },
+};
+async function fixture({ presentation = 'cards', shows = 'asked', linked = true, columns = false }) {
+  const list = await presentationHtml(presentation, { posts: [post(linked)], options: {}, ...LISTS[shows] }, pageContext({ design, title: 'Journal' }));
   return renderMarkdown(section(presentation, columns), { design }).replace(/<div class="test-post-list"[^>]*><\/div>/, list);
 }
 async function open(browser, { width = 1440, dir = 'ltr', ...options } = {}) {
@@ -56,8 +61,8 @@ const geometry = (tab) => tab.evaluate(() => {
 });
 const near = (one, other, words, by = 1.5) => assert.ok(Math.abs(one - other) <= by, `${words}: ${one} and ${other}`);
 
-test('a list that asked for one post draws its teaser across its row in cards and featured, its picture at the start edge beside its words', { timeout: 180000 }, async () => {
-  for (const [name, browser] of browsers) for (const presentation of ['cards', 'featured']) for (const options of [{}, { dir: 'rtl' }, { linked: false }, { width: 1024 }]) {
+test('a list that asked for one post, or found one, draws its teaser across its row in cards and featured, its picture at the start edge beside its words', { timeout: 180000 }, async () => {
+  for (const [name, browser] of browsers) for (const presentation of ['cards', 'featured']) for (const options of [{}, { dir: 'rtl' }, { linked: false }, { width: 1024 }, { shows: 'found' }]) {
     const tab = await open(browser, { presentation, ...options }), found = await geometry(tab), label = `${name}: ${presentation} ${JSON.stringify(options)}`;
     near(found.card.width, found.list.width, `${label}: the card fills the list`);
     // Its picture half the list less half the column gap, within the card's frame, cropped to 16:9 of its width.
@@ -77,8 +82,8 @@ test('a list that asked for one post draws its teaser across its row in cards an
   }
 });
 
-test('on a window too narrow for the two side by side, and beside a quotation, the teaser of a list that asked for one post stacks as a card', { timeout: 180000 }, async () => {
-  for (const [name, browser] of browsers) for (const presentation of ['cards', 'featured']) for (const options of [{ width: 390 }, { width: 600 }, { columns: true }]) {
+test('on a window too narrow for the two side by side, and beside a quotation, the teaser of a list that asked for one post, or found one, stacks as a card', { timeout: 180000 }, async () => {
+  for (const [name, browser] of browsers) for (const presentation of ['cards', 'featured']) for (const options of [{ width: 390 }, { width: 600 }, { columns: true }, { columns: true, shows: 'found' }]) {
     const tab = await open(browser, { presentation, ...options }), found = await geometry(tab), label = `${name}: ${presentation} ${JSON.stringify(options)}`;
     near(found.card.width, found.list.width, `${label}: the card fills the list`);
     near(found.picture.width, found.card.width - 2 * found.frame, `${label}: the picture as wide as the card`);
@@ -88,9 +93,9 @@ test('on a window too narrow for the two side by side, and beside a quotation, t
   }
 });
 
-test('a list that asked for more and found one keeps its lone teaser in its column', { timeout: 120000 }, async () => {
+test('the last of several pages that shows one post keeps its lone teaser in its column, as the pages before it', { timeout: 120000 }, async () => {
   for (const [name, browser] of browsers) {
-    const tab = await open(browser, { presentation: 'cards', asked: false }), found = await geometry(tab);
+    const tab = await open(browser, { presentation: 'cards', shows: 'paged' }), found = await geometry(tab);
     near(found.card.width, (found.list.width - 2 * found.gap) / 3, `${name}: a third of the row`, 2);
     assert.ok(found.words.y >= found.picture.bottom, `${name}: its words under its picture`);
     await tab.close();

@@ -1,5 +1,5 @@
 // A section's paired body: the core's Markdown path and this package's real post-list presentation, laid out without
-// script in every installed engine. Ordinary lists keep their columns; only a paired body's lone teaser fills its half.
+// script in every installed engine. Ordinary lists keep their columns; a paired body's lone teaser fills its half.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -27,9 +27,11 @@ const list = '::post-list{type="article" number="1" presentation="cards"}';
 const markdown = (reverse = false, paired = true) => `:::section{anchor="courtyard" surface="raised"${paired ? ' body="columns"' : ''}}\n\n## A courtyard made for growing\n\n${reverse ? `${quotation}\n\n${list}` : `${list}\n\n${quotation}`}\n\n:::`;
 const post = (index) => ({ entry: { id: `garden-${index}`, data: { title: 'From paving to planting', excerpt: 'How one shared courtyard became a garden for everyone around it.', eyebrow: 'Case study', image: { src: landscape, alt: 'Raised beds in a sheltered courtyard' } } }, url: `/gardens/${index}/` });
 const pager = { label: 'Pages', items: [{ number: 1, url: '/', label: 'Page 1', current: true }, { number: 2, url: '/page/2/', label: 'Page 2', current: false }], next: { url: '/page/2/', label: 'Next page' } };
+// The last of two pages, whose lone teaser goes on with the series of the page before it (issue #59).
+const last = { label: 'Pages', items: [{ number: 1, url: '/', label: 'Page 1', current: false }, { number: 2, url: '/page/2/', label: 'Page 2', current: true }], previous: { url: '/', label: 'Previous page' }, next: null };
 
-async function fixture({ reverse = false, paired = true, count = 1, pages = false } = {}) {
-  const posts = await presentationHtml('cards', { posts: Array.from({ length: count }, (_, index) => post(index)), options: {}, empty: 'No case studies yet.', pager: pages ? pager : undefined }, pageContext({ design, title: 'Shared gardens' }));
+async function fixture({ reverse = false, paired = true, count = 1, pages = false, lastPage = false } = {}) {
+  const posts = await presentationHtml('cards', { posts: Array.from({ length: count }, (_, index) => post(index)), options: {}, empty: 'No case studies yet.', pager: lastPage ? last : pages ? pager : undefined }, pageContext({ design, title: 'Shared gardens' }));
   return renderMarkdown(markdown(reverse, paired), { design }).replace(/<div class="test-post-list"[^>]*><\/div>/, posts);
 }
 async function open(browser, { width = 1440, root = 16, mode = 'light', dir = 'ltr', ...options } = {}) {
@@ -101,9 +103,9 @@ test('the list keeps several teasers, its pager and its empty text in its own co
   }
 });
 
-test('an ordinary section keeps its list above the quotation and its lone teaser at the series width', { timeout: 120000 }, async () => {
+test('an ordinary section keeps its list above the quotation, and the lone teaser on the last of several pages at the series width', { timeout: 120000 }, async () => {
   for (const [name, browser] of browsers) {
-    const tab = await open(browser, { paired: false }), found = await geometry(tab);
+    const tab = await open(browser, { paired: false, lastPage: true }), found = await geometry(tab);
     assert.ok(found.second.y >= found.first.bottom, `${name}: ordinary blocks stay stacked`);
     assert.ok(found.card.width < found.list.width / 2, `${name}: an ordinary lone teaser keeps its existing column`);
     assert.equal(await tab.locator('[data-kn-body]').count(), 0);

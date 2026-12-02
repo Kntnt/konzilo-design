@@ -784,9 +784,9 @@ function featuredItem(row, gap, first) {
   const three = first ? sum(times(shareOf(row, gap, 3), 2), gap) : shareOf(row, gap, 3);
   return switched(row, fixed(FEATURED.three), three, switched(row, fixed(FEATURED.two), two, row));
 }
-// A list that asked for one post, in `cards` or `featured`, draws its teaser across the list's own width, by a container
-// query (post-list.css): its picture beside its text from `beside` rem, each half the list less half the column gap, and
-// under it stacked as a card as wide as the list (issue #17).
+// A list that asked for one post, or found one in all, in `cards` or `featured`, draws its teaser across the list's own
+// width, by a container query (post-list.css): its picture beside its text from `beside` rem, each half the list less half
+// the column gap, and under it stacked as a card as wide as the list (issues #17 and #59).
 export const ONE_POST = Object.freeze({ beside: 40 });
 const onePostItem = (row, gap) => switched(row, fixed(ONE_POST.beside), halfOf(row, gap), row);
 
@@ -811,7 +811,7 @@ const rowPicture = (row) => fromWindow(ROW.stacked, rowColumn(row), row, { stric
  * that drawing needs: a lone teaser of `cards` fills its column only in `columns`. Within an item, `{ within }`, the
  * parts the list stands in from the outermost in, as an item hands it, each says what a series of the directives says
  * there: in an accordion at the top of a body, the widest of every place an accordion stands in, and deeper, the room's
- * upper bound. A list that asked for one post, `number` 1, in `cards` or `featured`, draws its one teaser across its own
+ * upper bound. A list that asked for one post, or found one, `number` 1, in `cards` or `featured`, draws its one teaser across its own
  * width, its picture beside its words from ONE_POST.beside rem, half the list less half the column gap, and stacked as
  * wide as the list under it, in its place as `featured`'s are (issue #17). In `rows` each row's picture stands at its
  * start, small, whatever the number of posts, by the list's width in its place as `featured`'s, cropped to 3:2 of its
@@ -822,7 +822,8 @@ const rowPicture = (row) => fromWindow(ROW.stacked, rowColumn(row), row, { stric
  * @param {(number | undefined)[]} [ratios] Each teaser's picture's width over its height.
  * @param {{ place?: string | { accordion: string, questions?: boolean } | { within: (string | { series: number })[] }, number?: number, covers?: boolean[] }} [options]
  *   Where the list stands: one of SERIES_ROWS but `head`, or an accordion's answer in one of them, as seriesPicture()
- *   takes it, or the parts it stands within (isPlace()); the number of posts the list asked for, where it is known; and
+ *   takes it, or the parts it stands within (isPlace()); 1 where the list draws one post as its whole, since it asked for one
+ *   or found one (issues #17 and #59); and
  *   in `rows`, which teasers' pictures are a document's cover.
  * @returns {({ widths: number[], sizes: string } | null)[]} One for each teaser, in order.
  */

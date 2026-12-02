@@ -185,7 +185,7 @@ test('a filtered list without the core\'s list does the best its page\'s posts a
   assert.match(await presentationHtml('filtered', { posts: POSTS.slice(0, 1), options: {} }, context(), { getEntry }), /Showing 1 post<\/p>/);
 });
 
-test('a list that asked for one post draws its teaser across its row in cards and featured, and every other lone teaser keeps its column (issue #17)', async () => {
+test('a list that asked for one post, or found one, draws its teaser across its row in cards and featured, and every other lone teaser keeps its column (issues #17 and #59)', async () => {
   const ctx = context();
   const r = ctx.design.resolved;
   const [soil] = POSTS;
@@ -202,9 +202,13 @@ test('a list that asked for one post draws its teaser across its row in cards an
   // its number before it.
   const page = (current, next) => ({ label: 'Pages', items: [1, 2, 3].map((number) => ({ number, url: `/${number}/`, label: `Page ${number}`, current: number === current })), previous: null, next: next ? { url: '/next/', label: 'Next' } : null });
   assert.match(await presentationHtml('cards', { posts: [soil], options: {}, list: { total: 3 }, pager: page(3, false) }, ctx, { getEntry, getImage }), /data-kn-number="1"/);
-  // Filtered keeps its column; and so does a list that asked for more and found one, or whose number no one can tell,
-  // one post of one, which it draws as before; and an option `number`, which no core hands.
-  for (const props of [{ list: { total: 1 } }, {}, { list: { total: 7 }, pager: page(3, false) }, { options: { number: 1 } }]) {
+  // One post of one, whose number no one can tell, found one and so fills its row (issue #59); and so does a list of one
+  // page with no total, whatever it asked for.
+  for (const props of [{ list: { total: 1 } }, {}, { options: { number: 1 } }]) {
+    assert.match(await presentationHtml('cards', { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage }), /^<div class="kn-post-list" data-kn-presentation="cards" data-kn-number="1">/, JSON.stringify(props));
+  }
+  // Filtered keeps its column; and so does the last page of a list with pages whose number no one can tell.
+  for (const props of [{ list: { total: 7 }, pager: page(3, false) }, { pager: page(3, false) }]) {
     const html = await presentationHtml('cards', { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage });
     assert.match(html, /^<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow"[^>]*>Guides<\/p><h3 class="kn-card-heading" data-kn-type="heading-5">/, JSON.stringify(props));
     assert.ok(html.includes(`sizes="${teaserPictures(r, 'cards', 1, [1.5])[0].sizes}"`), JSON.stringify(props));
@@ -213,7 +217,7 @@ test('a list that asked for one post draws its teaser across its row in cards an
   assert.doesNotMatch(filtered, /data-kn-number|kn-card-body/);
 });
 
-test('a list draws its teaser across its row where the core\'s list.number says it asked for one post, whatever it matches, and keeps its column where it asked for more (issue #53)', async () => {
+test('a list draws its teaser across its row where the core\'s list.number says it asked for one post, whatever it matches, or where it found one, and keeps its column on the last page of several (issues #53 and #59)', async () => {
   const ctx = context();
   const [soil] = POSTS;
   const page = (current, next) => ({ label: 'Pages', items: [1, 2, 3].map((number) => ({ number, url: `/${number}/`, label: `Page ${number}`, current: number === current })), previous: null, next: next ? { url: '/next/', label: 'Next' } : null });
@@ -222,9 +226,14 @@ test('a list draws its teaser across its row where the core\'s list.number says 
     const html = await presentationHtml(name, { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage });
     assert.match(html, new RegExp(`^<div class="kn-post-list" data-kn-presentation="${name}" data-kn-number="1"><div class="[^"]+"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body">`), `${name} ${JSON.stringify(props)}`);
   }
-  // Asked for more and found one, on its only page or the last of several, its column; and one shown of four by a list
-  // that asked for two, where the guess would have said one.
-  for (const name of ['cards', 'featured']) for (const props of [{ list: { number: 3, total: 1 } }, { list: { number: 10, total: 1 } }, { list: { number: 3, total: 7 }, pager: page(3, false) }, { list: { number: 2, total: 4 } }]) {
+  // Asked for more and found one (issue #59): across its row too, since nothing stands beside it.
+  for (const name of ['cards', 'featured']) for (const props of [{ list: { number: 3, total: 1 } }, { list: { number: 10, total: 1 } }]) {
+    const html = await presentationHtml(name, { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage });
+    assert.match(html, new RegExp(`^<div class="kn-post-list" data-kn-presentation="${name}" data-kn-number="1"><div class="[^"]+"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body">`), `${name} ${JSON.stringify(props)}`);
+  }
+  // Asked for more and found more, one of them on the last of several pages, its column, as the cards of the pages before
+  // it; and one shown of four by a list that asked for two, where the guess would have said one.
+  for (const name of ['cards', 'featured']) for (const props of [{ list: { number: 3, total: 7 }, pager: page(3, false) }, { list: { number: 2, total: 4 } }]) {
     const html = await presentationHtml(name, { posts: [soil], options: {}, ...props }, ctx, { getEntry, getImage });
     assert.match(html, new RegExp(`^<div class="kn-post-list" data-kn-presentation="${name}"><div class="[^"]+"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow"`), `${name} ${JSON.stringify(props)}`);
   }

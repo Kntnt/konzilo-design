@@ -1449,6 +1449,12 @@ const postsOf = (count) => Array.from({ length: count }, (_, i) => ({ entry: { i
 // place of the rest (the core's ADR 0022; the owner, 2026-11-26).
 const ofMaster = (widths) => (widths.every((width) => width < 1440) ? widths : [...widths.filter((width) => width < 1440), 1600]);
 const widthsIn = (srcset) => srcset.split(', ').map((candidate) => Number(candidate.split(' ')[1].slice(0, -1)));
+// A list that asked for nine and shows `count` posts on the last of its three pages, as the core hands it: a series of so
+// many, whose lone teaser keeps its column, since one found in all fills its row (issue #59).
+const lastPage = (count) => ({
+  list: { number: 9, total: 18 + count },
+  pager: { label: 'Pages', items: [1, 2, 3].map((number) => ({ number, url: `/${number}/`, label: `Page ${number}`, current: number === 3 })), previous: { url: '/2/', label: 'Previous' }, next: null },
+});
 
 test('each teaser\'s picture in a presentation is made in the ladder\'s widths with the sizes of where the design draws it, by the number of posts', async () => {
   for (const name of ['default', 'other', 'small']) {
@@ -1457,7 +1463,7 @@ test('each teaser\'s picture in a presentation is made in the ladder\'s widths w
     const ladder = imageContexts(r).lightbox.widths;
     for (const presentation of ['cards', 'featured', 'filtered']) {
       for (const count of [1, 2, 3, 4, 7]) {
-        const html = await presentationHtml(presentation, { posts: postsOf(count), options: {} }, ctx, { getImage });
+        const html = await presentationHtml(presentation, { posts: postsOf(count), options: {}, ...lastPage(count) }, ctx, { getImage });
         const pictures = imagesIn(html).filter((image) => image.class === 'kn-card-picture');
         const expected = teaserPictures(r, presentation, count, Array(count).fill(1.6));
         const where = `${name}, ${presentation} of ${count}`;
@@ -1936,8 +1942,8 @@ for (const name of ['default', 'other', 'small', 'large', 'inverted']) {
 // accordion's answer alone beside a section's head, which the accordion is told, and in a tab, deeper than any place
 // known, where it says an upper bound. Beside them, lists in an article's reading column and in a page's loose blocks,
 // whose presentation no part tells, and "Read more".
-// A list of one post asked for alone, `[presentation, 1, 1]`, draws its teaser across its row (issue #17); the others
-// are told no number, as a list that asked for more and found so many.
+// A list of one post asked for alone, `[presentation, 1, 1]`, draws its teaser across its row (issue #17), as one that
+// found one does (issue #59); the others stand on the last of a list's three pages, where a lone teaser keeps its column.
 const LISTS = [['cards', 1], ['cards', 2], ['cards', 3], ['cards', 4], ['cards', 7], ['filtered', 1], ['filtered', 4], ['featured', 3], ['cards', 1, 1], ['featured', 1, 1]];
 const listMd = ([presentation, count]) => `::post-list{type="article" number="${count}" presentation="${presentation}"}`;
 const LIST_PLACES = {
@@ -1976,9 +1982,9 @@ async function teasersPage(r) {
   const drawnList = async ([presentation, count, number], id, place) => {
     let n = 0;
     const asked = [];
-    // The core's total over every page, more than the one post shown where the list asked for one.
-    const list = number === 1 ? { total: 4 } : undefined;
-    const html = (await presentationHtml(presentation, { posts: teaserPosts(count), options: {}, list, place }, ctx, { getImage: notingImage(asked) }))
+    // The core's list and pager: one post asked for of four, or the last of three pages.
+    const shown = number === 1 ? { list: { number: 1, total: 4 } } : lastPage(count);
+    const html = (await presentationHtml(presentation, { posts: teaserPosts(count), options: {}, ...shown, place }, ctx, { getImage: notingImage(asked) }))
       .replace(/<img class="kn-card-picture"/g, () => `<img id="t-${id}-${n++}" class="kn-card-picture"`);
     asked.forEach((one, at) => { widths[`t-${id}-${at}`] = one; });
     return html;

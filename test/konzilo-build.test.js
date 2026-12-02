@@ -973,18 +973,18 @@ test('a site built by the core draws every directive with the package\'s compone
   assert.match(latest, /<div class="kn-post-list" data-kn-presentation="filtered"><form class="kn-visitor-filters" role="search" method="get" action="\/search\/"><input type="hidden" name="type" value="article"><div class="kn-visitor-filter-panel"><fieldset class="kn-visitor-filter-group"><legend>Category<\/legend>.*value="news".*<legend>Topic<\/legend>.*value="soil"/s);
   assert.match(latest, /<\/div><\/div>\s*<form class="konzilo-form[^"]*"[\s\S]*<\/form>\s*<p class="kn-fine-print" data-kn-type="small">We answer within a day\.<\/p><\/div><\/div><\/section>$/);
   // A list that asked for one post draws its teaser across its row, its words together beside its picture, in cards and
-  // featured; one that asked for three and found one keeps its column, as before (issue #17).
+  // featured (issue #17); and so does one that asked for three and found one (issue #59).
   const one = main(built.page('pages/one')).replace(/>\s+</g, '><');
   for (const [presentation, grid] of [['cards', 'kn-card-grid kn-cards'], ['featured', 'kn-featured']]) {
     assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">Guides</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/soil/">Know your soil</a></h3><p class="kn-card-text" data-kn-type="small">All about soil\\.</p></div></article></div></div>`), presentation);
   }
-  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="\/articles\/seeds\/">Seeds that last<\/a>/);
-  // Of a topic only one post holds, which the core's list.number tells apart (issue #53): one asked for alone that matches
-  // one post across its row in cards and featured, and three asked for that found it in its column.
+  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards" data-kn-number="1"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="\/articles\/seeds\/">Seeds that last<\/a>/);
+  // Of a topic only one post holds (issue #53): one asked for alone that matches one post across its row in cards and
+  // featured, and three asked for that found it across its row too (issue #59).
   for (const [presentation, grid] of [['cards', 'kn-card-grid kn-cards'], ['featured', 'kn-featured']]) {
     assert.match(one, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}" data-kn-number="1"><div class="${grid}"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">News</p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="/articles/water/">Water early</a></h3>`), `${presentation} of the one post a topic holds`);
   }
-  assert.match(one, /<div class="kn-post-list" data-kn-presentation="cards"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="\/articles\/water\/">Water early<\/a>/);
+  assert.equal(one.match(/<div class="kn-post-list" data-kn-presentation="cards" data-kn-number="1"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*><div class="kn-card-body"><p class="kn-card-eyebrow" data-kn-type="label">News<\/p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="\/articles\/water\/">Water early<\/a>/g)?.length, 2, 'cards of one asked for alone, and of three that found one');
   // Rows, in Content Row's markup: the label, the headline as the row's link, the date as the core's meta line writes
   // it, and the teaser text; with pictures, each row's teaser picture first, linked and hidden from a screen reader
   // (issue #12).
@@ -1498,10 +1498,10 @@ test('in a designed site built by the core, each teaser\'s picture and an articl
   // each drawn by a template, which tells its presentation nothing.
   const term = listsOf(readFileSync(join(site, 'dist/category/guides/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across' }));
   const soil = readFileSync(join(site, 'dist/articles/soil/index.html'), 'utf8');
-  // Lists of one post across a band: one asked for alone, in cards and in featured, and one of three that found one; then
-  // the same of a topic only one post holds (issue #53).
+  // Lists of one post across a band: one asked for alone, in cards and in featured, and one of three that found one, each
+  // across its row (issues #17 and #59); then the same of a topic only one post holds (issue #53).
   const one = listsOf(readFileSync(join(site, 'dist/pages/one/index.html'), 'utf8')).map((list) => ({ ...list, place: 'across', told: true }));
-  assert.deepEqual(one.map(({ presentation, number, pictures }) => [presentation, number, pictures.length]), [['cards', 1, 1], ['featured', 1, 1], ['cards', undefined, 1], ['cards', 1, 1], ['featured', 1, 1], ['cards', undefined, 1]]);
+  assert.deepEqual(one.map(({ presentation, number, pictures }) => [presentation, number, pictures.length]), [['cards', 1, 1], ['featured', 1, 1], ['cards', 1, 1], ['cards', 1, 1], ['featured', 1, 1], ['cards', 1, 1]]);
   for (const { presentation, number, pictures, place, told = false } of [...garden, ...journal, ...inCard, ...one, ...term, ...listsOf(soil).map((list) => ({ ...list, place: 'across' }))]) {
     // Each of the master, 1600 × 1000: made in the widths of its place where the part around it told the presentation
     // (issue #47), else in those of the widest place a list stands in, and given by the section around it the sizes of

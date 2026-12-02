@@ -394,13 +394,25 @@ export function numberAsked({ posts = [], list, pager } = {}) {
 }
 
 /**
+ * Whether a list found one post in all (issue #59): the core's `list.total`, every post the list matches over its pages,
+ * is one; and where a core hands no total, the list has one page, so the post it shows is every post it found.
+ * @param {{ list?: { total?: number }, pager?: { items?: object[] } | null }} props
+ * @returns {boolean}
+ */
+export function foundOne({ list, pager } = {}) {
+  const total = list?.total;
+  if (Number.isInteger(total)) return total === 1;
+  return !(pager?.items?.length > 1);
+}
+
+/**
  * A post list as a presentation of this package's draws it: one root, `div.kn-post-list`, with the pager, where the
  * list has pages, after its cards, and the list's text in place of them where it matches nothing.
  * @param {'cards' | 'featured' | 'filtered' | 'rows'} name
  * @param {object} props What the core hands the presentation: `posts`, `options`, `empty`, `pager`, `list`,
  *   `settled`, `place`, where the part around the list says where it stands (isPlace()), and, in the live preview,
- *   `data-konzilo-block`. A list that asked for one post (numberAsked()) draws it across its row in `cards` and
- *   `featured` (issue #17).
+ *   `data-konzilo-block`. A list that shows one post, since it asked for one (numberAsked(), issue #17) or found one
+ *   (foundOne(), issue #59), draws it across its row in `cards` and `featured`.
  * @param {object} ctx The page's context.
  * @param {{ getEntry?: Function, getImage?: Function }} [astro] Astro's getEntry() and getImage().
  * @returns {Promise<string>}
@@ -409,9 +421,10 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
   if (!PRESENTATIONS.includes(name)) throw new Error(`@kntnt/konzilo-design has no presentation ${name}; it has ${PRESENTATIONS.join(', ')}.`);
   const { posts = [], options = {}, empty, pager, list, settled, place: given } = props;
   const block = props['data-konzilo-block'];
-  // A list that asked for one post, in `cards` or `featured`, says so, and draws its teaser across its row, its picture
-  // beside its words where the list is wide enough (issue #17); every other lone teaser keeps its column.
-  const one = ['cards', 'featured'].includes(name) && posts.length === 1 && numberAsked(props) === 1;
+  // A list that asked for one post, or found one, in `cards` or `featured`, says so, and draws its teaser across its row,
+  // its picture beside its words where the list is wide enough, since nothing stands beside it (issues #17 and #59); a
+  // lone teaser on the last of several pages keeps its column, as the cards on the pages before it.
+  const one = ['cards', 'featured'].includes(name) && posts.length === 1 && (numberAsked(props) === 1 || foundOne(props));
   const root = (...content) => withMark(tag('div', { class: 'kn-post-list', 'data-kn-presentation': name, 'data-kn-number': one ? '1' : undefined }, ...content), block);
   if (posts.length === 0) return root(empty ? tag('p', {}, escapeText(empty)) : '');
   // Each teaser's picture as wide as the design draws it in this post-list presentation with so many posts, by its

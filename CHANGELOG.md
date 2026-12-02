@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A post list in `cards` or `featured` that asked for more posts than it found, and found one in all, draws its teaser across its row as one that asked for one post does, marked `data-kn-number="1"`, its picture beside its words from a list of 40rem and stacked under it, and beside a quotation filling its column; its picture is made in the widths and `sizes` of that width. It found one where the core's `list.total` is 1, and where a core hands no total, where it shows one post on a list of one page (`foundOne()` in `src/presentations/teasers.js`). This takes the demo's triage as the owner's veto of the choice made for #17, that such a list keep its column. The choices left to the assistant, each of which the owner may veto, stand in `docs/spec/directives.md`, *One post asked for*: a lone teaser on the last of several pages keeps its column, as the series on the pages before it, and the mark stays `data-kn-number="1"`, now the number of posts the list draws as its whole (#59).
+
 ## [0.23.1] – 2026-12-02
 
 ### Fixed

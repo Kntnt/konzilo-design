@@ -20,8 +20,8 @@
     .kn-featured > .kn-card:first-child { grid-column: span 2; grid-row: span 2; }
     .kn-featured > .kn-card:first-child > .kn-card-picture { flex: 1 0 auto; }
   }
-  /* A list that asked for one post, `data-kn-number="1"`, in `cards` or `featured` (issue #17): its one teaser stands
-     across the list's width, where every other lone teaser keeps its column. From a list of 40rem its picture stands at
+  /* A list that asked for one post, or found one in all, `data-kn-number="1"`, in `cards` or `featured` (issues #17 and
+     #59): its one teaser stands across the list's width, where every other lone teaser keeps its column. From a list of 40rem its picture stands at
      the start edge, half the list less half the column gap, cropped to 16:9 of its width, and its words beside it in the
      other half, in the middle of its height; on a Surface the picture meets the card's frame at its start edge, its top
      and, where it is the taller, its foot. Under 40rem the teaser stacks as a card. The picture keeps its 16:9, so its
