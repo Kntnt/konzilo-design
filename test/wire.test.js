@@ -282,6 +282,20 @@ test('a site with a design file of its own is wired to it, with the fonts that d
   assert.match(css, /Lora/);
 });
 
+test('a design whose logo cannot be written stops wire before it writes anything of the site\'s', { skip: why ?? false }, async () => {
+  const site = newSite('bad-logo');
+  const inputs = defaultInputs();
+  mkdirSync(join(site, 'design'));
+  const designFile = join(site, 'design/site.design.json');
+  writeFileSync(designFile, JSON.stringify({ format: DESIGN_FORMAT, inputs, project: { name: 'Example Gardens', logo: 'missing/logo.svg' }, resolved: await resolveDesign(inputs) }, null, 2));
+  const before = snapshot(site);
+  const run = wire(site, '--no-install');
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /logo: there is no file at missing\/logo\.svg/);
+  assert.deepEqual(snapshot(site), before, 'nothing of the site\'s is written, its fonts neither');
+  assert.ok(!existsSync(join(site, 'design/fonts')) && !existsSync(join(site, 'public/logos')) && !existsSync(join(site, 'vendor')));
+});
+
 test('a site whose file differs from the template is refused, naming the file, and nothing in it changes', { skip: why ?? false }, () => {
   const site = newSite('changed');
   writeFileSync(join(site, 'src/pages/404.astro'), `${readFileSync(join(site, 'src/pages/404.astro'), 'utf8')}<!-- the site's own -->\n`);

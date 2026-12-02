@@ -11,7 +11,7 @@ import { copyFile, mkdir, readFile, readdir, rm, rmdir, stat, writeFile } from '
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copyFonts } from '../src/konzilo/fonts.js';
-import { writeLogos } from '../src/konzilo/logos.js';
+import { checkLogos, writeLogos } from '../src/konzilo/logos.js';
 import { MATH } from '../src/fonts/catalog.js';
 import { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVE_ELEMENTS, DESIGN_PRESENTATION_DECLARATIONS } from '../src/konzilo/directives.js';
 
@@ -129,6 +129,8 @@ export async function wireSite(folder, { install = true } = {}) {
     const [{ newDesign }, { saveDesign }] = await Promise.all([import('../tool/new-design.js'), import('../tool/server.js')]);
     await saveDesign(designFile, await newDesign());
   }
+  // Its logos are checked before its fonts are copied, so that a logo wire cannot write stops it with nothing written.
+  await checkLogos(designFile);
   const fonts = await copyFonts(designFile, join(site, 'design/fonts'));
   const logos = await writeLogos(designFile, join(site, 'public/logos'));
 
