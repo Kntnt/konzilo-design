@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] – 2026-12-02
+
 ### Added
 
 - Every component has a rule for print, gathered in `docs/spec/components.md`, *Print*, and held in Gecko, WebKit and Chromium by `test/print.test.js`. Left out on paper are Visitor Filters, the pager, the search box, the skip link, every button but one round a picture (by a rule in `kn-components` that a site's unlayered rule can undo), an embed's player and its consent, a video's player and a following menu's rail; an embed prints its poster and its link, and a video its poster and a link to its file, which `VideoPlayer` now writes for paper alone, `.kn-video-poster` and `.kn-video-address`, hidden on screen and numbered by a Konzilo site's core as any link is; no sheet breaks inside a card, a figure, a key figure, a callout, a quotation, a fact box, a row or a table's row, nor after a heading.
