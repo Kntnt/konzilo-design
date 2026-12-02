@@ -256,6 +256,9 @@ test('a site new-site has just made, with no design file, wired by one command, 
   assert.ok(footer.includes(settings.title), 'the brand in the footer is the site\'s title too');
   assert.ok(footer.includes(settings.footerText), 'the footer text');
   assert.ok(footer.includes(settings.search.publisher.name) && footer.includes(settings.search.publisher.organisationNumber), 'the publisher\'s details');
+  // The trade register's label is a phrase that places the register's name, as the core's catalogue gives it.
+  assert.ok(footer.includes(`Registered in ${settings.search.publisher.tradeRegister.replace(/'/g, '&#39;')}`), 'the trade register, in the core\'s phrase');
+  assert.doesNotMatch(footer, /\{register\}/, 'nothing of the placeholder');
   assert.match(footer, /href="\/pages\/privacy-policy\/"/, 'the legal pages');
   assert.match(footer, /konzilo-consent/, 'the consent controls');
   assert.doesNotMatch(pages.canvas, /class="kn-header"|class="kn-footer"/);

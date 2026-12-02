@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The layout `wire` writes fills the Konzilo core's trade register label, from its release 0.22.0 a phrase that places the register's name, "Registered in {register}", with the publisher's register, as the core's own template does, so a wired site's footer reads "Registered in Bolagsverket's trade register" and nothing of the placeholder. `wire` now takes a site made from the template of Konzilo 0.22.0, and no longer one from 0.21.0's, whose label has no placeholder; such a site is refused with its layout named, and takes 0.22.0 first. A choice the owner may veto: one release's template, not both (`docs/spec/konzilo.md`, *How a site takes its design*) (#58).
+
+### Wired sites
+
+- A site wired by 0.23.0 that raises the core to 0.22.0 or later changes one line of its `src/layouts/Site.astro`, the trade register's, from `{frame.tradeRegister} {publisher.tradeRegister}` to `{frame.tradeRegister.replace('{register}', () => publisher.tradeRegister)}`; without it, its footer shows the placeholder (#58).
+
 ## [0.23.0] – 2026-12-02
 
 ### Added

@@ -16,7 +16,9 @@
 // lower band the publisher's details in A1, the legal pages in A2 and
 // Konzilo's consent controls in B2. The publisher's details are those Sweden's
 // e-handelslagen asks a site that offers services to give, from the publisher
-// of Konzilo's search and sharing settings, labelled in the page's language.
+// of Konzilo's search and sharing settings, labelled in the page's language;
+// the trade register's label is a phrase that places the register's name, at
+// `{register}`.
 // They and the consent controls are what a visitor must always have, so where
 // the design has their cell off, each goes to the next cell it has on, in the
 // order of FRAME_CELLS, and the consent controls after the footer where it has
@@ -123,7 +125,7 @@ const content = {
                   {postalAddress && <><br />{postalAddress}</>}
                   {publisher.email && <><br /><a href={`mailto:${publisher.email}`}>{publisher.email}</a></>}
                   {publisher.vatNumber && <><br />{frame.vatNumber} {publisher.vatNumber}</>}
-                  {publisher.tradeRegister && <><br />{frame.tradeRegister} {publisher.tradeRegister}</>}
+                  {publisher.tradeRegister && <><br />{frame.tradeRegister.replace('{register}', () => publisher.tradeRegister)}</>}
                   {supervisoryAuthority && <><br />{frame.supervisoryAuthority} {supervisoryAuthority}</>}
                 </address>
               )}

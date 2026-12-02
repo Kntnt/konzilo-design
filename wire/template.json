@@ -1,6 +1,6 @@
 {
   "releases": [
-    "0.21.0"
+    "0.22.0"
   ],
   "rewritten": {
     "astro.config.mjs": [
@@ -13,7 +13,7 @@
       "831f934ebd728683cb77ade2b40549f0d2b315741a0ca7fc8be49a8b8c3dfe64"
     ],
     "src/layouts/Site.astro": [
-      "ae27c860c7a720cb44d59c1be9cfff6205c5a2bd2aac54ab380e97fa7a55eb5c"
+      "d863b9b993c7b28c05140d71ea3f11397231a40d529b65f4bac71aff6bfd4ca8"
     ],
     "src/pages/[...article].astro": [
       "abdc927b51db002f646461927996f14a22d4a25b68f57eb12cc8c2f8162833ba"
