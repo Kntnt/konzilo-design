@@ -70,6 +70,13 @@ test('what wire writes stands in the repository, for every file of the template 
   for (const path of readdirSync(join(repo, 'wire/site'), { recursive: true }).filter((one) => /\.(astro|mjs|js)$/.test(one))) {
     assert.doesNotMatch(readFileSync(join(repo, 'wire/site', path), 'utf8'), /project\.footer|project\[['"]footer/, path);
   }
+  // The layout gives Header the page's languages whatever the design's switch for them, which is the tool preview's: the
+  // core gives none on a page in one language, and a visitor on a page in several must reach the others. A site in
+  // several languages is not built here, since the core's demo content is in one.
+  const layout = readFileSync(join(repo, 'wire/site/src/layouts/Site.astro'), 'utf8');
+  assert.match(layout, /headerProps\(\{ \.\.\.header, language: true \}, project, \{[\s\S]*?languages: languageProps\(switcher\)/);
+  // The publisher's details and the consent controls stand in the cells footerSlot() finds, never in a fixed one.
+  assert.doesNotMatch(layout, /slot="(?:upper|lower)-[ab][12]"/);
 });
 
 test('wire declares the package\'s directives and presentations as the package exports them, so a later one reaches a wired site', async () => {
@@ -154,7 +161,9 @@ test('a site new-site has just made, with no design file, wired by one command, 
   assert.ok(fonts.some((name) => name.startsWith('MonaSans')), fonts.join(', '));
   assert.ok(fonts.includes(MATH.upright), fonts.join(', '));
   assert.match(readFileSync(join(site, 'design/fonts/fonts.css'), 'utf8'), new RegExp(MATH.family));
-  assert.deepEqual(readdirSync(join(site, 'public/logos')).sort(), ['logo-dark.svg', 'logo.svg']);
+  // The tool's made-up company is no site's: the new design has no name and no logo, so the frame shows the site's title.
+  for (const key of ['name', 'logo', 'logo-dark']) assert.equal(design.project[key], undefined, key);
+  assert.ok(!existsSync(join(site, 'public/logos')) || readdirSync(join(site, 'public/logos')).length === 0, 'no logo is written');
 
   // The package, a file in vendor/, pinned there.
   const manifest = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
@@ -240,8 +249,11 @@ test('a site new-site has just made, with no design file, wired by one command, 
   const header = /<header[^>]*class="kn-header"[\s\S]*?<\/header>/.exec(pages.page)?.[0] ?? '';
   assert.match(header, /Northern islands and the meadow/, 'the main menu');
   assert.match(header, /action="\/search\/"/, 'the search box');
-  assert.ok(header.includes(settings.title) || /<img[^>]+logo/.test(header), 'the logo or the title');
+  assert.ok(header.includes(settings.title), 'the site\'s title, the design having no logo');
+  assert.doesNotMatch(header, /<img[^>]+\/logos\//, 'no logo of the design\'s');
+  for (const [kind, html] of Object.entries(pages)) assert.doesNotMatch(html, /Placeholdr/, `${kind} shows nothing of the tool's made-up company`);
   const footer = /<footer[^>]*class="kn-footer"[\s\S]*?<\/footer>/.exec(pages.page)?.[0] ?? '';
+  assert.ok(footer.includes(settings.title), 'the brand in the footer is the site\'s title too');
   assert.ok(footer.includes(settings.footerText), 'the footer text');
   assert.ok(footer.includes(settings.search.publisher.name) && footer.includes(settings.search.publisher.organisationNumber), 'the publisher\'s details');
   assert.match(footer, /href="\/pages\/privacy-policy\/"/, 'the legal pages');
@@ -263,6 +275,8 @@ test('a site with a design file of its own is wired to it, with the fonts that d
   const inputs = defaultInputs();
   inputs.typefaces.main = 'Inter';
   inputs.typefaces.heading = 'Lora';
+  // The publisher's cell and the consent controls' cell off: each goes to the next cell on, since a visitor needs both.
+  inputs.footer.lower.cells = { a1: false, b1: false, a2: true, b2: false };
   mkdirSync(join(site, 'design'));
   const designFile = join(site, 'design/site.design.json');
   const text = JSON.stringify({ format: DESIGN_FORMAT, inputs, project: { name: 'Example Gardens' }, resolved: await resolveDesign(inputs) }, null, 2);
@@ -277,6 +291,13 @@ test('a site with a design file of its own is wired to it, with the fonts that d
   install(site);
   const page = build(site);
   assert.match(page('pages/privacy-policy'), /kn-page/);
+  const settings = JSON.parse(readFileSync(join(site, 'content/settings.json'), 'utf8'));
+  const lower = /<div class="kn-footer-band" data-kn-band="lower"[\s\S]*?<\/footer>/.exec(page('pages/privacy-policy'))?.[0] ?? '';
+  const cell = (name) => new RegExp(`data-kn-cell="${name}"`).test(lower);
+  assert.ok(!cell('a1') && !cell('b2') && cell('a2'), 'the design\'s cells');
+  assert.ok(lower.includes(settings.search.publisher.name), 'the publisher\'s details, in the lower band\'s A2');
+  assert.match(lower, /konzilo-consent/, 'the consent controls, there too');
+  assert.match(lower, /href="\/pages\/privacy-policy\/"/, 'beside the legal pages');
   const css = readdirSync(join(site, 'dist/_astro')).filter((name) => name.endsWith('.css')).map((name) => readFileSync(join(site, 'dist/_astro', name), 'utf8')).join('\n');
   assert.match(css, /Inter/);
   assert.match(css, /Lora/);

@@ -127,7 +127,11 @@ export async function wireSite(folder, { install = true } = {}) {
   const created = !(await exists(designFile));
   if (created) {
     const [{ newDesign }, { saveDesign }] = await Promise.all([import('../tool/new-design.js'), import('../tool/server.js')]);
-    await saveDesign(designFile, await newDesign());
+    // Without the tool's made-up company: its name and logos are no site's, so the frame shows the site's title until the
+    // designer gives the design the site's logos.
+    const design = await newDesign();
+    for (const key of ['name', 'logo', 'logo-dark']) delete design.project[key];
+    await saveDesign(designFile, design);
   }
   // Its logos are checked before its fonts are copied, so that a logo wire cannot write stops it with nothing written.
   await checkLogos(designFile);

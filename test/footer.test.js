@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { footerFromDesign, footerSpans, layoutFooter } from '../src/components/footer.js';
+import { FRAME_CELLS, footerFromDesign, footerSlot, footerSpans, layoutFooter } from '../src/components/footer.js';
 import { footerHtml } from '../src/components/footer-html.js';
 import { render } from './helpers/render.js';
 
@@ -136,6 +136,23 @@ test('a design\'s settings and a site\'s content make a Footer, and a cell that 
   assert.deepEqual(props.lower.cells, { a1: true, a2: false, b1: true, b2: false }, 'without content, the cell waits for its slot');
   assert.deepEqual([props.fill, props.attachment, props.rules, props.horizontalRules, props.verticalRule], ['row', 'reveal', 'full', true, false]);
   assert.equal(footerFromDesign({ ...settings, 'b-align': 'end' }).bAlign, 'end', 'column B\'s text at the end, where the design says so');
+});
+
+test('what a site must always give a visitor stands in the first cell of its choice that the design has on', () => {
+  const cells = (on) => Object.fromEntries(['a1', 'a2', 'b1', 'b2'].map((cell) => [cell, on.includes(cell)]));
+  const design = (upper, lower) => ({ upper: { surface: 'brand', cells: cells(upper) }, lower: { surface: 'inverse', cells: cells(lower) } });
+  const consent = ['lower-b2', 'lower-a2', 'upper-b2'];
+  assert.equal(footerSlot(design(['a1'], ['a1', 'a2', 'b1', 'b2']), consent), 'lower-b2');
+  assert.equal(footerSlot(design(['a1'], ['a1', 'a2']), consent), 'lower-a2', 'B2 off: the next on the list');
+  assert.equal(footerSlot(design(['a1', 'b2'], []), consent), 'upper-b2', 'the lower band off: the upper band');
+  assert.equal(footerSlot(design(['a1'], ['a1']), consent), undefined, 'none of them on: none');
+  // Its own list for each part of the frame, the publisher's details from lower A1, the consent controls from lower B2,
+  // each reaching every cell, so that a footer with any cell on holds both.
+  for (const [part, first] of [['publisher', 'lower-a1'], ['consent', 'lower-b2']]) {
+    assert.equal(FRAME_CELLS[part][0], first, part);
+    assert.deepEqual([...FRAME_CELLS[part]].sort(), ['lower-a1', 'lower-a2', 'lower-b1', 'lower-b2', 'upper-a1', 'upper-a2', 'upper-b1', 'upper-b2'], part);
+  }
+  assert.equal(footerSlot(design(['a2'], []), FRAME_CELLS.consent), 'upper-a2');
 });
 
 test('the preview\'s markup writes a cell, its box and its lines', () => {

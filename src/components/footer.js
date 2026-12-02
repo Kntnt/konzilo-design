@@ -79,3 +79,18 @@ export function footerFromDesign(settings, content = {}) {
     verticalRule: settings['vertical-rule'],
   };
 }
+
+// The cells a site's frame puts what it must always give a visitor in, each part's list in the order it takes them: the
+// publisher's details from the lower band's A1, and the consent controls from its B2, after the legal pages' links in A2
+// where B2 is off, each list reaching every cell, so that a footer with any cell on holds both.
+export const FRAME_CELLS = Object.freeze({
+  publisher: Object.freeze(['lower-a1', 'lower-b1', 'lower-a2', 'lower-b2', 'upper-a2', 'upper-b1', 'upper-b2', 'upper-a1']),
+  consent: Object.freeze(['lower-b2', 'lower-a2', 'lower-b1', 'lower-a1', 'upper-b2', 'upper-b1', 'upper-a2', 'upper-a1']),
+});
+
+// The slot, such as `lower-b2`, of the first of `cells` that a design's footer, its `resolved.footer`, has on; none where
+// it has none of them on. A slot shares its cell with what the site gives the cell as data, after it.
+export const footerSlot = (settings, cells) => cells.find((slot) => {
+  const [band, cell] = slot.split('-');
+  return Boolean(settings[band]?.cells?.[cell]);
+});

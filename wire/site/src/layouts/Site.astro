@@ -8,18 +8,23 @@
 //
 // The header holds the site's identity, the design's logo, or the site's title
 // where the design has no logo or shows the name too, leading to the start
-// page of the page's language; the main menu; the language switcher,
-// on a site in several languages, where the design shows one; and the search
+// page of the page's language; the main menu; the language switcher, on every
+// page in several languages, whatever the design shows in the design tool's
+// preview, since a visitor must reach the other languages; and the search
 // box, on a site whose description declares search. The footer's cells hold,
 // in the upper band, the brand in A1 and the footer text in A2, and in the
 // lower band the publisher's details in A1, the legal pages in A2 and
 // Konzilo's consent controls in B2. The publisher's details are those Sweden's
 // e-handelslagen asks a site that offers services to give, from the publisher
 // of Konzilo's search and sharing settings, labelled in the page's language.
-// Which cells and which parts of the header show, and how, is the design's,
-// which the design tool changes, and so are the logos, each with its version
-// for a dark Surface, which `konzilo-design logos` writes into public/logos/;
-// the site settings' logo stays the site's in its head and structured data.
+// They and the consent controls are what a visitor must always have, so where
+// the design has their cell off, each goes to the next cell it has on, in the
+// order of FRAME_CELLS, and the consent controls after the footer where it has
+// none on. Which cells and which parts of the header show, and how, is the
+// design's, which the design tool changes, and so are the logos, each with its
+// version for a dark Surface, which `konzilo-design logos` writes into
+// public/logos/; the site settings' logo stays the site's in its head and
+// structured data.
 // Every word here is the site's: from the site settings, its menus, or
 // Konzilo's texts in the page's language.
 //
@@ -35,7 +40,7 @@ import { siteMenu, siteSettings } from '@kntnt/konzilo/astro/site-settings';
 import Footer from '@kntnt/konzilo-design/components/Footer.astro';
 import Header from '@kntnt/konzilo-design/components/Header.astro';
 import Page from '@kntnt/konzilo-design/components/Page.astro';
-import { footerBrand, footerFromDesign, headerProps, languageProps, logoAddresses, menuProps, pageProps } from '@kntnt/konzilo-design/design-props';
+import { FRAME_CELLS, footerBrand, footerFromDesign, footerSlot, headerProps, languageProps, logoAddresses, menuProps, pageProps } from '@kntnt/konzilo-design/design-props';
 import '@kntnt/konzilo-design/components.css';
 import design from '../../design/site.design.json';
 import description from '../../site-description.json';
@@ -57,7 +62,8 @@ const search = description.search && {
   action: `${base}${language?.prefix ? `${language.prefix}/` : ''}${description.search.address.slice(1)}`,
   label: searchTexts.label,
 };
-const headerFor = headerProps(header, project, {
+// The languages show wherever the page is in several, so the design's switch for them is on here.
+const headerFor = headerProps({ ...header, language: true }, project, {
   menu: menuProps((await siteMenu('main', Astro.url)) ?? [], { current, base }),
   languages: languageProps(switcher),
   search,
@@ -70,6 +76,12 @@ const headerFor = headerProps(header, project, {
 const publisher = settings.search?.publisher ?? {};
 const postalAddress = postalAddressOf(publisher);
 const supervisoryAuthority = oneLine(publisher.supervisoryAuthority);
+// The cells the publisher's details and the consent controls stand in: lower A1
+// and B2, or where the design has one off, the next it has on.
+const publisherSlot = footerSlot(footer, FRAME_CELLS.publisher);
+const consentSlot = footerSlot(footer, FRAME_CELLS.consent);
+// Each cell once, the publisher's details before the consent controls where both share one.
+const slots = [...new Set([publisherSlot, consentSlot].filter(Boolean))];
 // What fills each of the footer's eight cells that the design has on. A cell the
 // design has off leaves out what it is given; one it has on stands, empty or not,
 // so a site with nothing for a cell turns it off in the design tool.
@@ -81,10 +93,10 @@ const content = {
     // its social links, `{ links: menuProps(…) }`, or a text, `{ text: '…' }`.
   },
   lower: {
-    // A1 is the publisher's details, in the slot lower-a1 below.
+    // A1 is the publisher's details, in the slot publisherSlot below.
     // B1 has nothing of the site's yet, such as a line on who made the site.
     a2: { links: menuProps(legalPages(settings).map((legal) => ({ ...legal, items: [] })), { current, base }) },
-    // B2 is Konzilo's consent controls, in the slot lower-b2 below.
+    // B2 is Konzilo's consent controls, in the slot consentSlot below.
   },
 };
 ---
@@ -102,20 +114,25 @@ const content = {
       <slot />
       {framed && (
         <Footer {...footerFromDesign(footer, content)} slot="footer">
-          {publisher.name && (
-            <address slot="lower-a1" class="kn-footer-muted">
-              {publisher.name}
-              {publisher.organisationNumber && <><br />{frame.organisationNumber} {publisher.organisationNumber}</>}
-              {postalAddress && <><br />{postalAddress}</>}
-              {publisher.email && <><br /><a href={`mailto:${publisher.email}`}>{publisher.email}</a></>}
-              {publisher.vatNumber && <><br />{frame.vatNumber} {publisher.vatNumber}</>}
-              {publisher.tradeRegister && <><br />{frame.tradeRegister} {publisher.tradeRegister}</>}
-              {supervisoryAuthority && <><br />{frame.supervisoryAuthority} {supervisoryAuthority}</>}
-            </address>
-          )}
-          <ConsentControls slot="lower-b2" links={false} />
+          {slots.map((slot) => (
+            <Fragment slot={slot}>
+              {slot === publisherSlot && publisher.name && (
+                <address class="kn-footer-muted">
+                  {publisher.name}
+                  {publisher.organisationNumber && <><br />{frame.organisationNumber} {publisher.organisationNumber}</>}
+                  {postalAddress && <><br />{postalAddress}</>}
+                  {publisher.email && <><br /><a href={`mailto:${publisher.email}`}>{publisher.email}</a></>}
+                  {publisher.vatNumber && <><br />{frame.vatNumber} {publisher.vatNumber}</>}
+                  {publisher.tradeRegister && <><br />{frame.tradeRegister} {publisher.tradeRegister}</>}
+                  {supervisoryAuthority && <><br />{frame.supervisoryAuthority} {supervisoryAuthority}</>}
+                </address>
+              )}
+              {slot === consentSlot && <ConsentControls links={false} />}
+            </Fragment>
+          ))}
         </Footer>
       )}
+      {framed && !consentSlot && <ConsentControls slot="footer" links={false} />}
     </Page>
   </body>
 </html>
