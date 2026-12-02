@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A design file's `resolved` carries the recipes version, `recipes-version`, a whole number that names the recipes by which the generator turned the inputs into values, starting at 1 for the recipes as they stand. Every resolve writes it, and `RECIPES_VERSION` in `src/generator/validate.js`, exported beside `DESIGN_FORMAT`, is the package's. It is raised, by that one line and `node scripts/recipes-record.js`, in the same change as anything that makes a resolve give other values for the same inputs: `test/recipes.test.js` resolves the example designs and fails, naming the families that moved, where their values change and the recipes version was not raised (`docs/generator.md`, Raising the recipes version). The Fingerprint is unchanged, and still covers the inputs alone (#7).
+
+### Changed
+
+- `check`, `css`, `fonts` and `fromDesign` refuse a design file resolved by other recipes than the package's, before anything is written or built: an older one in words naming the file, both versions and the fix, `npx konzilo-design resolve <file>` or a change made in the design tool, and a newer one in words naming both versions and both ways out, raising the package or resolving the file again with this one. A file without a recipes version counts as resolved by the first, so this release stops no site. A release that raises the recipes version stops every site's build until its design file is resolved again, the demo's included, in the lockstep that takes that release up (#7).
+- `resolve` writes this package's values and recipes version over a file of older or newer recipes. The design tool shows such a file as the package's recipes give it, with a notice at the top that names both versions and says the next save writes the new values, until that save; opening still writes nothing, and the save keeps the old file as `<name>.bak.json`, as any first save of a run does. The presentation and `design-md` print one line that what was drawn comes from this package's recipes, and never stop or write the design file. `check` names the recipes version it passed (#7).
+- The choices left to the agent, each of which the owner may veto: the key's name, `recipes-version`; the readers check it after the format and the Fingerprint and before the schema; a file never resolved has no recipes to differ; the record keeps a hash of each family of the example design's, the stress fixture's, a new design's and the defaults' resolved values; the presentation's and `design-md`'s line goes to stderr once the command has finished; the tool's notice is the existing notice under the menu, which a contrast failure may take over for a while, and which comes back until the save (#7).
+
 ## [0.22.1] – 2026-12-02
 
 ### Fixed

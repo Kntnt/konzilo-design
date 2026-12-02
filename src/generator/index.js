@@ -1,6 +1,6 @@
 import metadata from '../../package.json' with { type: 'json' };
 import { defaultInputs, withDefaults } from './defaults.js';
-import { validateInputs } from './validate.js';
+import { RECIPES_VERSION, validateInputs } from './validate.js';
 import { ramps } from './ramps.js';
 import { typeScale } from './type.js';
 import { typefaceStacks, withTuning } from './typefaces.js';
@@ -64,6 +64,7 @@ export function derive(inputs) {
     duration: { feedback: 180, movement: 240 },
     easing: { standard: 'cubic-bezier(0.2, 0, 0, 1)' },
     'generator-version': metadata.version,
+    'recipes-version': RECIPES_VERSION,
     'contrast-check': contrastCheck(contexts),
   };
 }

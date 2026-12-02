@@ -30,6 +30,7 @@ import {
   ownValue,
   setOwn,
   outlineText,
+  recipesWords,
   LINE,
   DIVIDER,
 } from './logic.js';
@@ -76,6 +77,9 @@ const copy = data.copy;
 // The design file as this window last read or wrote it, which each save says it builds on.
 let revision = data.revision;
 let model = { inputs: data.inputs, project: data.project };
+// The recipes the file's values came from and this package's, where they differ: the design is drawn by this package's
+// recipes, and a notice says so until a save writes their values.
+let recipes = data.recipes ?? null;
 const STORE = 'konzilo-tool-ui';
 const saved = (() => {
   try {
@@ -562,6 +566,20 @@ function showNotice(text, link, actions = []) {
   notice.append(close);
   notice.hidden = false;
 }
+// What `words` say, followed by the notice of other recipes while the file has them.
+function showRecipes(words) {
+  const told = recipes && !inPreviewWindow ? recipesWords(recipes) : '';
+  if (!words && !told) return;
+  showNotice([words, told].filter(Boolean).join(' '));
+  if (told) notice.dataset.kind = 'recipes';
+}
+// A save writes this package's values and recipes version, so the notice has said what it had to.
+function recipesWritten() {
+  recipes = null;
+  if (notice.dataset.kind !== 'recipes') return;
+  notice.hidden = true;
+  delete notice.dataset.kind;
+}
 // Only what changed is set again: colours change the drawn people, and must not touch the photos.
 function writePictures(resolved) {
   const sources = flatPictures(pictures(resolved.ramps, ui.own));
@@ -585,6 +603,7 @@ function sync() {
     if (notice.dataset.kind === 'contrast') {
       notice.hidden = true;
       delete notice.dataset.kind;
+      showRecipes();
     }
     presentation.disabled = generating;
     good = { resolved: current, css: coreCss(current) };
@@ -642,6 +661,7 @@ async function post(endpoint) {
   try {
     const answer = await request(endpoint, 'POST', 'application/json', JSON.stringify(model));
     savedLogos = logos;
+    recipesWritten();
     return answer;
   } catch (error) {
     // Still to be saved, when the tool is back or the clash is settled.
@@ -1469,7 +1489,9 @@ function adopt(state, words) {
   writeHistoryButtons();
   setUi({ own: state.pictures });
   if (valid) setStatus('saved', 'Saved');
-  if (words) showNotice(words);
+  recipes = state.recipes ?? null;
+  if (!recipes) recipesWritten();
+  showRecipes(words);
 }
 const readState = () => fetch('/api/state').then((answer) => answer.json());
 // A change being made here is not taken over: its save meets the other change, and asks.
@@ -1571,6 +1593,7 @@ if (!inPreviewWindow) {
   for (const tab of form.querySelectorAll('[data-role-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.roleTab === ui.role));
   setStatus('saved', 'Saved');
   tipStatus('the design file');
+  showRecipes();
 } else {
   document.body.insertAdjacentHTML('beforeend', takeTips());
 }

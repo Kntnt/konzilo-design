@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { MATH, TYPEFACES, familyOf, shippedIn } from '../fonts/catalog.js';
 import { SYSTEM_MONOSPACE, SYSTEM_SANS, SYSTEM_SERIF } from '../generator/defaults.js';
 import { checkFingerprint } from '../generator/fingerprint.js';
-import { checkFormat, validateDesignFile } from '../generator/validate.js';
+import { checkFormat, checkRecipes, validateDesignFile } from '../generator/validate.js';
 
 export const FONT_CSS = 'fonts.css';
 const MARKER = 'Written by konzilo-design fonts';
@@ -63,6 +63,7 @@ export async function copyFonts(designFile, folder) {
   const file = JSON.parse(await readFile(designFile, 'utf8'));
   checkFormat(file);
   await checkFingerprint(file);
+  checkRecipes(file, designFile);
   validateDesignFile(file);
   const faces = siteFaces(file.resolved.typefaces);
   const unshipped = unshippedIn(file.resolved.typefaces);

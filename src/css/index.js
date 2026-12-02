@@ -1,14 +1,15 @@
 import { checkFingerprint } from '../generator/fingerprint.js';
-import { checkFormat, validateDesignFile } from '../generator/validate.js';
+import { checkFormat, checkRecipes, validateDesignFile } from '../generator/validate.js';
 import { number, rem, typeScaleCurve } from '../generator/fluid.js';
 import { checkContrast } from '../generator/surface.js';
 import { readingColumnQueries, readingColumnWindows } from '../generator/layout.js';
 import { surfaceCss } from './surface.js';
 
-// This consumer reads the stored resolved values; it never resolves the inputs.
-export async function emitCss(file) {
+// This consumer reads the stored resolved values; it never resolves the inputs. `name` is what a refusal calls the file.
+export async function emitCss(file, name) {
   checkFormat(file);
   await checkFingerprint(file);
+  checkRecipes(file, name);
   validateDesignFile(file);
   checkContrast(file.resolved);
   return coreCss(file.resolved);

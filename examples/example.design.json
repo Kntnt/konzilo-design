@@ -1921,6 +1921,7 @@
       "standard": "cubic-bezier(0.2, 0, 0, 1)"
     },
     "generator-version": "0.22.1",
+    "recipes-version": 1,
     "contrast-check": {
       "status": "passed",
       "matrix": {

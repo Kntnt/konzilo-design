@@ -7,7 +7,7 @@
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkFormat, validateDesignFile } from '../generator/validate.js';
+import { checkFormat, checkRecipes, validateDesignFile } from '../generator/validate.js';
 import { checkFingerprint } from '../generator/fingerprint.js';
 import { checkContrast } from '../generator/surface.js';
 import { coreCss } from '../css/index.js';
@@ -52,6 +52,7 @@ async function checkedDesign(path, name) {
   } catch {
     throw new Error(`${name} is out of date: its inputs have changed since its values were made, so its fingerprint does not match them. ${resolving}`);
   }
+  checkRecipes(file, name);
   try {
     validateDesignFile(file);
   } catch (error) {

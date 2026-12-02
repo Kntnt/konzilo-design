@@ -24,7 +24,7 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **Project**: The design file's `project`: the client's name, logos, slogan, contact, own menu and footer words, the presentation's version and the motivations written for it. It never enters the Fingerprint. _Avoid_: identity, metadata.
 
-**Resolved**: The design file's `resolved`: every value the generator derived from the inputs, with the generator's version, the Fingerprint and the contrast check's result. A consumer reads it and needs no generator. _Avoid_: computed values, output.
+**Resolved**: The design file's `resolved`: every value the generator derived from the inputs, with the generator's version, the recipes version, the Fingerprint and the contrast check's result. A consumer reads it and needs no generator. The recipes version, `recipes-version`, names the recipes that made the values, and is raised whenever a resolve would give other values for the same inputs; a site's build refuses a file resolved by any other than the package's until it is resolved again. _Avoid_: computed values, output.
 
 **Fingerprint**: The SHA-256 digest of the inputs, kept in Resolved. A file whose inputs no longer match it is stale and refused. It is a freshness check, not a signature. _Avoid_: hash, checksum.
 
