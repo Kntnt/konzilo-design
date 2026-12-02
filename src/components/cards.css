@@ -139,11 +139,11 @@
      (band.css). Its text takes every role, the scheme and the shadows of what it stands on, and the scrim is clear, the
      Surface's own under the picture too, a background a browser prints with backgrounds, as a band's gives way to its
      picture always: everything surface.js declares for a Surface but what reads those, as test/picture-behind.test.js
-     holds. On the
-     page it takes the page's colours; in a band of another colour that band's, as an ordinary card there does (the
-     assistant's reading of "in the page's colours", awaiting the owner: konzilo.md, A band's picture). It drops its
-     plate, its frame, padding and shadow, since its colours are no longer its own (the assistant's choice, the same
-     day). */
+     holds. It takes what it stands on, as an ordinary card there does: on the page the page's colours; in a band of
+     another light colour that band's; and in a band on a dark Surface the page's light colours, since on paper such a
+     band stands in them itself, with no background of its own (surface.js; konzilo.md, A band's picture; components.md,
+     Print). It drops its plate, its frame, padding and shadow, since its colours are no longer its own (the assistant's
+     choice, 2026-11-26). */
   @media print {
     .kn-cards[data-kn-picture="behind"] .kn-card:has(> .kn-card-picture) {
       color-scheme: inherit;
