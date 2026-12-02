@@ -167,6 +167,15 @@ const SPECIMEN = (names) => names.map((name) => `<p class="print-type" data-kn-t
 const logo = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36"><circle cx="18" cy="18" r="16" fill="#222"/></svg>')}`;
 const CARDS = `::::section{surface="inverse"}\n\n## Plans\n\n:::cards{picture="behind"}\n\n${['Plan the first week', 'What a visit costs', 'Tools we rely on'].map((heading, i) => `### ${heading}\n\n![A landscape](/landscape-${i + 1}.webp)\n\nThe words of the card.`).join('\n\n')}\n\n:::\n\n::::`;
 
+// An Embed as its script paints it once the reader has allowed its service (embed.js, paint()): the stage shown, the
+// question and the link beside it hidden, and the thumbnail that starts a heavy player, or the player itself.
+const painted = (html, state) => html
+  .replace(/(<div class="kn-embed-stage"[^>]*) hidden>/, '$1>')
+  .replace(/(<div class="kn-embed-consent")/, '$1 hidden')
+  .replace(/(<button type="button" class="kn-embed-thumbnail"[^>]*) hidden>/, state === 'thumbnail' ? '$1>' : '$1 hidden>')
+  .replace(/<div class="kn-embed-frame" hidden><\/div>/, state === 'player' ? '<div class="kn-embed-frame"><iframe title="A player"></iframe></div>' : '<div class="kn-embed-frame" hidden></div>')
+  .replace(/(<a class="kn-embed-original")/, '$1 hidden');
+
 // A page of every component, in each Mode, for a design's CSS.
 async function printPage(resolved, mode) {
   const css = [coreCss(resolved), await componentsCss(), read('../src/konzilo/konzilo.css')].join('\n');
@@ -190,6 +199,9 @@ async function printPage(resolved, mode) {
       ${await render('KeyFigures', { figures: ['1,200', '98 %', '24', '7'].map((value, i) => ({ value, label: `Figure ${i + 1}` })) })}
       ${await render('TableOfContents', { headings: [{ depth: 2, slug: 'a', text: 'First part' }, { depth: 2, slug: 'b', text: 'Second part' }, { depth: 3, slug: 'c', text: 'A detail' }], 'data-kn-follow': '' })}
       ${await render('Embed', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'A made-up film', poster: '/landscape-3.webp' })}
+      ${painted(await render('Embed', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'An allowed film', poster: '/landscape-3.webp' }), 'thumbnail')}
+      ${painted(await render('Embed', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'A playing film', poster: '/landscape-3.webp' }), 'player')}
+      ${painted(await render('Embed', { url: 'https://open.spotify.com/track/abc123', title: 'An allowed song' }), 'player')}
       ${await render('VideoPlayer', { title: 'A garden walk', poster: '/landscape-4.webp', sources: [{ src: '/walk.webm', type: 'video/webm' }] })}
       ${CORE_EMBEDS}
       ${await render('VisitorFilters', { for: 'notes', variant: 'search', search: { label: 'Find notes' }, total: 3 })}
@@ -485,7 +497,7 @@ test('Chromium\'s PDF on A4 and Letter, with either margin and with or without b
         // The header's identity alone, no footer, no pager, no filters; the notes and the line.
         assert.ok(text.includes('Example Gardens'), `${label}: the identity`);
         for (const absent of ['Products', 'Get in touch', 'Footer words', 'About us', 'Next page', 'Find notes', 'Allow and play', 'Skip to content']) assert.ok(!text.includes(absent), `${label}: ${absent} prints`);
-        for (const present of ['[1]', 'https://example.org/guide/', 'Page 2 of 3 of the list at', 'https://video.example/watch/1', 'https://video.example/watch/2', 'A garden walk']) assert.ok(text.includes(present), `${label}: ${present} does not print`);
+        for (const present of ['[1]', 'https://example.org/guide/', 'Page 2 of 3 of the list at', 'https://video.example/watch/1', 'https://video.example/watch/2', 'A garden walk', 'An allowed film', 'A playing film', 'An allowed song']) assert.ok(text.includes(present), `${label}: ${present} does not print`);
         assert.equal(lines.filter((one) => one.text.includes('Page 2 of 3')).length, PRESENTATIONS.length, `${label}: a line for each list`);
         // No text lighter than the page's muted text, and none on a dark fill: on the paper, or with backgrounds on a light
         // Surface's.

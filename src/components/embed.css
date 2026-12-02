@@ -23,8 +23,10 @@
   .kn-embed-dialog > .kn-embed { grid-column: 1 / -1; }
   .kn-embed-dialog::backdrop { background: var(--kn-background); opacity: 0.6; }
   /* On paper an embed is its poster and its link: nothing that asks, plays or waits, and the poster where it has one,
-     which its script shows only on screen. The link's address prints once, as a Konzilo site's notes give it. */
+     which its script shows only on screen. The link prints in every state, though the script hides it on screen once
+     the reader has allowed the service. The link's address prints once, as a Konzilo site's notes give it. */
   @media print {
+    .kn-embed .kn-embed-original[hidden] { display: inline-block; }
     .kn-embed .kn-embed-stage:has(.kn-embed-poster) { display: block; }
     .kn-embed .kn-embed-thumbnail:has(> .kn-embed-poster) { display: grid; }
     .kn-embed :is(.kn-embed-consent, .kn-embed-frame, .kn-embed-play, .kn-embed-stage:not(:has(.kn-embed-poster))) { display: none; }
