@@ -82,6 +82,8 @@ let model = { inputs: data.inputs, project: data.project };
 // The recipes the file's values came from and this package's, where they differ: the design is drawn by this package's
 // recipes, and a notice says so until a save writes their values.
 let recipes = data.recipes ?? null;
+// The designer closed that notice by its cross, so it does not come back in this window.
+let recipesClosed = false;
 const STORE = 'konzilo-tool-ui';
 const saved = (() => {
   try {
@@ -553,7 +555,7 @@ function showNotice(text, link, actions = []) {
     button.textContent = words;
     tipOn(button, help);
     button.addEventListener('click', () => {
-      notice.hidden = true;
+      closeNotice();
       act();
     });
     notice.append(button);
@@ -562,15 +564,26 @@ function showNotice(text, link, actions = []) {
   close.type = 'button';
   close.textContent = '×';
   close.setAttribute('aria-label', 'Close this message');
-  close.addEventListener('click', () => { notice.hidden = true; });
+  close.addEventListener('click', () => {
+    // The designer who closes the notice of other recipes has read it; any other gives it back its place.
+    if (notice.dataset.kind === 'recipes') recipesClosed = true;
+    closeNotice();
+  });
   tipOn(close, 'Close this message.');
   document.body.insertAdjacentHTML('beforeend', takeTips());
   notice.append(close);
   notice.hidden = false;
 }
-// What `words` say, followed by the notice of other recipes while the file has them.
+// A notice closed, by its cross, an action or what it told of passing: the notice of other recipes takes its place
+// again, since it stands until the next save, unless it is the one closed.
+function closeNotice() {
+  notice.hidden = true;
+  delete notice.dataset.kind;
+  showRecipes();
+}
+// What `words` say, followed by the notice of other recipes while the file has them and the designer has not closed it.
 function showRecipes(words) {
-  const told = recipes && !inPreviewWindow ? recipesWords(recipes) : '';
+  const told = recipes && !recipesClosed && !inPreviewWindow ? recipesWords(recipes) : '';
   if (!words && !told) return;
   showNotice([words, told].filter(Boolean).join(' '));
   if (told) notice.dataset.kind = 'recipes';
@@ -602,11 +615,7 @@ function sync() {
   valid = !failure;
   exportAi.disabled = !valid;
   if (valid) {
-    if (notice.dataset.kind === 'contrast') {
-      notice.hidden = true;
-      delete notice.dataset.kind;
-      showRecipes();
-    }
+    if (notice.dataset.kind === 'contrast') closeNotice();
     presentation.disabled = generating;
     good = { resolved: current, css: coreCss(current) };
     document.getElementById('kn-live-core').textContent = good.css;
@@ -1589,10 +1598,7 @@ async function back() {
   const state = await readState().catch(() => null);
   if (!state?.inputs || state.path !== data.path) return;
   data.token = state.token;
-  if (notice.dataset.kind === 'lost') {
-    notice.hidden = true;
-    delete notice.dataset.kind;
-  }
+  if (notice.dataset.kind === 'lost') closeNotice();
   if (state.revision !== revision && !busyHere()) adopt(state, 'The design file changed while the tool was away. This window shows it as it is now, and Undo starts again from here.');
   else if (unsent) scheduleSave();
   else if (valid) setStatus('saved', 'Saved');

@@ -250,6 +250,21 @@ test('the tool shows a file of other recipes with a notice until a change is sav
     await page.waitForTimeout(600);
     assert.equal(await readFile(path, 'utf8'), before, 'opening writes nothing');
     assert.equal(await there(path.replace(/\.json$/, '.bak.json')), false, 'nor a backup');
+    // Another notice may take its place, but once that one is closed it is back, since nothing has been saved.
+    await page.locator('[data-logo="logo"]').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+    await page.waitForFunction(() => document.getElementById('notice').textContent.includes('Choose an SVG or PNG logo'));
+    await notice.locator('button[aria-label="Close this message"]').click();
+    await notice.waitFor({ state: 'visible' });
+    assert.equal(await notice.getAttribute('data-kind'), 'recipes');
+    assert.match(await notice.textContent(), /next save writes/);
+    // Closed by its own cross, it stays closed.
+    await notice.locator('button[aria-label="Close this message"]').click();
+    await notice.waitFor({ state: 'hidden' });
+    await page.locator('[data-logo="logo"]').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+    await page.waitForFunction(() => document.getElementById('notice').textContent.includes('Choose an SVG or PNG logo'));
+    await notice.locator('button[aria-label="Close this message"]').click();
+    await notice.waitFor({ state: 'hidden' });
+    assert.equal(await readFile(path, 'utf8'), before, 'still nothing written');
 
     await page.locator('.chapter[data-chapter="frame"]').click();
     await page.locator('[data-flag="inputs.header.cta"]').click();
