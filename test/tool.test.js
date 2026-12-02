@@ -88,10 +88,11 @@ test('the default design\'s resolved JSON and core CSS change only on purpose', 
   // 2026-11-30: the design's logos, in one colour by default, pass to resolved and the core writes their colours as
   // --kn-logos-colors (directives.md, `type="logos"`; issue #9); nothing else moves. Changed on purpose 2026-12-02: the core
   // CSS prints in light Mode, a dark Surface in the page's colours and the type scale at its narrow Breakpoint
-  // (components.md, Print; issue #46); the resolved JSON does not move.
+  // (components.md, Print; issue #46); the resolved JSON does not move. Changed on purpose 2026-12-02: resolved carries
+  // the recipes version, 1 (konzilo.md, The versions; issue #7); no value moves, and the core CSS does not.
   assert.equal(
     hash(JSON.stringify({ ...r, 'generator-version': '' })),
-    '7ecc1a3a5634aa13199081c41a30fe272f30102042e57f5e533f44a4ff9bd733',
+    'a3065fee8267cae14f81d3b9056c42a2f1b028315ab616459ba24e57a421c1e7',
   );
   assert.equal(
     hash(coreCss(r)),

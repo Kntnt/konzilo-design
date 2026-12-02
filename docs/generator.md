@@ -45,18 +45,37 @@ const liveCss = coreCss(preview);
 - `checkFingerprint(file)` resolves to `true` or throws on a missing/mismatched
   fingerprint. This is a freshness check, not a signature authenticating `resolved`.
   Consumers must perform it before using stored values; they need no colour or
-  scale generation. A generator version change alone does not invalidate a file.
+  scale generation. A generator version change alone does not invalidate a file; a
+  recipes version change does (`checkRecipes`).
 - `DESIGN_FORMAT` is the design file's format, the required top-level integer that is
   raised only when the file's shape breaks; the schema holds the number. `checkFormat(file)`
   returns its argument or refuses a missing or newer format, in words naming both numbers
   and what to do. `withFormat(file)` is for what writes a file or reads only its inputs: it
   gives a file with no number this version's, first in the file, and refuses a newer one.
-  docs/spec/konzilo.md, The three versions, says how it differs from `project.version` and
-  `resolved.generator-version`.
+  docs/spec/konzilo.md, The versions, says how it differs from `project.version`,
+  `resolved.generator-version` and `resolved.recipes-version`.
+- `RECIPES_VERSION` is the recipes version, a whole number starting at 1: the recipes by
+  which the generator turns inputs into resolved values. `derive` and `resolve` write it as
+  `resolved.recipes-version`. `recipesOf(file)` reads a file's, 1 where it has none.
+  `checkRecipes(file, name)` returns its argument or refuses a file of another recipes
+  version, older or newer, in words naming the file, both versions and the way out;
+  `recipesNote(file, name)` gives the one line the presentation and `design-md` print for
+  such a file instead, or null.
+- **Raising the recipes version.** Any change that makes `resolve` give other values for
+  the same inputs, a new key in `resolved` among them, raises it, in the same change:
+  1. raise the one line `export const RECIPES_VERSION = …;` in `src/generator/validate.js` by one;
+  2. run `node scripts/recipes-record.js`, which rewrites `test/fixtures/recipes-record.json`,
+     the record of the example designs' resolved values, for the new version;
+  3. resolve `examples/example.design.json` again, as any change of values asks;
+  4. say in `CHANGELOG.md` that the release stops every site's build until its design file is
+     resolved again, the demo's included, in the lockstep that takes the release up.
+  `test/recipes.test.js` fails where the example designs' values move and the version was not
+  raised, naming the families that moved, and the script refuses to write over values kept
+  for the same version. A test raises the line in a copy of the checkout, so it must stay one line.
 - `validateInputs(inputs)` and `validateDesignFile(file)` return their argument
   or throw. Their small validator implements only the vocabulary used by this
   repository's JSON Schema 2020-12; it is not a general schema validator.
-- `emitCss(file)` checks the format, freshness, schema and the contrast check (re-computing
+- `emitCss(file, name)` checks the format, freshness, recipes version, schema and the contrast check (re-computing
   the matrix from the stored colours, so an edited `resolved` is refused), then
   asynchronously returns CSS using the stored resolved values: the global roles
   on `:root`, the Surface kinds, the mode selectors and the widths.
@@ -70,19 +89,23 @@ const liveCss = coreCss(preview);
   at `resolve` and consumer boundaries.
 
 The CLI supports `resolve <file>`, `css <file> [-o out.css]`, `check <file>`,
-`fonts <file> [-o folder]`, `logos <file> [-o folder]` and `components-css [-o out.css]`. The last flattens `src/components/index.css`
+`fonts <file> [-o folder]`, `logos <file> [-o folder]`, `components-css [-o out.css]` and, from this repository alone, `wire <site> [--no-install]`, which wires a Konzilo site that the core's `new-site` has just made to a design file (docs/spec/konzilo.md, How a site takes its design). `components-css` flattens `src/components/index.css`
 into one stylesheet without imports, for plain HTML.
 Resolve writes a complete result into the same file, preserving its inputs and
 presentation identity, and its format, or this version's where it has none, save that each
 type role keeps only what its typeface has, as `fitRolesToFaces` below; it says on stdout
-what it changed there. CSS goes to stdout unless an output path is supplied. Check
-validates the format, the file, the fingerprint and the Surface contrast check. Fonts copies the typefaces the design uses and STIX Two Math, the formulas' font every design has, and logos writes its logos as files, for a Konzilo site's repository (docs/spec/konzilo.md). Errors go to stderr with a nonzero exit status.
+what it changed there; it writes this package's values and recipes version over a file of
+any other. CSS goes to stdout unless an output path is supplied. Check
+validates the format, the file, the fingerprint, the recipes version and the Surface contrast check.
+`check`, `css` and `fonts` refuse a file of another recipes version than the package's, writing nothing. Fonts copies the typefaces the design uses and STIX Two Math, the formulas' font every design has, and logos writes its logos as files, for a Konzilo site's repository (docs/spec/konzilo.md). Errors go to stderr with a nonzero exit status.
 
 `tool <file> [--port N] [--no-open]` opens the local editor on 127.0.0.1, on the named file or a new design created there, and returns at once; the editor stops by itself when its last window has been closed for 30 seconds. `tool --status` and `tool --stop [<file>]` list and stop the editors running (`tool/README.md`).
 A missing file starts as a new design, with Mona Sans, and is written at once, as the tool starts. `presentation <file>
 [-o out.zip]` generates a ZIP holding one self-contained, browsable HTML presentation.
 The default output is `<stem>-presentation-<YYYY-MM-DD>.zip` beside the input.
-It needs no browser at runtime.
+It needs no browser at runtime. It and `design-md` resolve afresh, so a file of another recipes
+version stops neither: each prints one line on stderr that what was drawn comes from this
+package's recipes, and leaves the design file as it was.
 See `tool/README.md` and `presentation/README.md` for controls, copy overrides,
 offline assets, comments and browser verification.
 

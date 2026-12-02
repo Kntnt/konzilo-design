@@ -401,6 +401,7 @@ These proposed containers account for all derived families in tool.md point 5 an
 | `resolved.duration` | feedback and movement times | plates.md §2; proposed here | Proposed here | Same duration family and uses as CSS. |
 | `resolved.easing` | standard curve | plates.md §2; proposed here | Proposed here | Same easing family and variant as CSS. |
 | `resolved.generator-version` | Generator version | tool.md §5; proposed here | Proposed here | Names the version's subject explicitly. |
+| `resolved.recipes-version` | Whole number naming the recipes that made the values, raised whenever a resolve would give other values for the same inputs; a file without it was resolved by the first, and `check`, `css`, `fonts` and `fromDesign` refuse any other than the package's | Issue #7; konzilo.md, The versions | *Built* | Names what it versions, the recipes, apart from the package's version in `generator-version`, which every release raises whether or not a value moves. |
 | `resolved.inputs-fingerprint` | Fingerprint of inputs; consumers refuse a mismatch | tool.md §5; proposed here | Proposed here | Names exactly what was fingerprinted. |
 | `resolved.contrast-check` | Contrast-check result | tool.md §5; plates.md §6; proposed here | Proposed here | Names the validation, without presuming a report schema. |
 

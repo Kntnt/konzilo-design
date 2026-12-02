@@ -52,6 +52,8 @@
 
   .kn-footer-muted { color: var(--kn-text-muted); }
   .kn-footer-box > .kn-footer-muted { max-inline-size: 30em; }
+  /* An address, such as the publisher's details a wired site gives in a slot, reads as the cell's other text. */
+  .kn-footer address { font-style: normal; }
   /* A hair more than the box needs, or a box whose width is rounded down breaks a line that fits. */
   .kn-footer-links { --kn-footer-separator: 1.4em; display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; margin-inline-start: calc(-1 * var(--kn-footer-separator)); inline-size: calc(100% + var(--kn-footer-separator) + 0.0625rem); clip-path: inset(-0.25rem -0.25rem -0.25rem calc(var(--kn-footer-separator) - 0.25rem)); }
   .kn-footer-links:dir(rtl) { clip-path: inset(-0.25rem calc(var(--kn-footer-separator) - 0.25rem) -0.25rem -0.25rem); }

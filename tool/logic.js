@@ -168,6 +168,12 @@ export function withKeptLogos(incoming, held) {
   return { ...incoming, project };
 }
 
+// The notice for a design file whose values other recipes made than this package's: what the page shows, and what the
+// next save does. `recipes` is the server's `{ file, package }`.
+export const recipesWords = ({ file, package: current }) =>
+  `This design file was resolved by recipes version ${file}, ${file < current ? 'older' : 'newer'} than this tool's recipes version ${current}. ` +
+  `The design is shown as recipes version ${current} gives it, and the next save writes those values into the file. Until then the file is left as it was.`;
+
 // A camera's photo is far more than a page shows, and a presentation carries every picture it has.
 export const PICTURE_MAX_SIDE = 2000;
 export const pictureSize = (width, height) => {

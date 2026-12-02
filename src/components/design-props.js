@@ -70,6 +70,18 @@ export function menuProps(entries = [], { current, base = '/', linkMenu } = {}) 
   });
 }
 
+// The languages a page is in, in the shape Header takes, from what a Konzilo core's languageSwitcher() gives: `{ label,
+// links }`, each link `{ language, name, url, current }`, its language with its `tag`, and null where the page is in one
+// language alone, which gives none. Each language is named in its own words and linked to the page in it.
+export function languageProps(switcher) {
+  return (switcher?.links ?? []).map(({ language, name, url, current }) => ({
+    label: name,
+    href: url,
+    code: typeof language === 'string' ? language : language?.tag,
+    ...(current ? { current: true } : {}),
+  }));
+}
+
 // `menu`, `languages`, `search` and `cta` are the site's, in the shapes Header takes, `home` where its brand leads,
 // `logos` where its logos are served, `menuWord` what its menu button says and `words` the header's other words in the
 // site's language, as Header's `words` takes them (HEADER_WORDS in header.js has the English left out). The word in an empty search field,
