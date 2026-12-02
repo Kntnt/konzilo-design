@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] – 2026-12-02
+
 ### Added
 
 - `designPage()` takes the site's time zone, `timeZone`, by its IANA name, as the Konzilo core's `publicSite(Astro.url).timeZone` hands it to a template from core 0.19.0: `designPage(Astro, { …, language: publicSite(Astro.url).languageTag, timeZone: publicSite(Astro.url).timeZone })`. A row's date in a list of `rows` is its day in that zone, as the core's meta line writes it on the same page, and a list grouped by year, `group="year"`, takes each post's year in it, and reads in it whether its years stand together. So on a site in `Europe/Stockholm` a post dated `2026-11-04T23:30:00Z` says 5 November in its row as on its page, and one dated `2026-12-31T23:30:00Z` stands under 2027. Where none is given both stay in UTC, so a site that hands none, or a core that gives none, is drawn as before. The moment in the row's `<time datetime>` stays in UTC, and a site's own `words.date` still writes the date. `rowsHtml()` takes `timeZone`, and `yearsTogether(dates, timeZone)` a second argument, each UTC by default. A name Intl does not know stops the build, naming it, as a language tag it cannot read does, rather than falling back to UTC unseen (*the assistant's choice*, which the owner may veto). `docs/spec/directives.md` and `konzilo.md` describe it. This builds issue #55.
