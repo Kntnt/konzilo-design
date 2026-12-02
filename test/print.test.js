@@ -224,6 +224,9 @@ async function printPage(resolved, mode) {
     await band(undefined, `${await render('Card', { surface: 'brand', heading: 'A card on the brand', text: 'Its words.', class: 'print-dark-card' })}`),
     renderMarkdown(CARDS),
     renderMarkdown(':::cards{markers="heading"}\n\n### 2024\n\nWords.\n\n### 2025\n\nMore words.\n\n:::'),
+    renderMarkdown(':::aside\n\n### In short\n\nThe facts in a box.\n\n:::'),
+    // A part of the page in dark Mode, whatever Mode the page has: a band, and a card on a light Surface in it.
+    (await band(undefined, `<h2 class="print-dark-mode">A band in dark Mode</h2>${await render('Card', { surface: 'raised', heading: 'A raised card', text: 'Its words.', class: 'print-dark-mode-card' })}`)).replace('class="kn-band', 'data-kn-mode="dark" class="kn-band'),
     await band(undefined, lists.join('')),
     NOTES,
   ].join('');
@@ -297,10 +300,12 @@ const SHOWN = {
   "a paged list's line": '.konzilo-printed-page',
   'a button a site keeps by its own unlayered rule': '.print-site-kept',
 };
-const KEPT = { card: '.kn-card', figure: '.kn-figure', 'key figure': '.kn-key-figures-item', callout: '.kn-callout', quotation: '.kn-quotation', "a table's row": '.kn-table tr' };
+const KEPT = { card: '.kn-card', figure: '.kn-figure', 'key figure': '.kn-key-figures-item', callout: '.kn-callout', quotation: '.kn-quotation', 'fact box': '.kn-fact-box', "a table's row": '.kn-table tr' };
 // The parts on a dark Surface, and parts of the page's own, whose colours paper must hold.
-const DARK = { hero: '.print-hero', 'hero heading': '.print-hero .kn-heading-group-heading', 'inverse band': '.print-inverse', section: '.kn-section[data-kn-surface="brand"]', 'section heading': '.kn-section[data-kn-surface="brand"] h2', 'card on the brand': '.print-dark-card', 'card behind in a dark band': '.kn-cards[data-kn-picture="behind"] .kn-card', 'dark band of cards': '.kn-section[data-kn-surface="inverse"]' };
-const OWN = { body: '.print-noted', heading: '.print-type[data-kn-type="heading-2"]', link: '.print-noted a', 'filled button': '.print-hero .kn-button[data-kn-variant="filled"]', 'outline button': '.print-hero .kn-button[data-kn-variant="outline"]', 'timeline mark': '.kn-timeline-heading', 'card in the brand section': '.kn-section[data-kn-surface="brand"] .kn-card' };
+const DARK = { hero: '.print-hero', 'hero heading': '.print-hero .kn-heading-group-heading', 'inverse band': '.print-inverse', section: '.kn-section[data-kn-surface="brand"]', 'section heading': '.kn-section[data-kn-surface="brand"] h2', 'card on the brand': '.print-dark-card', 'card behind in a dark band': '.kn-cards[data-kn-picture="behind"] .kn-card', 'dark band of cards': '.kn-section[data-kn-surface="inverse"]', 'heading in a band in dark Mode': '.print-dark-mode' };
+// A card on a light Surface in a band in dark Mode, which takes the Surface's light colours on paper.
+const RAISED = derive(defaultInputs()).surfaces.raised.light.roles;
+const OWN = { 'raised card in dark Mode': '.print-dark-mode-card', body: '.print-noted', heading: '.print-type[data-kn-type="heading-2"]', link: '.print-noted a', 'filled button': '.print-hero .kn-button[data-kn-variant="filled"]', 'outline button': '.print-hero .kn-button[data-kn-variant="outline"]', 'timeline mark': '.kn-timeline-heading', 'card in the brand section': '.kn-section[data-kn-surface="brand"] .kn-card' };
 
 function readPrint({ left, shown, kept, dark, own }) {
   const rendered = (node) => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
@@ -385,7 +390,7 @@ test('in print, in each engine at the width of A4 and Letter, every component pr
           assert.deepEqual(report.shown[name], [], `${at}: ${name} does not print`);
         }
       });
-      await t.test(`${at}: a card, a figure, a key figure, a callout, a quotation and a table's row stay on one sheet, and no heading ends one`, () => {
+      await t.test(`${at}: a card, a figure, a key figure, a callout, a quotation, a fact box and a table's row stay on one sheet, and no heading ends one`, () => {
         for (const [name, values] of Object.entries(report.kept)) assert.deepEqual(values, ['avoid'], `${at}: ${name}`);
         assert.ok(report.headings.every((value) => value === 'avoid' || value === 'avoid-page'), `${at}: headings break after as ${report.headings}`);
       });
@@ -400,6 +405,8 @@ test('in print, in each engine at the width of A4 and Letter, every component pr
             assert.equal(style.image, 'none', `${at}: ${name} has no background picture`);
           }
         }
+        for (const style of report.own['raised card in dark Mode']) assert.deepEqual([hex(style.color), hex(style.background), style.scheme], [RAISED.text, RAISED.background, 'light'], `${at}: a raised card in a band in dark Mode takes the light Mode's colours`);
+        assert.equal(report.own['raised card in dark Mode'].length, 1, `${at}: the page holds a raised card in a band in dark Mode`);
         // A plate whose fill is gone keeps its edge.
         for (const style of report.dark['card on the brand']) assert.match(style.border, /^1px solid/, `${at}: a card on a dark Surface has a hairline`);
       });
