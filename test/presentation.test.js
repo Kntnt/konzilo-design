@@ -431,6 +431,7 @@ test('offline ZIP reader works from file URLs for normal, primary-only and stres
         await checkScreens(page);
       }
       await checkPageSketch(page, model.inputs);
+      await checkDirectives(page, fixture);
       await checkImages(page, model.inputs, fixture);
       await navigate(page, 'forms');
       const consent = await readyFrame(page, 'consent-banner');
@@ -477,6 +478,43 @@ test('offline ZIP reader works from file URLs for normal, primary-only and stres
     await rm(pathResolve('node_modules/.cache/presentation-tests'), { recursive: true, force: true });
   }
 });
+
+// The directives and the post lists' presentations stand on the component pages of their themes, every variant at once,
+// drawn by the components a site registers, in the design's own colours and type: a section on the brand colour as the
+// Band on it, and a directive's heading in the heading typeface the components' headings have (issue #14).
+const DIRECTIVE_SPECIMENS = {
+  opening: { 'directive-hero': { '.kn-hero': 1, '.kn-hero .kn-breadcrumbs': 1, '.kn-hero .kn-actions': 1, '.kn-hero .kn-fine-print': 1 } },
+  sections: { 'directive-section': { '.kn-section': 4, '.kn-section-picture': 1, '.kn-section .kn-accordion': 1, '.kn-section[data-kn-body="columns"] .kn-post-list': 1, '.kn-section[data-kn-align="center"][data-kn-surface="brand"]': 1, '.kn-cta-band[data-kn-surface="accent"]': 1 } },
+  text: {
+    'directive-text-roles': { '.kn-breadcrumbs': 1, '.kn-heading-group-eyebrow': 1, '.kn-fine-print': 1 },
+    'directive-toc': { '.kn-reading-area .kn-toc[data-kn-follow]': 1 },
+    'directive-accordion': { '.kn-accordion[data-kn-questions] details': 3, '.kn-accordion details[open]': 1 },
+    'directive-aside': { '.kn-fact-box': 1 },
+    'directive-lists': { 'ol[data-kn-numbering]': 2, '.kn-description-list': 1, '.kn-value-list': 1, '.kn-logos': 1, '.kn-actions': 1, '.kn-key-figures': 1 },
+    'directive-tabs': { '.kn-tabs': 1, '.kn-tabs-tab': 3 },
+    'directive-choice': { '.kn-choice': 1, '.kn-choice-answer': 2 },
+  },
+  cards: { 'directive-cards': { '.kn-cards': 4, '.kn-cards[data-kn-picture="behind"]': 1, '.kn-card[data-kn-variant="person"] .kn-card-picture': 3, '.kn-cards-nav': 1, '.kn-timeline': 1, '.kn-reasons': 1 } },
+  finding: { 'post-lists': Object.fromEntries(['cards', 'featured', 'filtered', 'rows'].map((name) => [`.kn-post-list[data-kn-presentation="${name}"]`, 1])) },
+};
+async function checkDirectives(page, fixture) {
+  for (const [id, specimens] of Object.entries(DIRECTIVE_SPECIMENS)) {
+    await navigate(page, id);
+    for (const [specimen, wanted] of Object.entries(specimens)) {
+      const frame = await readyFrame(page, specimen);
+      const counts = await frame.evaluate((selectors) => Object.fromEntries(selectors.map((selector) => [selector, [...document.querySelectorAll(selector)].filter((node) => node.checkVisibility()).length])), Object.keys(wanted));
+      assert.deepEqual(counts, wanted, `${fixture}: ${specimen}`);
+    }
+  }
+  await navigate(page, 'sections');
+  const look = (frame, band, heading) => frame.evaluate(([band, heading]) => ({
+    background: getComputedStyle(document.querySelector(band)).backgroundColor,
+    heading: getComputedStyle(document.querySelector(heading)).fontFamily,
+  }), [band, heading]);
+  const library = await look(await readyFrame(page, 'band'), '.kn-band[data-kn-surface="brand"]', '.kn-band h2, .kn-band h3');
+  const drawn = await look(await readyFrame(page, 'directive-section'), '.kn-section[data-kn-surface="brand"]', '.kn-section[data-kn-surface="brand"] h2');
+  assert.deepEqual(drawn, library, `${fixture}: the section directive in the design's colours and type`);
+}
 
 // At Tablet and Phone a specimen shows the screen and no more: a bordered window as wide as the width, plus its border,
 // and as tall as the frame, with no box of the stage's own around it. At every width a frame shows its whole content,

@@ -18,22 +18,33 @@ const CALLOUTS = ['Filled', 'Outlined'].flatMap((style) => ['Info', 'Success', '
 // What each section shows at a desktop's width: the captions that name its variants, in order, and what it holds.
 // A grid of variants names its columns once, above its first row, there; a phone names each cell.
 const SHOWS = {
-  opening: { hero: [[], { '.kn-hero': 1 }] },
+  opening: {
+    hero: [[], { '.kn-hero': 1 }],
+    'opening-directive': [[], { '.kn-hero': 1, '.kn-hero .kn-breadcrumbs': 1, '.kn-hero .kn-actions': 1, '.kn-hero .kn-fine-print': 1 }],
+  },
   sections: {
     band: [['Tint', 'Brand colour', 'Dark'], { '.kn-band': 3 }],
     section: [[], { '.kn-section': 4, '.kn-section-picture': 4, '.kn-section-caption': 1 }],
+    'section-directive': [['A picture first · On the tint', 'A head beside an accordion', 'In columns, with a post list', 'Centred · On the brand colour', 'A call to action · On the accent'], { '.kn-section': 4, '.kn-section-picture': 1, '.kn-section .kn-accordion': 1, '.kn-section[data-kn-body="columns"] .kn-post-list': 1, '.kn-section[data-kn-align="center"][data-kn-surface="brand"]': 1, '.kn-cta-band[data-kn-surface="accent"]': 1 }],
     'text-and-image': [['Picture right', 'Picture left'], { '.kn-text-image': 2, '.kn-text-image[data-kn-image-side="start"]': 1 }],
     'cta-band-and-key-figures': [[], { '.kn-cta-band': 1, '.kn-cta-band .kn-heading-group-eyebrow': 1, '.kn-cta-band-actions > .kn-actions': 1, '.kn-key-figures': 1 }],
     logos: [[], { '.kn-logos': 2, '.kn-logos .kn-logo.kn-one-color': 8 }],
   },
   text: {
     'body-text-and-heading-group': [[], { '.kn-heading-group': 1, '.kn-body-text': 1 }],
+    'text-role-directives': [[], { '.kn-breadcrumbs': 1, '.kn-heading-group-eyebrow': 1, '.kn-fine-print': 1 }],
     'reading-area-and-table-of-contents': [[], { '.kn-reading-area': 1, '.kn-toc': 1 }],
+    'table-of-contents-directive': [[], { '.kn-reading-area': 1, '.kn-toc[data-kn-follow]': 1 }],
     accordion: [['Hairlines', 'Boxes'], { '.kn-accordion': 2, '.kn-accordion[data-kn-variant="boxes"]': 1, '.kn-accordion details': 6, '.kn-quotation': 0 }],
+    'accordion-directive': [[], { '.kn-accordion[data-kn-questions]': 1, '.kn-accordion details': 3, '.kn-accordion details[open]': 1 }],
     quotation: [[], { '.kn-quotation': 1, '.kn-accordion': 0 }],
     callout: [CALLOUTS, { '.kn-callout': 8, '.kn-callout[data-kn-style="outlined"]': 4, '.kn-callout[data-kn-variant="warning"]': 2 }],
+    'fact-box-directive': [[], { '.kn-fact-box': 1 }],
     table: [['Plain rows · On the page colour', 'Alternating rows · On the brand colour'], { '.kn-table-scroll': 2, '.kn-table-scroll[data-kn-striped]': 1 }],
+    'styled-list-directive': [['Markers in two levels', 'Description', 'Values', 'Logos', 'Actions', 'Figures'], { 'ol[data-kn-numbering]': 2, '.kn-description-list': 1, '.kn-value-list': 1, '.kn-logos': 1, '.kn-actions': 1, '.kn-key-figures': 1 }],
     tabs: [[], { '.kn-tabs': 1, '.kn-tabs-tab': 3, '.kn-value-list': 1 }],
+    'tabs-directive': [[], { '.kn-tabs': 1, '.kn-tabs-tab': 3, '.kn-value-list': 1 }],
+    'choice-directive': [[], { '.kn-choice': 1, '.kn-choice-answer': 2 }],
   },
   buttons: {
     'button-and-link-group': [[
@@ -48,6 +59,7 @@ const SHOWS = {
     'content-card-and-content-row': [['Content Card', 'Content Row'], { '.kn-content-card': 3, '.kn-content-row': 2 }],
     'card-grid': [['2 columns', '3 columns', '4 columns'], { '.kn-card-grid': 3, '.kn-card': 9 }],
     timeline: [['Numbered', 'Marked by their headings'], { '.kn-timeline': 2, '.kn-timeline[data-kn-numbering="decimal"]': 1, '.kn-timeline[data-kn-marker="heading"] h3.kn-timeline-heading': 3 }],
+    'cards-directive': [['Pictures above', 'Pictures behind', 'People', 'Leading on', 'Steps', 'Reasons'], { '.kn-cards': 4, '.kn-cards[data-kn-picture="behind"]': 1, '.kn-card[data-kn-variant="person"] .kn-card-picture': 3, '.kn-cards-nav': 1, '.kn-timeline': 1, '.kn-reasons': 1 }],
   },
   media: {
     'figure-and-video-player': [[], { '.kn-figure:not(.kn-video)': 1, '.kn-video': 1 }],
@@ -55,6 +67,7 @@ const SHOWS = {
   },
   finding: {
     'content-loop': [['Cards', 'Rows'], { '.kn-content-loop': 2, '.kn-content-loop[data-kn-presentation="rows"]': 1 }],
+    'post-list-presentations': [['Cards', 'Featured', 'Filtered', 'Rows'], Object.fromEntries(['cards', 'featured', 'filtered', 'rows'].map((name) => [`.kn-post-list[data-kn-presentation="${name}"]`, 1]))],
     'visitor-filters': [['Filters', 'Search results'], { '.kn-visitor-filters': 1, '.search-results-composition': 1 }],
     pagination: [[], { '.kn-pagination': 1 }],
   },
@@ -255,6 +268,41 @@ test('the Sections page sets the side of a section\'s picture, and the preview f
   }
 });
 
+test('the opening directive follows the hero\'s settings, and a trail a directive draws the trail\'s, as the preview\'s own hero does, at both ends', { timeout: 180000 }, async () => {
+  const { context, page, ends, errors } = await openTool();
+  try {
+    await turnTo(page, 'opening');
+    // What the design's settings write on an opening and on a trail: the same on the hero the tool sets and on the one
+    // a page writes.
+    const heroes = (end) => end.evaluate(() => [...document.querySelectorAll('[data-component="hero"] .kn-hero, [data-component="opening-directive"] .kn-hero')].map((hero) => ({
+      height: hero.dataset.knHeight, picture: hero.dataset.knPicture, place: hero.dataset.knPlace,
+      heading: hero.querySelector('.kn-heading-group-heading').localName, behind: !!hero.querySelector(':scope > .kn-band-picture'),
+    })));
+    for (const end of ends) await end.waitForFunction((path) => location.pathname === path && document.readyState === 'complete', cataloguePath('opening'));
+    for (const [name, value] of [['height', 'full'], ['picture', 'end'], ['place', 'bottom']]) await page.locator(`[data-pick="inputs.hero.${name}"][data-value="${value}"]`).click();
+    for (const end of ends) {
+      await end.waitForFunction(() => document.querySelector('[data-component="opening-directive"] .kn-hero')?.dataset.knHeight === 'full');
+      const [set, written] = await heroes(end);
+      assert.deepEqual(written, set);
+      assert.deepEqual(set, { height: 'full', picture: 'end', place: 'bottom', heading: 'h1', behind: false });
+    }
+    await page.locator('.chapter[data-chapter="frame"]').click();
+    await page.locator('.page-link[data-go="breadcrumbs"]').click();
+    await page.locator('[data-pick="inputs.breadcrumbs.separator"][data-value="chevron"]').click();
+    await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    await turnTo(page, 'text');
+    for (const end of ends) {
+      await end.waitForFunction((path) => location.pathname === path && document.readyState === 'complete', cataloguePath('text'));
+      await end.waitForFunction(() => document.querySelector('[data-component="text-role-directives"] .kn-breadcrumbs')?.dataset.knSeparator === 'chevron');
+    }
+    await turnTo(page, 'opening');
+    for (const end of ends) await end.waitForFunction(() => document.querySelector('[data-component="opening-directive"] .kn-breadcrumbs')?.dataset.knSeparator === 'chevron');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('each section shows every variant at once, each named, at a desktop\'s width and a phone\'s', { timeout: 180000 }, async () => {
   for (const id of PAGES) for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -360,7 +408,7 @@ test('the accordion has three questions, the quotation a section of its own, and
   try {
     await page.goto(`${tool.url}${cataloguePath('text')}`);
     const sections = await page.locator('[data-component]').evaluateAll((nodes) => nodes.map((node) => [node.dataset.component, node.querySelectorAll('.kn-accordion').length, node.querySelectorAll('.kn-quotation').length]));
-    assert.deepEqual(sections.filter(([, accordions, quotations]) => accordions || quotations), [['accordion', 2, 0], ['quotation', 0, 1]]);
+    assert.deepEqual(sections.filter(([, accordions, quotations]) => accordions || quotations), [['accordion', 2, 0], ['accordion-directive', 1, 0], ['quotation', 0, 1]]);
     for (const accordion of await page.locator('.kn-accordion').all()) assert.equal(await accordion.locator('details').count(), questions.length);
   } finally {
     await page.close();

@@ -1,5 +1,5 @@
 ---
-import { ids } from '../../catalog.js';
+import { ids, isDirectiveSpecimen } from '../../catalog.js';
 import { CATALOGUE, sectionId, sectionName } from '../../catalogue.js';
 import { project, resolved, copy, t, ownPictures } from '../../data.js';
 import Samples from '../../Samples.astro';
@@ -17,11 +17,11 @@ const { id } = Astro.params;
 const isFull = (name) =>
   /^(header-|footer|hero$|text-image|section-pictures$|logos$|cta-band|band$|page$|page-layout$|preview$|overview$|responsive-|space-section$|shadow-)/.test(
     name,
-  );
+  ) || isDirectiveSpecimen(name);
 const full = isFull(id);
 const page = id.startsWith('catalogue-') ? id.slice('catalogue-'.length) : undefined;
-// The pages that follow the design's hero as it is set.
-const live = page === 'opening' || id === 'preview';
+// The pages that follow the design's hero as it is set, and the trail's: the Text page for the trail a directive draws.
+const live = page === 'opening' || page === 'text' || id === 'preview';
 
 ---
 

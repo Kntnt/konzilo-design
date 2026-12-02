@@ -10,6 +10,8 @@ import Forms from './specimens/Forms.astro';
 import Composition from './specimens/Composition.astro';
 import Shadow from './specimens/Shadow.astro';
 import PageLayout from './specimens/PageLayout.astro';
+import Directives from './specimens/Directives.astro';
+import { isDirectiveSpecimen } from './catalog.js';
 const { id } = Astro.props;
 const groups = [
   [
@@ -57,7 +59,7 @@ const groups = [
   ],
 ];
 const Component =
-  id.startsWith('shadow-') ? Shadow : groups.find(([, ids]) => ids.includes(id))?.[0] || Composition;
+  id.startsWith('shadow-') ? Shadow : isDirectiveSpecimen(id) ? Directives : groups.find(([, ids]) => ids.includes(id))?.[0] || Composition;
 ---
 
 <Component {...Astro.props} />
