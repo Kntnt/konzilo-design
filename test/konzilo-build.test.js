@@ -831,6 +831,19 @@ before(async () => {
 | --- | :---: | ---: |
 | Small | Monthly | 1200 |
 | Large | Yearly | 11 |`));
+  // A table whose line of its own, its source, is its caption (issue #60), in the form the core keeps a table with one.
+  write('content/pages/sources.md', page('Sources', md`Our yields.
+
+<table>
+<caption>Source: the garden survey</caption>
+<thead>
+<tr><th>Bed</th><th style="text-align: right">Kilos</th></tr>
+</thead>
+<tbody>
+<tr><td>Raised</td><td style="text-align: right">40</td></tr>
+<tr><td>Sunken</td><td style="text-align: right">25</td></tr>
+</tbody>
+</table>`));
   write('content/pages/bands.md', page('Bands', BANDS));
   write('content/pages/beds.md', page('Kinds of bed', BEDS));
   write('content/pages/journal.md', page('From the journal', JOURNAL));
@@ -1131,6 +1144,39 @@ test('a site built by the core aligns a table\'s columns by its data-align, as t
           return [style.textAlign, style.fontVariantNumeric];
         }));
         assert.deepEqual(cells, [['start', 'normal'], ['center', 'normal'], ['end', 'tabular-nums']], name);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test('a site built by the core writes a table\'s caption first in its table, in its box, which stands above the table, and under it where the design says so, in every engine (issue #60)', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/pages/sources/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const html = main(readFileSync(join(site, 'dist/pages/sources/index.html'), 'utf8')).replace(/>\s+</g, '><');
+  assert.match(html, /<div class="konzilo-table"><table><caption>Source: the garden survey<\/caption><thead>/);
+  const server = await serve(join(site, 'dist'));
+  try {
+    for (const [name, type] of ENGINES) {
+      const browser = await type.launch();
+      try {
+        const tab = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+        await tab.goto(`${server.origin}/pages/sources/`);
+        const place = () => tab.evaluate(() => {
+          const table = document.querySelector('.konzilo-table > table');
+          const caption = table.querySelector('caption').getBoundingClientRect();
+          const rows = [...table.querySelectorAll('tr')].map((row) => row.getBoundingClientRect());
+          return caption.bottom <= Math.min(...rows.map((row) => row.top)) + 0.5 ? 'above' : caption.top >= Math.max(...rows.map((row) => row.bottom)) - 0.5 ? 'below' : 'among';
+        });
+        // The site's design says nothing, so above; the core CSS of a design that says below writes this on the root.
+        assert.equal(await place(), 'above', name);
+        await tab.addStyleTag({ content: ':root { --kn-table-caption-place: below; }' });
+        assert.equal(await place(), 'below', name);
       } finally {
         await browser.close();
       }

@@ -291,6 +291,9 @@
         "logos": {
           "$ref": "#/$defs/logos-settings"
         },
+        "table": {
+          "$ref": "#/$defs/table-settings"
+        },
         "brand-colors": {
           "type": "object",
           "properties": {
@@ -1141,6 +1144,9 @@
         },
         "logos": {
           "$ref": "#/$defs/logos-settings"
+        },
+        "table": {
+          "$ref": "#/$defs/table-settings"
         },
         "type-scale": {
           "type": "object",
@@ -3634,6 +3640,22 @@
             "alternate",
             "corners",
             "corners-bleed"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "table-settings": {
+      "type": "object",
+      "description": "The design's choices for every table, a table the Konzilo core writes in body text and the Table component alike (docs/spec/components.md, Table). Optional, and absent unless set, so a design without it resolves as before and draws a table's caption above the table.",
+      "properties": {
+        "caption-place": {
+          "type": "string",
+          "description": "Where a table's caption stands: above the table, as its title (the default), or under it, as a line such as its source. Written by the core CSS as --kn-table-caption-place.",
+          "enum": [
+            "above",
+            "below"
           ]
         }
       },

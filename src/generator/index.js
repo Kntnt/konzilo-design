@@ -54,6 +54,8 @@ export function derive(inputs) {
     tabs: settings.tabs,
     section: settings.section,
     logos: settings.logos,
+    // Where a table's caption stands (issue #60): only where the design sets it, so a design without it resolves as before.
+    ...(settings.table?.['caption-place'] ? { table: { 'caption-place': settings.table['caption-place'] } } : {}),
     layout: {
       wide: settings.layout.wide,
       'side-margin': endpoints(16, 48),

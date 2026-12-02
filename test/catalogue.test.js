@@ -137,7 +137,7 @@ test('each section holds one or two of its page\'s components, as the report lis
   assert.equal(cataloguePath('text'), '/catalogue/text.html');
 });
 
-test('every component page holds no control but its way on, Text the tabs\' line and Sections the pictures\' side and the logos\' colours, opening a page aside, and lists the sections its preview shows', { timeout: 180000 }, async () => {
+test('every component page holds no control but its way on, Text the tabs\' line and the tables\' captions and Sections the pictures\' side and the logos\' colours, opening a page aside, and lists the sections its preview shows', { timeout: 180000 }, async () => {
   const { context, page, ends, errors, writes } = await openTool();
   try {
     const designBefore = await readFile(tool.path, 'utf8');
@@ -149,10 +149,13 @@ test('every component page holds no control but its way on, Text the tabs\' line
       const controls = await form.locator('input, select, textarea, button:not(.next), [data-path], [data-pick], [data-flag]').count();
       if (id === 'opening') assert.ok(controls > 0, 'the hero keeps its settings');
       else if (id === 'text') {
-        // Where the line across the tabs stands is the design's (the owner, 2026-11-12), and the one control here.
-        assert.equal(controls, 1, 'text has one control');
+        // Where the line across the tabs stands is the design's (the owner, 2026-11-12), and so is where a table's caption
+        // stands (issue #60): the two controls here.
+        assert.equal(controls, 2, 'text has two controls');
         assert.deepEqual(await form.locator('[data-path="inputs.tabs.rule-place"] option').evaluateAll((options) => options.map((option) => option.value)), ['below', 'above']);
-        assert.match(await form.locator('.component-note').first().textContent(), /A site chooses among the variants each time it uses a component[^]*Where the line across the tabs stands is the design's own/);
+        assert.deepEqual(await form.locator('[data-path="inputs.table.caption-place"] option').evaluateAll((options) => options.map((option) => option.value)), ['above', 'below']);
+        assert.equal(await form.locator('[data-path="inputs.table.caption-place"]').inputValue(), 'above', 'above where the design says nothing');
+        assert.match(await form.locator('.component-note').first().textContent(), /A site chooses among the variants each time it uses a component[^]*Where the line across the tabs stands is the design's own[^]*and so is where a table's caption stands/);
       } else if (id === 'sections') {
         // Where a section's picture stands is the design's (issue #37, the owner, 2026-11-25), and so are the colours of
         // the logos (issue #9, the owner, 2026-11-29): the two controls here.
@@ -175,6 +178,33 @@ test('every component page holds no control but its way on, Text the tabs\' line
     assert.deepEqual(writes, [], 'turning the pages writes nothing');
     assert.equal(await readFile(tool.path, 'utf8'), designBefore);
     assert.equal(await page.locator('#undo').isDisabled(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+// Where a table's caption stands (issue #60): the design's, saved only where it is under the table, so a design that
+// keeps it above holds no key and resolves as before.
+test('the Text page sets where a table\'s caption stands, the preview follows it at once, at both ends, and above saves no key', { timeout: 180000 }, async () => {
+  const { context, page, ends, errors } = await openTool();
+  try {
+    await turnTo(page, 'text');
+    const side = (end) => end.locator('[data-component="table"] caption').first().evaluate((caption) => getComputedStyle(caption).captionSide);
+    for (const end of ends) {
+      await end.waitForFunction((path) => location.pathname === path && document.readyState === 'complete', cataloguePath('text'));
+      assert.equal(await side(end), 'top', 'above by default');
+    }
+    await page.locator('[data-path="inputs.table.caption-place"]').selectOption('below');
+    for (const end of ends) await end.waitForFunction(() => getComputedStyle(document.querySelector('[data-component="table"] caption')).captionSide === 'bottom');
+    await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    assert.deepEqual(JSON.parse(await readFile(tool.path, 'utf8')).inputs.table, { 'caption-place': 'below' }, 'saved in the design file');
+    await page.locator('[data-path="inputs.table.caption-place"]').selectOption('above');
+    for (const end of ends) await end.waitForFunction(() => getComputedStyle(document.querySelector('[data-component="table"] caption')).captionSide === 'top');
+    await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    const saved = JSON.parse(await readFile(tool.path, 'utf8'));
+    assert.equal(Object.hasOwn(saved.inputs, 'table'), false, 'above saves no key');
+    assert.equal(Object.hasOwn(saved.resolved, 'table'), false);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

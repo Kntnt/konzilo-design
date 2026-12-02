@@ -696,7 +696,8 @@ for (const [name, text] of [
 ]) DESCRIPTIONS.set(name, text);
 const sectionList = (page) => `<dl class="component-list">${CATALOGUE[page].map((section) => `<div><dt class="ui">${escapeHtml(sectionName(section))}</dt><dd>${section.components.map((name) => escapeHtml(DESCRIPTIONS.get(name) ?? '')).join(' ')}</dd></div>`).join('')}</dl>`;
 // What a component page sets in the design, besides its variants, and the note that says so: on Text, where the tabs'
-// line stands, which every tabs of the site follows (the owner, 2026-11-12); on Sections, where a section's picture
+// line stands, which every tabs of the site follows (the owner, 2026-11-12), and where a table's caption stands, which
+// every table follows (issue #60); on Sections, where a section's picture
 // stands, which every section with a picture beside its text follows (issue #37, the owner, 2026-11-25).
 const COMPONENT_SETTINGS = {
   sections: [' Which side a section\'s picture stands on is the design\'s own, the same for every section with a picture beside its text, and so are the colours its logos are drawn in; both are set below.', () => setting('Sections', `<div class="fields">
@@ -704,8 +705,10 @@ const COMPONENT_SETTINGS = {
     </div>`) + setting('Logos', `<div class="fields">
       ${choice('Logos', 'inputs.logos.colors', LOGO_COLORS, 'The colours of a hero\'s logo and of the logos in a list. In one colour, each takes the text colour of the band it stands on, so a dark logo is not lost on a dark band and a row of logos looks like one. In their own colours, each is drawn as its file has it. A photo used as a logo keeps its colours either way. The header\'s logo is the design\'s own, and stays as it is.')}
     </div>`)],
-  text: [' Where the line across the tabs stands is the design\'s own, the same for every tabs, and is set below.', () => setting('Tabs', `<div class="fields">
+  text: [' Where the line across the tabs stands is the design\'s own, the same for every tabs, and so is where a table\'s caption stands, the same for every table; both are set below.', () => setting('Tabs', `<div class="fields">
       ${choice('The line across the tabs', 'inputs.tabs.rule-place', [['below', 'Under the tabs'], ['above', 'Above the tabs']], 'Under the tabs, the line runs over the open panel, and the open tab is marked just above it. Above the tabs, it runs over them, the open tab is marked on it, and a tab reads like a value under it: a line, a label, the content. Every tabs on the site follows it.')}
+    </div>`) + setting('Tables', `<div class="fields">
+      ${choice('The caption', 'inputs.table.caption-place', [['above', 'Above the table'], ['below', 'Under the table']], 'Where a table\'s caption stands. Above the table, it reads as the table\'s title. Under the table, it reads as a line about it, such as where its figures come from. Every table on the site follows it, those in a page\'s text too.')}
     </div>`)],
 };
 const componentPage = (id) => (copy) => `${head(id, copy, id === 'buttons' ? { text: copy['buttons.tool-lead'] } : {})}

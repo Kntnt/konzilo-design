@@ -545,6 +545,8 @@ Optional `inputs.section` passes with its default to `resolved.section` in the s
 
 Optional `inputs.logos` passes with its default to `resolved.logos` in the same way (2026-11-30, issue #9), and is written in the core CSS for the same reason, since a site writes its logos' HTML itself: `--kn-logos-colors` on `:root` is `logos.colors`, `one` (the default) or `own`, or `one` where a file resolved before it has no `logos`, and `logos.css` reads it by a style query (directives.md, `type="logos"`, The colours of the logos).
 
+Optional `inputs.table` passes to `resolved.table` only where it sets `caption-place` (2026-12-02, issue #60), with no default, so a design without it resolves as before, byte for byte, and the recipes version stays. Where it is set, the core CSS writes it as `--kn-table-caption-place` on `:root`, `above` or `below`, since a site writes its tables' HTML itself, and `table.css` reads it by a style query: at `below` a table's caption stands under the table. Where it is not, the CSS has no such line and a caption stands above, as before.
+
 Optional `inputs.type.roles` sets a role's look: `main` (body, lead and small text),
 `heading`, `heading-1`, `display`, `label` and `monospace`, each with optional `weight`,
 `letter-spacing`, `line-height-shift`, `axes` (variation axes by tag) and `features` (OpenType
