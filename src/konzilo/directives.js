@@ -26,6 +26,30 @@ export const DESIGN_PRESENTATIONS = Object.freeze({
   rows: `${PACKAGE}/presentations/Rows.astro`,
 });
 
+// What a site description names the directives by among a type's elements (docs/spec/konzilo.md, The directives and the
+// presentations): each by its name, but the list, `list-directive`, since the core's Markdown list is `list`. A page and
+// a canvas are bands, so every directive stands in them; an article and a report are a reading column, so those that
+// stand in a column do.
+const element = (name) => (name === 'list' ? 'list-directive' : name);
+const IN_A_COLUMN = ['aside', 'list', 'accordion', 'tabs', 'choice', 'small'];
+export const DESIGN_DIRECTIVE_ELEMENTS = Object.freeze({
+  bands: Object.freeze(Object.keys(DESIGN_DIRECTIVES).map(element)),
+  column: Object.freeze(Object.keys(DESIGN_DIRECTIVES).filter((name) => IN_A_COLUMN.includes(name)).map(element)),
+});
+
+// How a site description declares the presentations of DESIGN_PRESENTATIONS: each one's label and the options its
+// component reads, in the package's British English.
+const frozen = (value) => {
+  if (Array.isArray(value)) return Object.freeze(value.map(frozen));
+  return value && typeof value === 'object' ? Object.freeze(Object.fromEntries(Object.entries(value).map(([key, item]) => [key, frozen(item)]))) : value;
+};
+export const DESIGN_PRESENTATION_DECLARATIONS = frozen({
+  cards: { label: 'Cards' },
+  featured: { label: 'Featured' },
+  filtered: { label: 'Filtered', options: { filters: { label: 'Filters', type: 'string', control: 'text' } } },
+  rows: { label: 'Rows', options: { pictures: { label: 'Pictures', type: 'boolean', control: 'toggle' }, group: { label: 'Group', type: 'string', control: 'select', options: ['year'] } } },
+});
+
 // Where a site's description takes the declarations and the checks of the directives from.
 export const DESIGN_COMPONENTS_FROM = `${PACKAGE}/directives/components.json`;
 export const DESIGN_COMPONENT_CHECKS = `${PACKAGE}/directives/checks`;

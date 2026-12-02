@@ -72,6 +72,27 @@ test('what wire writes stands in the repository, for every file of the template 
   }
 });
 
+test('wire declares the package\'s directives and presentations as the package exports them, so a later one reaches a wired site', async () => {
+  const { describedWithDesign } = await import('../wire/index.js');
+  const { DESIGN_DIRECTIVE_ELEMENTS, DESIGN_PRESENTATION_DECLARATIONS } = await import('../src/konzilo/directives.js');
+  const description = {
+    language: { tag: 'en' },
+    types: { page: { elements: ['paragraph', 'list'] }, article: { elements: ['paragraph'] }, canvas: { elements: [] }, report: { elements: ['aside'] }, note: { elements: ['paragraph'] } },
+    presentations: { list: { label: 'List' }, cards: { label: 'Cards' }, own: { label: 'Own' } },
+  };
+  const described = describedWithDesign(description);
+  assert.deepEqual(Object.keys(described).slice(0, 3), ['language', 'componentsFrom', 'componentChecks']);
+  assert.deepEqual(described.presentations, { ...DESIGN_PRESENTATION_DECLARATIONS, own: { label: 'Own' } });
+  assert.deepEqual(described.types.page.elements, ['paragraph', 'list', ...DESIGN_DIRECTIVE_ELEMENTS.bands]);
+  assert.deepEqual(described.types.canvas.elements, [...DESIGN_DIRECTIVE_ELEMENTS.bands]);
+  assert.deepEqual(described.types.article.elements, ['paragraph', ...DESIGN_DIRECTIVE_ELEMENTS.column]);
+  assert.deepEqual(described.types.report.elements, ['aside', ...DESIGN_DIRECTIVE_ELEMENTS.column.filter((one) => one !== 'aside')]);
+  assert.deepEqual(described.types.note.elements, ['paragraph'], 'a type of the site\'s own names none');
+  // What it writes is plain data, the site's own, which no later change of the package's can reach into.
+  described.presentations.rows.options.group.options.push('month');
+  assert.deepEqual(DESIGN_PRESENTATION_DECLARATIONS.rows.options.group.options, ['year']);
+});
+
 // ---------- With the core's release ----------
 
 // A site as the core's new-site makes it, in the scratch folder.

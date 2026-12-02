@@ -16,7 +16,7 @@ import { FONT_CSS, filesOf, siteFaces } from './fonts.js';
 import { DEFAULT_FOLDER, logoFiles } from './logos.js';
 import { imageContexts } from './images.js';
 
-export { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVES, DESIGN_PRESENTATIONS } from './directives.js';
+export { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVE_ELEMENTS, DESIGN_DIRECTIVES, DESIGN_PRESENTATION_DECLARATIONS, DESIGN_PRESENTATIONS } from './directives.js';
 export { imageContexts };
 
 const PACKAGE = '@kntnt/konzilo-design';
