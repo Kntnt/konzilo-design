@@ -225,9 +225,40 @@ The design file's `project.menu`, `project.cta` and `project.footer` are a clien
 
 ## How a site takes its design
 
-This starts from the core's site template, as `bin/new-site` makes it, in a folder here called `my-site`.
+A site the core's `bin/new-site` has just made, in a folder here called `my-site`, takes its design by one command, run from a checkout of this repository at the release it takes (issue #18):
 
-From this repository, for each version, and then for each design. The tool creates the design file at the first change saved:
+```bash
+bin/konzilo-design.js wire ~/Projects/my-site
+```
+
+It runs from this repository, with the site's folder as its argument, as `fonts` and the design tool do, since the tarball holds neither the fonts nor the tool's new design. What it does, in this order:
+
+1. **It refuses a site it already wired,** which it knows by its own configuration, an `astro.config.mjs` that takes `@kntnt/konzilo-design`, and says so.
+2. **It refuses a site whose files are no longer the template's.** Before it writes anything, it compares every file it would rewrite or remove with the template it knows, `wire/template.json`, the SHA-256 of each file of the core's template at each release it knows, Konzilo 0.21.0's to begin with; `package.json` is compared with the site's own name and the two pins `new-site` wrote put back as the template's placeholders. Where any is missing or differs, it names each one and writes nothing.
+3. **The design file**, `design/site.design.json`, is the site's own where it has one. Where it has none, it writes a new design there with the design tool's defaults (tool/README.md, A new design), saved as the tool saves one, so resolved by the recipes of the checkout it runs from, and its last lines say that it made one, where, and the command that opens it in the design tool, `bin/design-tool <file>`.
+4. **The design's fonts and logos**, as `fonts` and `logos` write them: the typefaces it uses and the formulas' font in `design/fonts/`, where `fromDesign` looks for them, and its logos in `public/logos/`. A design the generator refuses stops the command here, before it has written anything of the site's but its design file.
+5. **The package,** packed by `npm pack` into the site's `vendor/` and pinned there in `package.json`, `"@kntnt/konzilo-design": "file:vendor/kntnt-konzilo-design-<version>.tgz"`, as the core's ADR 0054 has it, since the package is on no registry.
+6. **The files it writes**, each from `wire/site/`, where they stand as the site gets them: `astro.config.mjs`, as in the configuration below; the layout, `src/layouts/Site.astro`; the template's pages, `src/pages/[...page].astro`, `[...article].astro`, `[...canvas].astro`, `[...report].astro`, `[...start].astro` and `404.astro`; and its `src/components/SearchPage.astro`, `TermPage.astro` and `Form.astro`, the site's own form without the template's stylesheet. Each template places the package's page parts as The templates below shows them, and gives the page's context first with `designPage()`, with the page's language and the site's time zone.
+7. **The site description** keeps all it had, and takes `componentsFrom` and `componentChecks` after its language, the package's directives among each type's elements after the type's own, every one for a page and a canvas, which are bands, and those that stand in a reading column for an article and the report (`aside`, `list-directive`, `accordion`, `tabs`, `choice` and `small`), and the package's presentations `cards`, `featured`, `filtered` and `rows` in place of the template's own `list` and `cards`. No menu or setting is added to it.
+8. **What goes:** the template's stylesheets, `src/styles/`, and its components that nothing imports any more, `List.astro`, `Cards.astro`, `MetaLine.astro`, `MenuEntries.astro` and `LanguageSwitcher.astro`. The site's README says, in place of its line on the styles, where the design is.
+9. **It installs the site,** `npm install`, unless `--no-install` leaves that to the developer, and says so.
+
+What a site imports rather than holds is the package's: the frame's components, the page parts, the presentations, the directives' components, declarations and checks, `fromDesign` and `design-props`, so a later release reaches the site when it raises the version. Only what places the core's components stays in the site, its layout above all, since the package imports nothing of the core's. Logic every wired site would otherwise write alike moves into the package as a new export that changes nothing sites already import, as `languageProps()` did, below.
+
+**What it wrote is the site's own from then on.** No release rewrites or merges it, and `wire` never runs over it again. A release that needs a change in a site's written files says so in `CHANGELOG.md`, under a heading of its own, *Wired sites*.
+
+**The frame** keeps everything the template's frame gives a visitor (The layout, below). The header holds the site's identity, leading to the start page of the page's language; the main menu, `menuProps()` of the core's `siteMenu('main')`; the language switcher, `languageProps()` of the core's `languageSwitcher()`, which shows where the design has the header's language on; and the search box, on a site whose description declares search. The footer's cells: in the upper band the brand, as the header shows it, in A1, and the setting `footerText` in A2; in the lower band the publisher's details, from the publisher of the search and sharing settings and labelled with the core's frame texts in the page's language, in A1, in the slot `lower-a1`, the legal pages' links in A2, and the core's consent controls, its buttons, in B2, in the slot `lower-b2`. Upper B1 and B2 and lower B1 have no source in the template, so they stand empty, each with a comment in the layout saying what may go there, until the site gives them something or the design tool turns them off. A canvas has neither header nor footer. `project.footer` is never read.
+
+***Settled* by the assistant, 2026-12-02 (issue #18), each a choice the owner may veto:**
+
+- **From the repository.** The command runs from a checkout of this repository, not from the installed package with the release's fonts archive: the fonts, the tool's new design and `npm pack` are all here, as they are for `fonts` and the tool, and it needs no download.
+- **It installs.** It runs `npm install` in the site itself, so the package is installed from `vendor/` as it is pinned; `--no-install` skips that, for a machine offline or a test.
+- **The design's identity in the frame.** The logos are the design's, written into `public/logos/`, each with its version for a dark Surface, which the footer's brand on its brand band needs; the site settings' logo, which has none, stays the site's in its head and structured data. The name is the site's title from its settings, the design's `project.name` where it has none.
+- **The cells.** As listed above. The publisher's details stand in an `<address>` in the slot `lower-a1`, written as the template wrote them, and `footer.css` sets an address in the footer upright.
+- **The pages.** The search page, the 404 page and a page as The templates below shows them. An article as there, its topics linked by the description's address of `topics` where it has one, the cookie declaration in its body, and "Read more" under the core's `recommendedReading` in the page's language, without a link to the rest, which the template has no page for. The report, a type of the site's own, as a type made like an article: its opening with its date as the meta line, then its documents and its body in `ArticleBody`. A canvas in `PageBody` with no title band of its own (`title={false}`), as the template gave it no heading. The start page: a chosen page as a page is drawn, with no trail, a chosen canvas with no title band; else the site's title in a `TitleBand` and its articles, newest first, in the package's `Cards`. A term's page as The templates shows it, without the newsletter's band, which is the example's own, its filters `category topics search`.
+- **Its name and words.** `wire`, after the issue's own word for it.
+
+A site that `wire` refuses, or one made otherwise, takes the same by hand. From this repository, for each version, and then for each design. The tool creates the design file at the first change saved:
 
 ```bash
 mkdir -p ~/Projects/my-site/vendor
@@ -244,7 +275,7 @@ npx konzilo-design logos design/site.design.json
 rm -r src/styles
 ```
 
-**The template's stylesheets go,** with their imports in `src/layouts/Site.astro`, `src/components/List.astro`, `Cards.astro` and `Form.astro`. They have no layer, so they would beat `konzilo.css`, and they read custom properties nothing declares any more: a form's fields lose their borders and its button its fill. What the template's own classes looked like goes with them (What a site needs, below).
+**The template's stylesheets go,** as `wire` removes them, with their imports in `src/layouts/Site.astro`, `src/components/List.astro`, `Cards.astro` and `Form.astro`. They have no layer, so they would beat `konzilo.css`, and they read custom properties nothing declares any more: a form's fields lose their borders and its button its fill. What the template's own classes looked like goes with them (What a site needs, below).
 
 In its configuration, `fromDesign` takes the place of `bodyStyles`, `tokens` and `images`, and the rest stays:
 
@@ -671,9 +702,10 @@ const trail = rest.map(({ name, href }, at) => (at === rest.length - 1 ? { label
 
 From this package: the design file, `fromDesign`, `konzilo.css`, the fonts and logos commands, the frame's components, `design-props`, with `menuProps` for its menus, `logoAddresses` for its logos and `designPage` for its templates, the directives' components, declarations and checks, the presentations `cards`, `featured`, `filtered` and `rows` (The directives and the presentations, above), and the page parts its templates place (The templates, above).
 
+Its languages, in the shape Header takes, come from the core's `languageSwitcher()` by `languageProps(switcher)` in `design-props` (since issue #18): each `{ language, name, url, current }` the core gives becomes `{ label, href, code, current }`, its code the language's tag, and a page in one language alone, for which the core gives null, has none.
+
 Of its own, since nothing here does it yet:
 
-- Its languages, in the shape Header takes, from the core's `languageSwitcher()` (`{ url, name, current, language }`). Only the menu has an adapter so far, and the trail the few lines above.
-- The look of any presentation of its own. The template's List, Cards, TermPage and SearchPage write classes of the template's, whose styles went with `src/styles`, so they stand unstyled until the site replaces them, as The templates above do.
+- The look of any presentation of its own. A site wired by hand whose template's List, Cards, TermPage and SearchPage still stand writes classes of the template's, whose styles went with `src/styles`, so they stand unstyled until the site replaces them, as The templates above do, and as `wire` does.
 - `bodyClass`, which the core does not take yet, so a template places `PageBody` or `ArticleBody` around a body, or for a body without directives the wrapper above.
 - A restart of Astro's dev server after a change to the design, which it does not watch.

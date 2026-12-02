@@ -160,6 +160,23 @@ gallery (see Development) and described in `docs/spec/components.md`.
 
 ## Using it with Konzilo
 
+To wire a site that the Konzilo core's `new-site` has just made to a design, run one command
+from this repository, with the site's folder:
+
+```sh
+bin/konzilo-design.js wire <site> [--no-install]
+```
+
+It packs this package into the site's `vendor/`, pins it there in `package.json` and installs
+it; takes the site's design file, `design/site.design.json`, or makes a new one with the design
+tool's defaults where it has none; copies the design's fonts into `design/fonts/` and writes its
+logos into `public/logos/`; and writes the site's configuration, the declarations in its site
+description, and a thin layout and templates that place this package's parts, removing the
+template's own styles and the components nothing uses any more. Its last lines name the design
+file and the command that opens it in the design tool. What it wrote is the site's own from then
+on: it refuses a site it already wired, and a site whose files are no longer as `new-site` wrote
+them, naming each such file and changing nothing. `--no-install` leaves `npm install` to you.
+
 A Konzilo site installs this package as a tarball and reads its design file at build:
 
 ```js
@@ -175,7 +192,7 @@ opening, body and related posts, and a term's opening.
 konzilo({ ...await fromDesign('./design/site.design.json'), directives: { ...DESIGN_DIRECTIVES }, presentations: { ...DESIGN_PRESENTATIONS } })
 ```
 
-`docs/spec/konzilo.md` gives the full setup. `docs/spec/directives.md` gives the HTML of each
+`docs/spec/konzilo.md` gives the full setup, and what `wire` writes. `docs/spec/directives.md` gives the HTML of each
 directive, the Markdown an editor writes for it, and what its components, declarations and checks do.
 
 ## Commands
@@ -190,6 +207,7 @@ directive, the Markdown an editor writes for it, and what its components, declar
 | `design-gallery` | Builds the component gallery and opens it |
 | `design-test` | Runs the tests |
 | `design-fonts` | Fetches the typefaces and the formulas' font again into `src/fonts/` (needs uv) |
+| `konzilo-design.js wire <site> [--no-install]` | Wires a site the Konzilo core's `new-site` has just made to its design file, a new one where it has none (Using it with Konzilo) |
 | `konzilo-design.js <command>` | The underlying command. Besides the above: `resolve`, `css`, `components-css`, `fonts`, `logos` |
 
 Every command that takes a design file needs one, and keeps no hidden state. Only `design-tool`

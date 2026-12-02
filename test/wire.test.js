@@ -1,0 +1,276 @@
+// `konzilo-design wire`: a site the core's `new-site` has just made, wired to a design file by one command (docs/spec/
+// konzilo.md, How a site takes its design). What needs no core runs always: the refusals of a folder that is no such site
+// and of a site already wired. What does is opt-in, as test/konzilo-build.test.js is: set KONZILO_CORE to a checkout of the
+// core's release, its packages installed, and the core's own `new-site` makes the sites, the command wires them, and the
+// core's Astro builds them, so the command is held to the template of that release.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DESIGN_FORMAT, defaultInputs, resolve as resolveDesign } from '../src/generator/index.js';
+import { MATH } from '../src/fonts/catalog.js';
+
+const repo = fileURLToPath(new URL('..', import.meta.url));
+const cli = join(repo, 'bin/konzilo-design.js');
+const template = JSON.parse(readFileSync(join(repo, 'wire/template.json'), 'utf8'));
+const core = process.env.KONZILO_CORE ? resolve(process.env.KONZILO_CORE.replace(/^~(?=\/)/, process.env.HOME ?? '~')) : null;
+const why = !core ? 'set KONZILO_CORE to a checkout of the Konzilo core\'s release with its packages installed to wire and build a site with it'
+  : !existsSync(join(core, 'node_modules/astro/bin/astro.mjs')) ? `${core} holds no installed core: run npm install there` : null;
+// The core's package, by the name a site imports it by, put together so that this file is not taken for an import of it.
+const CORE = ['@kntnt', 'konzilo'].join('/');
+
+const wire = (site, ...args) => spawnSync(process.execPath, [cli, 'wire', site, ...args], { encoding: 'utf8' });
+// Every file in a folder with its bytes' hash, so that a refusal is seen to change nothing.
+const snapshot = (folder) => Object.fromEntries(readdirSync(folder, { recursive: true }).filter((path) => !path.split('/').includes('.git') && statSync(join(folder, path)).isFile())
+  .map((path) => [path, createHash('sha256').update(readFileSync(join(folder, path))).digest('hex')]).sort());
+
+const scratch = mkdtempSync(join(tmpdir(), 'kn-wire-'));
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+test('wire names what it needs, and refuses a folder that is no site new-site made, naming every file and writing nothing', () => {
+  assert.match(spawnSync(process.execPath, [cli, 'wire'], { encoding: 'utf8' }).stderr, /konzilo-design .*wire <site> \[--no-install\]/);
+  const folder = join(scratch, 'not-a-site');
+  mkdirSync(join(folder, 'src/layouts'), { recursive: true });
+  writeFileSync(join(folder, 'astro.config.mjs'), 'export default {};\n');
+  writeFileSync(join(folder, 'src/layouts/Site.astro'), '<slot />\n');
+  const before = snapshot(folder);
+  const run = wire(folder);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /astro\.config\.mjs/);
+  assert.match(run.stderr, /src\/layouts\/Site\.astro/);
+  assert.match(run.stderr, /src\/pages\/404\.astro/, 'a file the template has and the folder lacks is named too');
+  assert.match(run.stderr, /Nothing was changed/);
+  assert.match(run.stderr, new RegExp(template.releases.at(-1).replace(/\./g, '\\.')), 'it says which template it knows');
+  assert.deepEqual(snapshot(folder), before);
+  assert.match(wire(join(scratch, 'nowhere')).stderr, /No such folder/);
+});
+
+test('wire knows a site it already wired by its configuration, and stops, saying so', () => {
+  const folder = join(scratch, 'wired');
+  mkdirSync(folder);
+  writeFileSync(join(folder, 'astro.config.mjs'), "import { fromDesign } from '@kntnt/konzilo-design/konzilo';\n");
+  const before = snapshot(folder);
+  const run = wire(folder);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /already wired/);
+  assert.deepEqual(snapshot(folder), before);
+});
+
+test('what wire writes stands in the repository, for every file of the template it rewrites but those it edits', () => {
+  const edited = ['site-description.json', 'package.json'];
+  for (const path of Object.keys(template.rewritten)) {
+    assert.equal(existsSync(join(repo, 'wire/site', path)), !edited.includes(path), path);
+  }
+  for (const path of Object.keys(template.removed)) assert.ok(!existsSync(join(repo, 'wire/site', path)), path);
+  // Nothing it writes reads the design file's footer, which is for the preview and the Presentation alone.
+  for (const path of readdirSync(join(repo, 'wire/site'), { recursive: true }).filter((one) => /\.(astro|mjs|js)$/.test(one))) {
+    assert.doesNotMatch(readFileSync(join(repo, 'wire/site', path), 'utf8'), /project\.footer|project\[['"]footer/, path);
+  }
+});
+
+// ---------- With the core's release ----------
+
+// A site as the core's new-site makes it, in the scratch folder.
+function newSite(name) {
+  execFileSync('sh', [join(core, 'bin/new-site'), name], { cwd: scratch, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com' } });
+  return join(scratch, name);
+}
+
+// The site's packages as `npm install` would leave them, without the network: the core's own, each linked, the core
+// itself among them, and this package from the very tarball the site pins in its vendor/.
+function install(site) {
+  const manifest = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
+  const pin = manifest.dependencies['@kntnt/konzilo-design'];
+  assert.match(pin, /^file:vendor\/kntnt-konzilo-design-\d+\.\d+\.\d+\.tgz$/);
+  mkdirSync(join(site, 'node_modules/@kntnt/konzilo-design'), { recursive: true });
+  for (const entry of readdirSync(join(core, 'node_modules'))) {
+    if (!entry.startsWith('.') && entry !== '@kntnt') symlinkSync(join(core, 'node_modules', entry), join(site, 'node_modules', entry));
+  }
+  symlinkSync(core, join(site, 'node_modules/@kntnt/konzilo'));
+  execFileSync('tar', ['-xzf', join(site, pin.slice('file:'.length)), '-C', join(site, 'node_modules/@kntnt/konzilo-design'), '--strip-components=1']);
+}
+
+const environment = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DISABLE_UPDATE_CHECK: 'true', KONZILO_ORIGIN: 'http://localhost:4321' };
+// The site built as `npm run build` builds it: the demo content first, then Astro.
+function build(site, prepare = () => {}) {
+  execFileSync(process.execPath, [join(core, 'bin/konzilo-demo-content.js')], { cwd: site, env: environment, encoding: 'utf8' });
+  prepare();
+  const built = spawnSync(process.execPath, [join(core, 'node_modules/astro/bin/astro.mjs'), 'build'], { cwd: site, env: environment, encoding: 'utf8' });
+  assert.equal(built.status, 0, `${built.stdout}\n${built.stderr}`);
+  return (path) => readFileSync(join(site, 'dist', path, path.endsWith('.html') ? '' : 'index.html'), 'utf8');
+}
+
+test('the template wire knows is the core\'s release\'s', { skip: why ?? false }, () => {
+  const files = join(core, 'site-template/files');
+  for (const [path, hashes] of Object.entries({ ...template.rewritten, ...template.removed })) {
+    assert.ok(hashes.includes(createHash('sha256').update(readFileSync(join(files, path))).digest('hex')), `${path} of the core's template is not one wire knows`);
+  }
+});
+
+test('a site new-site has just made, with no design file, wired by one command, builds with the package\'s components and the design\'s CSS', { skip: why ?? false, timeout: 600000 }, () => {
+  const site = newSite('fresh');
+  const run = wire(site, '--no-install');
+  assert.equal(run.status, 0, run.stderr);
+  const designFile = join(site, 'design/site.design.json');
+  // Its last lines say that it made a design, where, and the command that opens it in the design tool.
+  const last = run.stdout.trim().split('\n').slice(-3).join('\n');
+  assert.match(last, /new design/i);
+  assert.ok(last.includes(designFile), last);
+  assert.ok(last.includes(`bin/design-tool ${designFile}`), last);
+  assert.match(run.stdout, /npm install/, 'it says the site is still to be installed');
+
+  // The design: the tool's defaults, resolved, with its fonts and the formulas' font where fromDesign looks for them.
+  const design = JSON.parse(readFileSync(designFile, 'utf8'));
+  assert.equal(design.format, DESIGN_FORMAT);
+  assert.equal(design.inputs.typefaces.main, 'Mona Sans');
+  assert.ok(design.resolved['inputs-fingerprint']);
+  const fonts = readdirSync(join(site, 'design/fonts'));
+  assert.ok(fonts.includes('fonts.css'));
+  assert.ok(fonts.some((name) => name.startsWith('MonaSans')), fonts.join(', '));
+  assert.ok(fonts.includes(MATH.upright), fonts.join(', '));
+  assert.match(readFileSync(join(site, 'design/fonts/fonts.css'), 'utf8'), new RegExp(MATH.family));
+  assert.deepEqual(readdirSync(join(site, 'public/logos')).sort(), ['logo-dark.svg', 'logo.svg']);
+
+  // The package, a file in vendor/, pinned there.
+  const manifest = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
+  const version = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version;
+  assert.equal(manifest.dependencies['@kntnt/konzilo-design'], `file:vendor/kntnt-konzilo-design-${version}.tgz`);
+  assert.ok(existsSync(join(site, `vendor/kntnt-konzilo-design-${version}.tgz`)));
+  assert.deepEqual(Object.keys(manifest.dependencies), [CORE, '@kntnt/konzilo-design', 'astro']);
+
+  // The configuration: fromDesign in place of the template's styles, tokens and body class, the package's directives
+  // beside the site's form, and its presentations in place of the template's.
+  const config = readFileSync(join(site, 'astro.config.mjs'), 'utf8');
+  assert.match(config, /\.\.\.await fromDesign\('\.\/design\/site\.design\.json'\)/);
+  assert.match(config, /directives: \{ \.\.\.DESIGN_DIRECTIVES, form: '\.\/src\/components\/Form\.astro' \}/);
+  assert.match(config, /presentations: \{ \.\.\.DESIGN_PRESENTATIONS \}/);
+  for (const gone of ['bodyStyles', 'bodyClass', 'tokens', 'List.astro', 'Cards.astro']) assert.ok(!config.includes(gone), gone);
+
+  // The site description: the declarations and checks, the directives among each type's elements, and the package's
+  // presentations in place of the template's `list` and `cards`; nothing else of it changes.
+  const description = JSON.parse(readFileSync(join(site, 'site-description.json'), 'utf8'));
+  const original = JSON.parse(readFileSync(join(core, 'site-template/files/site-description.json'), 'utf8'));
+  assert.equal(description.componentsFrom, '@kntnt/konzilo-design/directives/components.json');
+  assert.equal(description.componentChecks, '@kntnt/konzilo-design/directives/checks');
+  assert.deepEqual(Object.keys(description.presentations).sort(), ['cards', 'featured', 'filtered', 'rows']);
+  assert.equal(description.presentations.list, undefined);
+  assert.ok(description.types.page.elements.includes('hero') && description.types.page.elements.includes('list-directive'));
+  assert.ok(description.types.canvas.elements.includes('section'));
+  assert.ok(description.types.article.elements.includes('aside') && !description.types.article.elements.includes('hero'));
+  for (const [name, type] of Object.entries(original.types)) {
+    assert.deepEqual(description.types[name].elements.slice(0, type.elements.length), type.elements, `${name} keeps its own elements first`);
+  }
+  for (const key of ['language', 'search', 'taxonomies', 'images', 'menus', 'settings', 'forms']) assert.deepEqual(description[key], original[key], key);
+
+  // The template's styles and the components nothing imports any more are gone; the site's form stays.
+  assert.ok(!existsSync(join(site, 'src/styles')));
+  for (const gone of Object.keys(template.removed)) assert.ok(!existsSync(join(site, gone)), gone);
+  assert.ok(existsSync(join(site, 'src/components/Form.astro')));
+  const sources = readdirSync(join(site, 'src'), { recursive: true }).filter((path) => path.endsWith('.astro')).map((path) => readFileSync(join(site, 'src', path), 'utf8')).join('\n');
+  assert.doesNotMatch(sources, /['"]\.\.?\/(?:\.\.\/)*(?:styles\/|components\/(?:List|Cards|MetaLine|MenuEntries|LanguageSwitcher)\.astro)/);
+  assert.doesNotMatch(sources, /project\.footer/);
+
+  // Built, with a report, the template's sample of a type of the site's own, and a topic's page, which the demo content
+  // and the description leave out.
+  install(site);
+  const page = build(site, () => {
+    mkdirSync(join(site, 'content/reports'), { recursive: true });
+    writeFileSync(join(site, 'content/reports/annual.md'), '---\ntitle: "The annual report"\ndate: 2026-03-01T08:00:00Z\nexcerpt: "The year."\n---\n\nThe year in short.\n');
+    const own = JSON.parse(readFileSync(join(site, 'site-description.json'), 'utf8'));
+    own.taxonomies.topics.address = '/topic/{slug}/';
+    writeFileSync(join(site, 'site-description.json'), JSON.stringify(own, null, 2));
+  });
+  const pages = {
+    start: page(''),
+    page: page('pages/privacy-policy'),
+    article: page('every-element'),
+    canvas: page('landing/spring-in-the-valley'),
+    report: page('reports/annual'),
+    search: page('search'),
+    term: page('topic/rivers'),
+    notFound: page('404.html'),
+  };
+  const own = ['body-text', 'site-name', 'site-logo', 'post-list', 'meta-line', 'footer-text', 'publisher', 'post-card', 'term-page', 'featured-image', 'recommended-reading', 'language-switcher'];
+  for (const [kind, html] of Object.entries(pages)) {
+    assert.match(html, /<main[ >]/, kind);
+    assert.match(html, /class="kn-page/, `${kind} stands in the package's Page`);
+    assert.match(html, /\/_astro\/[^"]+\.css/, `${kind} takes the design's CSS`);
+    for (const name of own) assert.doesNotMatch(html, new RegExp(`class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`), `${kind} has no class of the template's own: ${name}`);
+  }
+  // The generated core CSS, from the design, reaches the pages.
+  const css = readdirSync(join(site, 'dist/_astro')).filter((name) => name.endsWith('.css')).map((name) => readFileSync(join(site, 'dist/_astro', name), 'utf8')).join('\n');
+  assert.match(css, /--kn-theme-primary/);
+  assert.match(css, /Mona Sans/);
+  assert.match(pages.page, /class="kn-band[^"]*kn-section/);
+  assert.match(pages.article, /kn-article-opening/);
+  assert.match(pages.report, /kn-article-opening/);
+  assert.match(pages.report, /The annual report/);
+  assert.match(pages.term, /<h1[^>]*>Rivers<\/h1>/);
+  assert.match(pages.term, /kn-visitor-filters/, 'a term\'s posts in the filtered presentation');
+  assert.match(pages.search, /konzilo-search/);
+
+  // The frame: the header holds the logo or the title, the main menu and the search; the footer the footer text, the
+  // publisher's details, the legal pages and the consent controls; a canvas has neither.
+  const settings = JSON.parse(readFileSync(join(site, 'content/settings.json'), 'utf8'));
+  const header = /<header[^>]*class="kn-header"[\s\S]*?<\/header>/.exec(pages.page)?.[0] ?? '';
+  assert.match(header, /Northern islands and the meadow/, 'the main menu');
+  assert.match(header, /action="\/search\/"/, 'the search box');
+  assert.ok(header.includes(settings.title) || /<img[^>]+logo/.test(header), 'the logo or the title');
+  const footer = /<footer[^>]*class="kn-footer"[\s\S]*?<\/footer>/.exec(pages.page)?.[0] ?? '';
+  assert.ok(footer.includes(settings.footerText), 'the footer text');
+  assert.ok(footer.includes(settings.search.publisher.name) && footer.includes(settings.search.publisher.organisationNumber), 'the publisher\'s details');
+  assert.match(footer, /href="\/pages\/privacy-policy\/"/, 'the legal pages');
+  assert.match(footer, /konzilo-consent/, 'the consent controls');
+  assert.doesNotMatch(pages.canvas, /class="kn-header"|class="kn-footer"/);
+  assert.match(pages.canvas, /<main/);
+  assert.match(pages.start, /kn-card|kn-content-loop/, 'the start page lists the articles');
+
+  // Never twice: run again, it says the site is wired and changes nothing.
+  const wired = snapshot(site);
+  const again = wire(site, '--no-install');
+  assert.equal(again.status, 1);
+  assert.match(again.stderr, /already wired/);
+  assert.deepEqual(snapshot(site), wired);
+});
+
+test('a site with a design file of its own is wired to it, with the fonts that design uses', { skip: why ?? false, timeout: 600000 }, async () => {
+  const site = newSite('own-design');
+  const inputs = defaultInputs();
+  inputs.typefaces.main = 'Inter';
+  inputs.typefaces.heading = 'Lora';
+  mkdirSync(join(site, 'design'));
+  const designFile = join(site, 'design/site.design.json');
+  const text = JSON.stringify({ format: DESIGN_FORMAT, inputs, project: { name: 'Example Gardens' }, resolved: await resolveDesign(inputs) }, null, 2);
+  writeFileSync(designFile, text);
+  const run = wire(site, '--no-install');
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(readFileSync(designFile, 'utf8'), text, 'the design file stays as it was');
+  assert.doesNotMatch(run.stdout, /new design/i);
+  const fonts = readdirSync(join(site, 'design/fonts'));
+  assert.ok(fonts.some((name) => /^Inter/.test(name)) && fonts.some((name) => /^Lora/.test(name)), fonts.join(', '));
+  assert.ok(!existsSync(join(site, 'public/logos')) || readdirSync(join(site, 'public/logos')).length === 0, 'a design with no logo writes none');
+  install(site);
+  const page = build(site);
+  assert.match(page('pages/privacy-policy'), /kn-page/);
+  const css = readdirSync(join(site, 'dist/_astro')).filter((name) => name.endsWith('.css')).map((name) => readFileSync(join(site, 'dist/_astro', name), 'utf8')).join('\n');
+  assert.match(css, /Inter/);
+  assert.match(css, /Lora/);
+});
+
+test('a site whose file differs from the template is refused, naming the file, and nothing in it changes', { skip: why ?? false }, () => {
+  const site = newSite('changed');
+  writeFileSync(join(site, 'src/pages/404.astro'), `${readFileSync(join(site, 'src/pages/404.astro'), 'utf8')}<!-- the site's own -->\n`);
+  const manifest = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
+  const before = snapshot(site);
+  const run = wire(site, '--no-install');
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /src\/pages\/404\.astro/);
+  assert.doesNotMatch(run.stderr, /package\.json|astro\.config\.mjs/, 'a file as new-site wrote it, its name and pins its own, is not named');
+  assert.deepEqual(snapshot(site), before);
+  assert.ok(!existsSync(join(site, 'design')) && !existsSync(join(site, 'vendor')));
+  assert.equal(manifest.name, 'changed');
+});
