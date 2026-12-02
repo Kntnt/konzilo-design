@@ -11,9 +11,9 @@ import { copyFile, mkdir, readFile, readdir, rm, rmdir, stat, writeFile } from '
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copyFonts } from '../src/konzilo/fonts.js';
-import { writeLogos } from '../src/konzilo/logos.js';
+import { checkLogos, writeLogos } from '../src/konzilo/logos.js';
 import { MATH } from '../src/fonts/catalog.js';
-import { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM } from '../src/konzilo/directives.js';
+import { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVE_ELEMENTS, DESIGN_PRESENTATION_DECLARATIONS } from '../src/konzilo/directives.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const written = fileURLToPath(new URL('site/', import.meta.url));
@@ -23,19 +23,9 @@ export const TEMPLATE = JSON.parse(await readFile(new URL('template.json', impor
 export const DESIGN_FILE = 'design/site.design.json';
 const PACKAGE = '@kntnt/konzilo-design';
 
-// The package's directives, by the element a site description's type names each by: the list is `list-directive`,
-// since the core's Markdown list is `list`. A page and a canvas are bands, so every one stands in them; an article and a
-// report are a reading column, so those that stand in a column do.
-const BANDS = ['hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs'];
-const COLUMN = ['aside', 'list-directive', 'accordion', 'tabs', 'choice', 'small'];
-const ELEMENTS = { page: BANDS, canvas: BANDS, article: COLUMN, report: COLUMN };
-// The package's presentations of a post list, as a site description declares them, in place of the template's own.
-const PRESENTATIONS = {
-  cards: { label: 'Cards' },
-  featured: { label: 'Featured' },
-  filtered: { label: 'Filtered', options: { filters: { label: 'Filters', type: 'string', control: 'text' } } },
-  rows: { label: 'Rows', options: { pictures: { label: 'Pictures', type: 'boolean', control: 'toggle' }, group: { label: 'Group', type: 'string', control: 'select', options: ['year'] } } },
-};
+// The package's directives among each of the template's types' elements: every one in the bands of a page and a canvas,
+// and those that stand in a reading column in an article and a report.
+const ELEMENTS = { page: DESIGN_DIRECTIVE_ELEMENTS.bands, canvas: DESIGN_DIRECTIVE_ELEMENTS.bands, article: DESIGN_DIRECTIVE_ELEMENTS.column, report: DESIGN_DIRECTIVE_ELEMENTS.column };
 // The line of the template's README that names its styles, and what it says once they are gone.
 const README_STYLES = '- `src/` is the design: the layout, the pages, the components and the styles. `src/styles/body.css` styles body text; `src/styles/site.css` everything around it.';
 const README_DESIGN = '- `design/site.design.json` is the design, made in Konzilo Design\'s design tool, with its typefaces in `design/fonts/` and its logos in `public/logos/`. `src/` places it: the layout and the pages place the design package\'s components, which `vendor/` holds. `konzilo-design wire` wrote them, and they are the site\'s own.';
@@ -92,15 +82,16 @@ function formatJson(value, indent = '', lead = 0) {
 }
 
 // The site description with the package's declarations and checks after its language, its directives among each type's
-// elements after the type's own, and its presentations in place of the template's `list` and `cards`; the rest as it was.
-function describedWithDesign(description) {
+// elements after the type's own, and its presentations, as the package declares them, in place of the template's `list`
+// and `cards`; the rest as it was. What it gives is plain data, the site's own.
+export function describedWithDesign(description) {
   const result = {};
   for (const [key, value] of Object.entries(description)) {
     if (key === 'types') {
       result.types = Object.fromEntries(Object.entries(value).map(([name, type]) => [name, { ...type, elements: [...type.elements, ...(ELEMENTS[name] ?? []).filter((element) => !type.elements.includes(element))] }]));
     } else if (key === 'presentations') {
       const { list, cards, ...others } = value;
-      result.presentations = { ...PRESENTATIONS, ...others };
+      result.presentations = { ...structuredClone(DESIGN_PRESENTATION_DECLARATIONS), ...others };
     } else result[key] = value;
     if (key === 'language') Object.assign(result, { componentsFrom: DESIGN_COMPONENTS_FROM, componentChecks: DESIGN_COMPONENT_CHECKS });
   }
@@ -136,8 +127,14 @@ export async function wireSite(folder, { install = true } = {}) {
   const created = !(await exists(designFile));
   if (created) {
     const [{ newDesign }, { saveDesign }] = await Promise.all([import('../tool/new-design.js'), import('../tool/server.js')]);
-    await saveDesign(designFile, await newDesign());
+    // Without the tool's made-up company: its name and logos are no site's, so the frame shows the site's title until the
+    // designer gives the design the site's logos.
+    const design = await newDesign();
+    for (const key of ['name', 'logo', 'logo-dark']) delete design.project[key];
+    await saveDesign(designFile, design);
   }
+  // Its logos are checked before its fonts are copied, so that a logo wire cannot write stops it with nothing written.
+  await checkLogos(designFile);
   const fonts = await copyFonts(designFile, join(site, 'design/fonts'));
   const logos = await writeLogos(designFile, join(site, 'public/logos'));
 

@@ -2,9 +2,9 @@
 // `.footer`, `.page`, `.breadcrumbs` and `.hero` of a design file, and its `project`, into the props of Header,
 // Footer, Page, Breadcrumbs and Hero. A setting that is off leaves out what the site gave for it.
 import { brandParts, footerBrand } from './brand.js';
-import { footerFromDesign } from './footer.js';
+import { FRAME_CELLS, footerFromDesign, footerSlot } from './footer.js';
 
-export { footerBrand, footerFromDesign };
+export { FRAME_CELLS, footerBrand, footerFromDesign, footerSlot };
 // The page's context, which the design's directive components and presentations read (docs/spec/konzilo.md).
 export { designPage } from '../directives/render/context.js';
 

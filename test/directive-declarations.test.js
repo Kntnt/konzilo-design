@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import components from '../src/directives/components.json' with { type: 'json' };
 import { markerAttributes } from '../src/directives/markers.js';
 import { DIRECTIVES } from '../src/directives/render/render.js';
-import { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVES, DESIGN_PRESENTATIONS } from '../src/konzilo/index.js';
+import { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVE_ELEMENTS, DESIGN_DIRECTIVES, DESIGN_PRESENTATION_DECLARATIONS, DESIGN_PRESENTATIONS } from '../src/konzilo/index.js';
 import { renderMarkdown } from './helpers/konzilo-body.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
@@ -150,6 +150,25 @@ test('the exports a site names resolve from the site, as the core finds a packag
   }
   assert.deepEqual(Object.keys(DESIGN_PRESENTATIONS), ['cards', 'featured', 'filtered', 'rows']);
   for (const [name, specifier] of Object.entries(DESIGN_PRESENTATIONS)) assert.match(readFileSync(require.resolve(specifier), 'utf8'), new RegExp(`presentationHtml\\('${name}'`), name);
+});
+
+test('what a site description names the directives and declares the presentations by is the package\'s, for each it registers', () => {
+  // Every directive stands in a page's bands, by its element: the list's is `list-directive`, since the core's list is `list`.
+  const element = (name) => (CORE_ELEMENTS.includes(name) ? `${name}-directive` : name);
+  assert.deepEqual(DESIGN_DIRECTIVE_ELEMENTS.bands, Object.keys(DESIGN_DIRECTIVES).map(element));
+  assert.deepEqual(DESIGN_DIRECTIVE_ELEMENTS.column, ['aside', 'list-directive', 'accordion', 'tabs', 'choice', 'small']);
+  for (const one of DESIGN_DIRECTIVE_ELEMENTS.column) assert.ok(DESIGN_DIRECTIVE_ELEMENTS.bands.includes(one), one);
+  // A presentation is declared for each the package registers, with its label and the options its component reads.
+  assert.deepEqual(Object.keys(DESIGN_PRESENTATION_DECLARATIONS), Object.keys(DESIGN_PRESENTATIONS));
+  for (const [name, declaration] of Object.entries(DESIGN_PRESENTATION_DECLARATIONS)) assert.equal(typeof declaration.label, 'string', name);
+  assert.deepEqual(DESIGN_PRESENTATION_DECLARATIONS.filtered.options, { filters: { label: 'Filters', type: 'string', control: 'text' } });
+  assert.deepEqual(Object.keys(DESIGN_PRESENTATION_DECLARATIONS.rows.options), ['pictures', 'group']);
+  assert.ok(Object.isFrozen(DESIGN_PRESENTATION_DECLARATIONS.rows.options.group.options), 'no site changes the package\'s');
+  // konzilo.md shows the same declarations.
+  const konzilo = readFileSync(join(repo, 'docs/spec/konzilo.md'), 'utf8');
+  const shown = JSON.parse(/```json\n(\{\n  "componentsFrom"[\s\S]*?)\n```/.exec(konzilo)[1]);
+  assert.deepEqual(shown.presentations, DESIGN_PRESENTATION_DECLARATIONS);
+  assert.deepEqual(shown.types.page.elements.slice(-DESIGN_DIRECTIVE_ELEMENTS.bands.length), DESIGN_DIRECTIVE_ELEMENTS.bands);
 });
 
 // docs/spec/directives.md, The declarations: a row for each directive, its element, form and body, label and attributes.

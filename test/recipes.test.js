@@ -16,7 +16,7 @@ import { copyFonts } from '../src/konzilo/fonts.js';
 import { fromDesign } from '../src/konzilo/index.js';
 import { loadDesign } from '../tool/server.js';
 import { recipesWords } from '../tool/logic.js';
-import { moved, readRecord, recipesRecord } from '../scripts/recipes-record.js';
+import { DESIGNS, inputsChanged, moved, readRecord, recipesRecord } from '../scripts/recipes-record.js';
 
 const run = promisify(execFile);
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -117,6 +117,8 @@ test('the example designs resolve to the values the record keeps for this recipe
   const now = await recipesRecord();
   assert.equal(record['recipes-version'], RECIPES_VERSION, 'The recipes version was raised and the record was not rewritten: run "node scripts/recipes-record.js".');
   assert.deepEqual(Object.keys(record.designs).sort(), Object.keys(now.designs).sort(), 'Every example design has its values in the record: run "node scripts/recipes-record.js".');
+  const changed = inputsChanged(record, now);
+  assert.deepEqual(changed, [], `The inputs of ${changed.join(', ')} changed, not the recipes: run "node scripts/recipes-record.js", which records their values again without a raise.`);
   const changes = moved(record, now);
   assert.deepEqual(changes, {}, `The recipes give other values for the same inputs (${Object.entries(changes).map(([name, families]) => `${name}: ${families.join(', ')}`).join('; ')}). If that is meant, raise RECIPES_VERSION in src/generator/validate.js and run "node scripts/recipes-record.js", in the same change; a site's build then stops until its design file is resolved again.`);
 });
@@ -129,6 +131,21 @@ test('the record finds a moved value by the family it is in, and the script will
   assert.deepEqual(moved(record, now), { example: ['surfaces'], stress: ['type'] });
   const script = await readFile(join(repo, 'scripts/recipes-record.js'), 'utf8');
   assert.match(script, /Raise RECIPES_VERSION in src\/generator\/validate\.js/);
+});
+
+test('a design whose inputs changed has not moved: its values are recorded again without a raise', async () => {
+  const record = await readRecord();
+  const now = structuredClone(record);
+  // The example's inputs were edited: its Fingerprint and its values change, and the recipes did not.
+  now.designs.example['inputs-fingerprint'] = 'other inputs';
+  now.designs.example.surfaces = 'moved with them';
+  now.designs.stress.type = 'moved';
+  assert.deepEqual(moved(record, now), { stress: ['type'] });
+  assert.deepEqual(inputsChanged(record, now), ['example']);
+  // The defaults are held under fixed inputs too, so a change of what an absent key gives is still a change of recipes,
+  // whatever happens to the defaults' own inputs.
+  assert.ok(Object.keys(record.designs).includes('fixed'), 'the record holds a design of fixed inputs');
+  assert.deepEqual(Object.keys(await DESIGNS.fixed()), ['brand-colors']);
 });
 
 test('a file without a recipes version, or with the package\'s, passes check, css, fonts and fromDesign', async () => {
@@ -250,6 +267,21 @@ test('the tool shows a file of other recipes with a notice until a change is sav
     await page.waitForTimeout(600);
     assert.equal(await readFile(path, 'utf8'), before, 'opening writes nothing');
     assert.equal(await there(path.replace(/\.json$/, '.bak.json')), false, 'nor a backup');
+    // Another notice may take its place, but once that one is closed it is back, since nothing has been saved.
+    await page.locator('[data-logo="logo"]').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+    await page.waitForFunction(() => document.getElementById('notice').textContent.includes('Choose an SVG or PNG logo'));
+    await notice.locator('button[aria-label="Close this message"]').click();
+    await notice.waitFor({ state: 'visible' });
+    assert.equal(await notice.getAttribute('data-kind'), 'recipes');
+    assert.match(await notice.textContent(), /next save writes/);
+    // Closed by its own cross, it stays closed.
+    await notice.locator('button[aria-label="Close this message"]').click();
+    await notice.waitFor({ state: 'hidden' });
+    await page.locator('[data-logo="logo"]').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+    await page.waitForFunction(() => document.getElementById('notice').textContent.includes('Choose an SVG or PNG logo'));
+    await notice.locator('button[aria-label="Close this message"]').click();
+    await notice.waitFor({ state: 'hidden' });
+    assert.equal(await readFile(path, 'utf8'), before, 'still nothing written');
 
     await page.locator('.chapter[data-chapter="frame"]').click();
     await page.locator('[data-flag="inputs.header.cta"]').click();

@@ -38,7 +38,7 @@ import {
 import { capture, thaw, createHistory, historyAction, isSlider, isTextField, TYPING_PAUSE } from './history.js';
 import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
 import { setupPreview, paint, measure, followPage } from './preview.js';
-import { linkable } from '/presentation/src/links.js';
+import { linkMarkdown } from '/presentation/src/links.js';
 import { setupTooltips } from '/gallery/src/tooltips.js';
 import { pictures, flatPictures, PICTURE_SLOTS, menu as sampleMenu, cta as sampleCta, anchor } from '/presentation/src/samples.js';
 // The Page page's drawing of the widths is not a control: it is fetched apart from the rest, and the tool runs without it.
@@ -82,6 +82,8 @@ let model = { inputs: data.inputs, project: data.project };
 // The recipes the file's values came from and this package's, where they differ: the design is drawn by this package's
 // recipes, and a notice says so until a save writes their values.
 let recipes = data.recipes ?? null;
+// The designer closed that notice by its cross, so it does not come back in this window.
+let recipesClosed = false;
 const STORE = 'konzilo-tool-ui';
 const saved = (() => {
   try {
@@ -553,7 +555,7 @@ function showNotice(text, link, actions = []) {
     button.textContent = words;
     tipOn(button, help);
     button.addEventListener('click', () => {
-      notice.hidden = true;
+      closeNotice();
       act();
     });
     notice.append(button);
@@ -562,15 +564,26 @@ function showNotice(text, link, actions = []) {
   close.type = 'button';
   close.textContent = '×';
   close.setAttribute('aria-label', 'Close this message');
-  close.addEventListener('click', () => { notice.hidden = true; });
+  close.addEventListener('click', () => {
+    // The designer who closes the notice of other recipes has read it; any other gives it back its place.
+    if (notice.dataset.kind === 'recipes') recipesClosed = true;
+    closeNotice();
+  });
   tipOn(close, 'Close this message.');
   document.body.insertAdjacentHTML('beforeend', takeTips());
   notice.append(close);
   notice.hidden = false;
 }
-// What `words` say, followed by the notice of other recipes while the file has them.
+// A notice closed, by its cross, an action or what it told of passing: the notice of other recipes takes its place
+// again, since it stands until the next save, unless it is the one closed.
+function closeNotice() {
+  notice.hidden = true;
+  delete notice.dataset.kind;
+  showRecipes();
+}
+// What `words` say, followed by the notice of other recipes while the file has them and the designer has not closed it.
 function showRecipes(words) {
-  const told = recipes && !inPreviewWindow ? recipesWords(recipes) : '';
+  const told = recipes && !recipesClosed && !inPreviewWindow ? recipesWords(recipes) : '';
   if (!words && !told) return;
   showNotice([words, told].filter(Boolean).join(' '));
   if (told) notice.dataset.kind = 'recipes';
@@ -602,11 +615,7 @@ function sync() {
   valid = !failure;
   exportAi.disabled = !valid;
   if (valid) {
-    if (notice.dataset.kind === 'contrast') {
-      notice.hidden = true;
-      delete notice.dataset.kind;
-      showRecipes();
-    }
+    if (notice.dataset.kind === 'contrast') closeNotice();
     presentation.disabled = generating;
     good = { resolved: current, css: coreCss(current) };
     document.getElementById('kn-live-core').textContent = good.css;
@@ -771,10 +780,11 @@ function setRole(key, value) {
 function setAxis(tag, value) {
   if (tag === 'wght') return setRole('weight', value);
   if (tag === 'spacing') return setRole('letter-spacing', value);
-  // No change is no key, so a design brought back to where it was keeps its Fingerprint.
+  // No change is no key, so a design brought back to where it was keeps its Fingerprint. For the first heading no change
+  // is the shift of the role it follows, so its own zero, where that role has a shift, is a key.
   if (tag === 'line-height') {
     const shift = Math.round(value * 100) / 100;
-    if (shift) return setRole('line-height-shift', shift);
+    if (shift !== followedShift(ui.role)) return setRole('line-height-shift', shift);
     return resetAxis(tag);
   }
   const roles = (model.inputs.type.roles ??= {});
@@ -799,13 +809,13 @@ const isSet = (tag) => {
   if (tag === 'line-height') return settings?.['line-height-shift'] !== undefined;
   return settings?.axes?.[tag] !== undefined;
 };
-// The line-height shift a role has: its own, or for the first heading the role it follows where it has none.
-function shiftOf(role) {
+// The line-height shift a role has without one of its own: for the first heading the role it follows has, else none.
+function followedShift(role) {
   const { roles = {}, 'heading-1-role': follows } = model.inputs.type;
-  const own = roles[role]?.['line-height-shift'];
-  if (own !== undefined || role !== 'heading-1') return own ?? 0;
-  return roles[follows === 'display' ? 'display' : 'heading']?.['line-height-shift'] ?? 0;
+  return role === 'heading-1' ? roles[follows === 'display' ? 'display' : 'heading']?.['line-height-shift'] ?? 0 : 0;
 }
+// The line-height shift a role has: its own, or the one it follows.
+const shiftOf = (role) => model.inputs.type.roles?.[role]?.['line-height-shift'] ?? followedShift(role);
 // The styles a role sets, each with its name, the headings below the first as one, since they move as one.
 const STYLES_OF_ROLE = {
   main: [['body', 'Body'], ['lead', 'Lead'], ['small', 'Small']],
@@ -1160,14 +1170,14 @@ function outlineFromHtml(html) {
   }
   return listed ? outlineText(entries) : null;
 }
-// A sentence copied from the client's site keeps its links, in the one piece of Markdown a footer's text takes
-// (links.js): each link to an accepted address as [words](address), and any other as its words. Every other formatting
-// goes, and a block or a line break ends a line. Null where it holds no link to take, so it is pasted as the browser
-// pastes it.
+// A sentence copied from the client's site keeps its links, in the one piece of Markdown a footer's text takes, written
+// by links.js: each link to an accepted address as [words](address), and any other as its words. Every other formatting
+// goes. White space runs together as the browser draws it, outside a <pre>, so that a sentence whose source wraps stays
+// one line, and only a block or a line break ends a line. Null where it holds no link to take, so it is pasted as the
+// browser pastes it.
 const BLOCKS = new Set(['address', 'article', 'blockquote', 'dd', 'div', 'dt', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'li', 'ol', 'p', 'pre', 'section', 'table', 'tr', 'ul']);
 const UNSEEN = new Set(['head', 'meta', 'script', 'style', 'template', 'title']);
-// An address keeps no space, control character or round bracket, which would end it in the field's syntax.
-const addressOf = (href) => href.trim().replace(/[\s()\x00-\x1f\x7f]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+const drawn = (node, words) => (node.parentElement?.closest('pre') ? words : words.replace(/[\t\n\f\r ]+/g, ' '));
 function linkedFromHtml(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const lines = [''];
@@ -1175,16 +1185,13 @@ function linkedFromHtml(html) {
   const add = (words) => { lines[lines.length - 1] += words; };
   const walk = (node) => {
     for (const child of node.childNodes) {
-      if (child.nodeType === Node.TEXT_NODE) add(child.nodeValue);
+      if (child.nodeType === Node.TEXT_NODE) add(drawn(child, child.nodeValue));
       else if (child.nodeType !== Node.ELEMENT_NODE || UNSEEN.has(child.localName)) continue;
       else if (child.localName === 'br') lines.push('');
       else if (child.localName === 'a') {
-        // The link's words without brackets, which would end them in the field's syntax.
-        const words = child.textContent.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
-        const href = addressOf(child.getAttribute('href') ?? '');
-        const taken = Boolean(words && href && linkable(href));
-        linked ||= taken;
-        add(taken ? `[${words}](${href})` : child.textContent);
+        const link = linkMarkdown(child.textContent, child.getAttribute('href') ?? '');
+        linked ||= Boolean(link);
+        add(link ?? drawn(child, child.textContent));
       } else if (BLOCKS.has(child.localName)) {
         lines.push('');
         walk(child);
@@ -1591,10 +1598,7 @@ async function back() {
   const state = await readState().catch(() => null);
   if (!state?.inputs || state.path !== data.path) return;
   data.token = state.token;
-  if (notice.dataset.kind === 'lost') {
-    notice.hidden = true;
-    delete notice.dataset.kind;
-  }
+  if (notice.dataset.kind === 'lost') closeNotice();
   if (state.revision !== revision && !busyHere()) adopt(state, 'The design file changed while the tool was away. This window shows it as it is now, and Undo starts again from here.');
   else if (unsent) scheduleSave();
   else if (valid) setStatus('saved', 'Saved');

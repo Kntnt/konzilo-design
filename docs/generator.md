@@ -72,6 +72,11 @@ const liveCss = coreCss(preview);
   `test/recipes.test.js` fails where the example designs' values move and the version was not
   raised, naming the families that moved, and the script refuses to write over values kept
   for the same version. A test raises the line in a copy of the checkout, so it must stay one line.
+  A design whose inputs changed, as an edit of `examples/example.design.json`, the stress fixture
+  or `tool/new-design.js` changes them, has not moved: its Fingerprint differs from the record's,
+  so the test asks only that the script be run again, and the script records its values without
+  a raise. What an absent key gives is still held, by a design of fixed inputs, one brand colour,
+  in the record beside them.
 - `validateInputs(inputs)` and `validateDesignFile(file)` return their argument
   or throw. Their small validator implements only the vocabulary used by this
   repository's JSON Schema 2020-12; it is not a general schema validator.

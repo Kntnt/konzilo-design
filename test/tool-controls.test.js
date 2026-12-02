@@ -1217,6 +1217,19 @@ test('every role loosens or tightens its line heights with one slider, which sho
   assert.deepEqual([saved.heading['line-height-shift'], saved['heading-1']['line-height-shift']], [0.1, -0.05]);
   await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-heading-1-line-height').trim() === '1.25');
   assert.equal(await lineHeight('heading-3'), '1.4');
+  // Its own zero is a shift of its own while the headings have one: the first heading goes back to 1.3, the rest stay.
+  await slide('0');
+  assert.equal((await shown.textContent()).trim(), '0.00');
+  assert.equal(await shown.getAttribute('data-changed'), '', 'its own, though zero');
+  assert.equal((await heights.textContent()).trim(), 'First heading 1.3');
+  assert.deepEqual((await onDiskSoon(page)).inputs.type.roles['heading-1'], { 'line-height-shift': 0 });
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-heading-1-line-height').trim() === '1.3');
+  assert.equal(await lineHeight('heading-3'), '1.4');
+  // Brought to the shift it follows, it has none of its own.
+  await slide('0.1');
+  assert.equal(await shown.getAttribute('data-changed'), null);
+  assert.equal((await onDiskSoon(page)).inputs.type.roles['heading-1'], undefined);
+  await slide('-0.05');
   await shown.click();
   await page.locator('[data-role-tab="heading"]').click();
   await shown.click();

@@ -692,7 +692,7 @@ for (const [name, text] of [
   ['Tabs directive', 'Tabs as a page writes them, a tab\'s text beside its values.'],
   ['Choice directive', 'A choice of answers, each opening what follows from it.'],
   ['Cards directive', 'The forms of cards a page writes: pictures above, pictures behind, people, cards that lead on, steps and reasons.'],
-  ['Post-list presentations', 'A list of posts in each presentation a site can declare: cards, featured, filtered and rows.'],
+  ['Post-list presentations', 'A list of posts in each post-list presentation a site can declare: cards, featured, filtered and rows.'],
 ]) DESCRIPTIONS.set(name, text);
 const sectionList = (page) => `<dl class="component-list">${CATALOGUE[page].map((section) => `<div><dt class="ui">${escapeHtml(sectionName(section))}</dt><dd>${section.components.map((name) => escapeHtml(DESCRIPTIONS.get(name) ?? '')).join(' ')}</dd></div>`).join('')}</dl>`;
 // What a component page sets in the design, besides its variants, and the note that says so: on Text, where the tabs'
