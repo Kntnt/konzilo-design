@@ -134,9 +134,8 @@ export const COMPONENT_GROUPS = [
   ]],
 ];
 
-// The icons the components use, by the set's own current file name, with where each goes and, third, the library's own
-// name in src/components/icons.js where it differs. Lucide renamed its warning triangle, which the library still calls
-// triangle-alert.
+// The icons the components use, by the library's own name in src/components/icons.js, the one iconHtml() draws, with
+// where each goes and, third, the icon set's current file name where it differs, which serves its download link alone.
 export const ICONS = {
   lucide: [
     ['arrow-right', 'an arrow link, a linked card\'s arrow'],
@@ -149,7 +148,7 @@ export const ICONS = {
     ['cookie', 'the button that reopens the consent settings'],
     ['info', 'an information callout'],
     ['circle-check', 'a success callout'],
-    ['triangle-exclamation-point', 'a warning callout (called triangle-alert in older releases)', 'triangle-alert'],
+    ['triangle-alert', 'a warning callout', 'triangle-exclamation-point'],
     ['circle-x', 'an error callout and a field\'s error message'],
     ['mail', 'an email link, on a person card and among the footer\'s icon links'],
     ['phone', 'a phone link on a person card'],
@@ -157,7 +156,7 @@ export const ICONS = {
     ['play', 'a video in a content list, and an embed\'s play button (filled)'],
   ],
   tabler: [
-    ['brand-linkedin', 'LinkedIn', 'linkedin'], ['brand-facebook', 'Facebook', 'facebook'], ['brand-youtube', 'YouTube', 'youtube'], ['brand-instagram', 'Instagram', 'instagram'], ['brand-x', 'X', 'brand-x'], ['brand-spotify', 'Spotify', 'spotify'], ['rss', 'a feed'],
+    ['linkedin', 'LinkedIn', 'brand-linkedin'], ['facebook', 'Facebook', 'brand-facebook'], ['youtube', 'YouTube', 'brand-youtube'], ['instagram', 'Instagram', 'brand-instagram'], ['brand-x', 'X'], ['spotify', 'Spotify', 'brand-spotify'], ['rss', 'a feed'],
   ],
 };
 

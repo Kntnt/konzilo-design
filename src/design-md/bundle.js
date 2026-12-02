@@ -50,9 +50,9 @@ export async function designBundle(file, designFile, sourceName) {
   }
   entries.push({ name: assets.css, content: `/* The typefaces this design uses, and the formulas' font, beside their files. */\n${fontFaceRules(css, faces)}\n` });
   for (const [set, licence] of [['lucide', 'LICENSE-lucide.txt'], ['tabler', 'LICENSE-tabler.txt']]) {
-    for (const [name, , own = name] of ICONS[set]) {
-      if (!icons[own]) throw new Error(`The icon ${own} is not in src/components/icons.js.`);
-      entries.push({ name: `${assets.icons[set]}/${name}.svg`, content: iconSvg(icons[own]) });
+    for (const [name] of ICONS[set]) {
+      if (!Object.hasOwn(icons, name)) throw new Error(`The icon ${name} is not in src/components/icons.js.`);
+      entries.push({ name: `${assets.icons[set]}/${name}.svg`, content: iconSvg(icons[name]) });
     }
     entries.push({ name: `${assets.icons[set]}/LICENSE`, content: await readFile(new URL(`components/${licence}`, repo)) });
   }

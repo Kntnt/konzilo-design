@@ -309,9 +309,10 @@ test('DESIGN.md names each icon a component uses and a direct download for it an
   const { TYPEFACES } = await import('../src/fonts/catalog.js');
   const { downloadOf } = await import('../src/design-md/index.js');
   const { body } = exported(DESIGNS[0]);
-  for (const [name] of [...ICONS.lucide, ...ICONS.tabler]) assert.match(body, new RegExp(`^- \`${name}\`: `, 'm'), name);
-  assert.ok(body.includes('https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/<name>.svg'));
-  assert.ok(body.includes('https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/<name>.svg'));
+  const upstream = { lucide: 'https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/', tabler: 'https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/' };
+  for (const set of ['lucide', 'tabler']) {
+    for (const [name, , file = name] of ICONS[set]) assert.match(body, new RegExp(`^- \\[\`${name}\`\\]\\(${upstream[set]}${file}\\.svg\\): `, 'm'), `${name} links to its upstream file`);
+  }
   for (const face of TYPEFACES) {
     const where = downloadOf(face, face.licence === 'LICENSE-roboto-slab.txt' ? 'the Apache License 2.0' : 'the SIL Open Font License 1.1');
     assert.doesNotMatch(where, /fonts\.google\.com/, `${face.family} has a file to download, not a specimen page`);
@@ -360,6 +361,7 @@ test('the archive holds DESIGN.md and every file it names, logos, fonts with lic
     for (const set of ['lucide', 'tabler']) {
       assert.ok(files.has(`icons/${set}/LICENSE`));
       for (const [name] of ICONS[set]) assert.match(files.get(`icons/${set}/${name}.svg`).toString('utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"[^>]*stroke="currentColor"/);
+      assert.ok(text.includes(`each as \`icons/${set}/<name>.svg\``), `the ${set} icons are found by one address pattern`);
     }
     for (const face of ['Source Serif 4', 'Inter', 'STIX Two Math']) assert.match(text, new RegExp(`\\*\\*${face}\\*\\*[^\\n]*free to serve, in \`fonts/[^\`]+\\.woff2\``));
     assert.match(files.get('fonts/fonts.css').toString('utf8'), /@font-face \{ font-family: "STIX Two Math"; src: url\("\.\/STIXTwoMath-Regular\.woff2"\)/);
@@ -369,6 +371,43 @@ test('the archive holds DESIGN.md and every file it names, logos, fonts with lic
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+// The icons DESIGN.md names, by set, read from its Icons section: each list follows its set's line.
+function namedIcons(text) {
+  const section = text.slice(text.indexOf('### Icons'), text.indexOf('\n### ', text.indexOf('### Icons') + 1));
+  const [, lucide, tabler] = section.split(/^From \*\*(?:Lucide|Tabler)\*\*.*$/m);
+  const names = (part) => [...part.matchAll(/^- \[?`([^`]+)`/gm)].map(([, name]) => name);
+  return { lucide: names(lucide), tabler: names(tabler) };
+}
+
+test('DESIGN.md names every icon as the component set does, the name iconHtml() draws, and the archive holds it by that name', async () => {
+  const { iconHtml } = await import('../src/directives/icons.js');
+  const { designBundle } = await import('../src/design-md/bundle.js');
+  const { ICONS } = await import('../src/design-md/components.js');
+  const inputs = DESIGNS[0];
+  const design = { inputs: withDefaults(inputs), project: { name: 'Example' }, resolved: derive(inputs) };
+  const entries = await designBundle(design, 'example.design.json', 'example.design.json');
+  const files = new Map(entries.map(({ name, content }) => [name, content]));
+  const inArchive = files.get('DESIGN.md');
+  const upstream = [...ICONS.lucide, ...ICONS.tabler].filter(([name, , file = name]) => file !== name).map(([, , file]) => file);
+  const othersIn = (text) => upstream.filter((file) => new RegExp(`\\b${file}\\b`).test(text));
+  assert.deepEqual(upstream, ['triangle-exclamation-point', 'brand-linkedin', 'brand-facebook', 'brand-youtube', 'brand-instagram', 'brand-spotify']);
+  for (const [text, archived] of [[designMd(design, 'example.design.json'), false], [inArchive, true]]) {
+    const named = namedIcons(text);
+    assert.deepEqual(named, { lucide: ICONS.lucide.map(([name]) => name), tabler: ICONS.tabler.map(([name]) => name) });
+    for (const set of ['lucide', 'tabler']) {
+      for (const name of named[set]) {
+        assert.doesNotThrow(() => iconHtml(name), `iconHtml() draws ${name}`);
+        if (archived) assert.ok(files.has(`icons/${set}/${name}.svg`), `the archive holds icons/${set}/${name}.svg`);
+      }
+    }
+    for (const name of ['triangle-alert', 'linkedin', 'facebook', 'youtube', 'instagram', 'spotify']) assert.match(text, new RegExp(`^- \\[?\`${name}\``, 'm'), name);
+    const words = archived ? text : text.replace(/\]\(https:[^)]+\)/g, ']');
+    assert.deepEqual(othersIn(words), [], 'no other name for an icon, outside a link\'s address');
+    assert.doesNotMatch(words, /older releases/);
+  }
+  assert.deepEqual(othersIn([...files.keys()].join('\n')), [], 'no file under the icon set\'s name');
 });
 
 test('DESIGN.md carries every role the tool shows, the accent borders too, and the CSS keeps them', async () => {
@@ -415,8 +454,8 @@ test('DESIGN.md draws the directives\' components by recipe: sections, series, q
   // A timeline marked by its headings, such as years (issue #50): the heading on the number's plate, with no number.
   assert.match(body, /^- \*\*Timeline:\*\* Steps in order, numbered as the editor writes them or marked by their headings, such as years\./m);
   assert.match(body, /Marked by its headings, each step's heading stands on the number's plate in its place, in the h6 style, keeping its element and level, and wraps where it is long; there is no number\./);
-  assert.match(body, /^- `brand-instagram`: /m);
-  assert.match(body, /^- `brand-x`: /m);
+  assert.match(body, /^- \[`instagram`\]\([^)]+\/brand-instagram\.svg\): /m);
+  assert.match(body, /^- \[`brand-x`\]\([^)]+\/brand-x\.svg\): /m);
   // Where the line across the tabs stands is the design's (the owner, 2026-11-12), and the recipe gives that one alone.
   assert.match(body, /over a 1 px `border` hairline at the top of the open panel/);
   assert.doesNotMatch(body, /hairline runs across the whole width between the label and the tabs/);
