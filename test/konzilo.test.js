@@ -16,7 +16,7 @@ import { faceOf, shippedIn } from '../src/fonts/catalog.js';
 import { fromDesign } from '../src/konzilo/index.js';
 import { copyFonts } from '../src/konzilo/fonts.js';
 import { writeLogos } from '../src/konzilo/logos.js';
-import { breadcrumbProps, footerBrand, footerFromDesign, headerProps, heroProps, identityProps, logoAddresses, logoExtension, menuProps, nextHeadingProps, pageProps } from '../src/components/design-props.js';
+import { breadcrumbProps, footerBrand, footerFromDesign, headerProps, heroProps, identityProps, languageProps, logoAddresses, logoExtension, menuProps, nextHeadingProps, pageProps } from '../src/components/design-props.js';
 import { render } from './helpers/render.js';
 import { loadDesign, saveDesign } from '../tool/server.js';
 import { newDesign } from '../tool/new-design.js';
@@ -510,12 +510,34 @@ const sourcesIn = (directory) => readdirSync(directory, { withFileTypes: true })
 test('nothing here imports the core, which a site depends on and this package does not', () => {
   const name = ['@kntnt', 'konzilo'].join('/');
   const importing = new RegExp(`(?:from\\s*|import\\s*\\(?\\s*|require\\(\\s*|@import\\s+)['"]${name}(?!-design)(?:/[^'"]*)?['"]`);
-  const files = sourcesIn(repo).filter((file) => !statSync(file).isDirectory());
-  assert.ok(files.includes(join(repo, 'src/konzilo/index.js')) && files.includes(join(repo, 'tool/server.js')));
+  // What `konzilo-design wire` writes into a site imports the core, as a site's files do; it is the site's, not the package's.
+  const written = join(repo, 'wire/site/');
+  const files = sourcesIn(repo).filter((file) => !statSync(file).isDirectory() && !file.startsWith(written));
+  assert.ok(files.includes(join(repo, 'src/konzilo/index.js')) && files.includes(join(repo, 'tool/server.js')) && files.includes(join(repo, 'wire/index.js')));
   assert.deepEqual(files.filter((file) => importing.test(readFileSync(file, 'utf8'))).map((file) => relative(repo, file)), []);
   assert.ok(importing.test(`import a from '${name}/astro';`), 'the scan catches what it is for');
   assert.ok(!importing.test(`import a from '${name}-design/konzilo';`));
   for (const list of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) assert.equal(manifest[list]?.[name], undefined);
+});
+
+// The languages Header shows, from what the core's languageSwitcher() gives (since issue #18), so a layout writes no
+// adapter of its own: each language by its own name, linked to the page in it, the page's own marked.
+test('languageProps gives the core\'s language switcher in the shape Header takes, and none for a page in one language', () => {
+  const switcher = {
+    label: 'Språk',
+    links: [
+      { language: { locale: 'sv_SE', tag: 'sv-SE', prefix: 'sv', main: true }, name: 'Svenska', url: '/sv/om-oss/', current: true },
+      { language: { locale: 'en_GB', tag: 'en-GB', prefix: 'en', main: false }, name: 'English', url: '/en/about-us/', current: false },
+    ],
+  };
+  assert.deepEqual(languageProps(switcher), [
+    { label: 'Svenska', href: '/sv/om-oss/', code: 'sv-SE', current: true },
+    { label: 'English', href: '/en/about-us/', code: 'en-GB' },
+  ]);
+  assert.deepEqual(languageProps(null), []);
+  assert.deepEqual(languageProps(undefined), []);
+  const r = derive(defaultInputs());
+  assert.deepEqual(headerProps({ ...r.header, language: true }, { name: 'Example' }, { languages: languageProps(switcher) }).languages.map(({ code }) => code), ['sv-SE', 'en-GB']);
 });
 
 test('design props take a site\'s own content, and a setting that is off leaves it out', () => {
