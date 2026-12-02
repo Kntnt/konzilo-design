@@ -38,6 +38,8 @@ const CORE = ['@kntnt', 'konzilo'].join('/');
 const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math', 'table', 'note'];
 const description = {
   language: 'en_GB',
+  // The site's time zone, in which a row's date and its year are reckoned (issue #55).
+  timeZone: 'Europe/Stockholm',
   componentsFrom: '@kntnt/konzilo-design/directives/components.json',
   componentChecks: '@kntnt/konzilo-design/directives/checks',
   // A component of the site's own, beside the package's.
@@ -305,9 +307,11 @@ const DOCUMENTS = [
   ['annual-2025', 'Annual report 2025', 4100000, true],
   ['notice-2025', 'Notice', 98000, false],
 ];
+// Each report's day, at 08:00 UTC, or its moment; the annual report's, 00:30 on 1 January 2026 in the site's zone, is
+// still 2025 in UTC (issue #55).
 const REPORT_POSTS = [
   ['share-issue-2026', 'Share issue 2026', '2026-05-04', ['prospectus-2026', 'supplement-2026']],
-  ['annual-report-2025', 'Annual report 2025', '2026-03-12', ['annual-2025']],
+  ['annual-report-2025', 'Annual report 2025', '2025-12-31T23:30:00Z', ['annual-2025']],
   ['notice-2025', 'A notice to members', '2025-04-20', ['notice-2025']],
 ];
 
@@ -706,8 +710,9 @@ before(async () => {
     "export function getStaticPaths() { return entryPages('pages', 'page'); }",
     'const { entry, page } = Astro.props;',
     'const { Content } = await render(entry);',
-    // The page's language, as konzilo.md's template gives it, in which a row's date is written (issue #45).
-    "designPage(Astro, { design, title: entry.data.title, breadcrumbs: await breadcrumbs(entry, Astro.url), search: '/search/', language: publicSite(Astro.url).languageTag });",
+    // The page's language and the site's time zone, as konzilo.md's template gives them, in which a row's date is
+    // written (issues #45 and #55).
+    "designPage(Astro, { design, title: entry.data.title, breadcrumbs: await breadcrumbs(entry, Astro.url), search: '/search/', language: publicSite(Astro.url).languageTag, timeZone: publicSite(Astro.url).timeZone });",
     '---',
     '<html lang="en"><head><meta charset="utf-8"><title>{entry.data.title}</title></head><body><main><PageBody><Body post={entry} page={page}><Content /></Body></PageBody></main></body></html>',
     '',
@@ -827,7 +832,7 @@ before(async () => {
     write(`content/documents/${slug}.json`, `${JSON.stringify(facts, null, 2)}\n`);
   }
   for (const [slug, title, day, documents] of REPORT_POSTS) {
-    write(`content/reports/${slug}.md`, ['---', `title: "${title}"`, `date: ${day}T08:00:00Z`, `excerpt: "On ${title.toLowerCase()}."`, `documents: ${JSON.stringify(documents.map((one) => `/documents/${one}.pdf`))}`, '---', '', `Words on ${slug}.`, ''].join('\n'));
+    write(`content/reports/${slug}.md`, ['---', `title: "${title}"`, `date: ${day.includes('T') ? day : `${day}T08:00:00Z`}`, `excerpt: "On ${title.toLowerCase()}."`, `documents: ${JSON.stringify(documents.map((one) => `/documents/${one}.pdf`))}`, '---', '', `Words on ${slug}.`, ''].join('\n'));
   }
   // The symbols' masters: the disc as a lossless WebP with transparency, made by the core's own image library.
   const disc = encodePng(400, 400, (x, y) => ((x - 200) ** 2 + (y - 200) ** 2 < 180 ** 2 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
@@ -980,6 +985,9 @@ test('a site built by the core draws every directive with the package\'s compone
     + year(2025)
     + report('notice-2025', 'A notice to members', '<div class="kn-content-picture" data-kn-placeholder aria-hidden="true"></div>', [documentLink('notice-2025', 'Notice', '98 kB')])
     + '</ul></div>'), reports);
+  // The annual report's moment, 23:30 on 31 December 2025 in UTC, is its day in the site's zone, 1 January 2026, under
+  // 2026 above (issue #55).
+  assert.match(reports, /<a class="kn-content-link" href="\/reports\/annual-report-2025\/">Annual report 2025<\/a>.*?<time datetime="2025-12-31T23:30:00\.000Z">1 January 2026<\/time>/);
   // The type and size stand a space after the title, inside the link, so that its accessible name reads them.
   assert.equal((built.page('pages/reports').match(/<\/span> <span class="kn-content-file">/g) ?? []).length, 4);
   // Each link leads to a document the build published.

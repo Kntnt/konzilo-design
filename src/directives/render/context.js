@@ -11,10 +11,11 @@
 
 const KEY = Symbol.for('@kntnt/konzilo-design/page');
 
-// A long date in UTC in the language of the tag `language`, as the core's longDate() writes a post's date, by Intl's
-// `dateStyle: 'long'`: "5 October 2026" in en-GB, "5 oktober 2026" in sv-SE.
-function dateIn(language) {
-  const format = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' });
+// A long date in the language of the tag `language`, its day in the time zone `timeZone`, UTC where none is given, as
+// the core's longDate() writes a post's date, by Intl's `dateStyle: 'long'`: "5 October 2026" in en-GB, "5 oktober 2026"
+// in sv-SE.
+function dateIn(language, timeZone = 'UTC') {
+  const format = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone });
   return (date) => format.format(date);
 }
 
@@ -36,9 +37,9 @@ export const WORDS = Object.freeze({
   posts: 'posts',
   // The legend of a filtered list's row of pills, by the taxonomy's name; another taxonomy's is its name.
   taxonomies: Object.freeze({ category: 'Category', topics: 'Topic', authors: 'Author' }),
-  // A post's date in a row of `rows`, a Date, as the core's meta line writes a date: a long date in UTC, as the core's
-  // longDate() writes it, here in British English; a page's context writes it in the page's language, `language`
-  // (dateIn()), and a site may give its own.
+  // A post's date in a row of `rows`, a Date, as the core's meta line writes a date: a long date, as the core's
+  // longDate() writes it, here in British English and in UTC; a page's context writes it in the page's language,
+  // `language`, and the site's time zone, `timeZone` (dateIn()), and a site may give its own.
   date: dateIn('en-GB'),
   // What a filtered list says it shows: `count` posts on this page of `total` in all, `type` the type's `label` and
   // `plural`, as the core names them, which the sentence takes its noun from.
@@ -64,17 +65,27 @@ export const WORDS = Object.freeze({
  *   publicSite(Astro.url).languageTag gives it and a layout writes in `<html lang>`: a row's date is written in it, as the
  *   core's meta line writes a date. British English where it is left out. The package's other words are words, not
  *   formats, so a site gives them in its language under `words`.
+ * @param {string} [options.timeZone] The site's time zone by its IANA name, `Europe/Stockholm`, as the core's
+ *   publicSite(Astro.url).timeZone gives it: a row's date, and the year a list of rows groups it under, is its day in it,
+ *   as the core reckons every date a visitor reads. UTC where it is left out.
  * @param {object} [options.words] The site's words, over WORDS, a date's among them, over the language's.
  * @param {(message: string) => void} [options.warn] Where a part says what it could not draw as written; the console's
  *   warnings by default, which a build prints.
  */
-export function pageContext({ design, title, breadcrumbs = [], search, types = {}, language, words = {}, warn } = {}) {
+export function pageContext({ design, title, breadcrumbs = [], search, types = {}, language, timeZone, words = {}, warn } = {}) {
   if (!design?.resolved || !design?.project) throw new TypeError('designPage() needs the site\'s design file as `design`, with its resolved values and its project.');
   if (language !== undefined) {
     try {
       Intl.getCanonicalLocales(language);
     } catch {
       throw new TypeError(`designPage() takes the page's language as a language tag, such as sv-SE, as the core's publicSite(Astro.url).languageTag gives it, not ${JSON.stringify(language)}.`);
+    }
+  }
+  if (timeZone !== undefined) {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone });
+    } catch {
+      throw new TypeError(`designPage() takes the site's time zone by its IANA name, such as Europe/Stockholm, as the core's publicSite(Astro.url).timeZone gives it, not ${JSON.stringify(timeZone)}.`);
     }
   }
   const counts = new Map();
@@ -85,7 +96,9 @@ export function pageContext({ design, title, breadcrumbs = [], search, types = {
     search,
     types,
     language,
-    words: { ...WORDS, ...(language ? { date: dateIn(language) } : {}), ...words, taxonomies: { ...WORDS.taxonomies, ...words.taxonomies } },
+    // The zone a row's date and its year are reckoned in.
+    timeZone: timeZone ?? 'UTC',
+    words: { ...WORDS, ...(language || timeZone ? { date: dateIn(language ?? 'en-GB', timeZone) } : {}), ...words, taxonomies: { ...WORDS.taxonomies, ...words.taxonomies } },
     // The Surface of the band around a part, for a part drawn from a tree within it; the page's at the top.
     ground: undefined,
     // An id unique on the page: <prefix>-<n>.

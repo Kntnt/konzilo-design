@@ -385,6 +385,24 @@ test('group="year" groups the rows under Content Row\'s group label by the year 
   assert.match(warned[0], /by year, and it was given group="month"/);
 });
 
+test('group="year" takes each post\'s year in the site\'s time zone, which a template gives designPage()', async () => {
+  const dated = (id, date) => report(id, { headline: id, date: new Date(date) }, []);
+  const labels = (html) => [...html.matchAll(/data-kn-content-group="(\d+)"/g)].map(([, year]) => year);
+  const items = (html) => html.match(/<li class="kn-content-(?:group|item)"[^>]*>(?:<span>\d+<\/span>|<article.*?<h3[^>]*><a[^>]*>(\w+))/g).map((one) => (/<span>(\d+)/.exec(one) ?? /(\w+)$/.exec(one))[1]);
+  // 00:30 on 1 January 2027 in Stockholm: in 2027 there, in 2026 in UTC.
+  const posts = [dated('new', '2027-01-01T08:00:00Z'), dated('midnight', '2026-12-31T23:30:00Z'), dated('autumn', '2026-11-04T23:30:00Z')];
+  const warned = [];
+  const zoned = await presentationHtml('rows', { posts, options: { group: 'year' } }, context({ timeZone: 'Europe/Stockholm', warn: (message) => warned.push(message) }), { getEntry });
+  assert.deepEqual(items(zoned), ['2027', 'new', 'midnight', '2026', 'autumn']);
+  assert.deepEqual(items(await presentationHtml('rows', { posts, options: { group: 'year' } }, context(), { getEntry })), ['2027', 'new', '2026', 'midnight', 'autumn']);
+  // Whether the years stand together is reckoned in the zone too: by UTC this list is 2026, 2027, 2026, in Stockholm 2027
+  // throughout, so it is grouped there and not in UTC.
+  const byTitle = [dated('alpha', '2026-12-31T23:30:00Z'), dated('beta', '2027-03-01T08:00:00Z'), dated('gamma', '2026-12-31T23:45:00Z')];
+  assert.deepEqual(labels(await presentationHtml('rows', { posts: byTitle, options: { group: 'year' } }, context({ timeZone: 'Europe/Stockholm', warn: (message) => warned.push(message) }), { getEntry })), ['2027']);
+  assert.deepEqual(warned, []);
+  assert.deepEqual(labels(await presentationHtml('rows', { posts: byTitle, options: { group: 'year' } }, context(), { getEntry })), []);
+});
+
 test('group="year": a post with no date between two of one year leaves one label for that year', async () => {
   const posts = [report('a', { headline: 'a', date: new Date('2025-06-01T08:00:00Z') }, []), report('b', { headline: 'b' }, []), report('c', { headline: 'c', date: new Date('2025-02-01T08:00:00Z') }, [])];
   const html = await presentationHtml('rows', { posts, options: { group: 'year' } }, context(), { getEntry });
@@ -416,4 +434,19 @@ test('a row\'s date is in the page\'s language, which a template gives designPag
   assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE', words: { date: () => 'i höstas' } }), { getEntry })), 'i höstas');
   // A language no Intl knows stops the build, naming it.
   assert.throws(() => context({ language: 'not a tag' }), /designPage\(\) takes the page's language as a language tag/);
+});
+
+test('a row\'s date is the day in the site\'s time zone, which a template gives designPage(), and in UTC where it gives none', async () => {
+  const post = [report('a', { headline: 'a', date: new Date('2026-11-04T23:30:00Z') }, [])];
+  const time = (html) => /<time datetime="([^"]+)">([^<]+)<\/time>/.exec(html).slice(1);
+  // 00:30 on 5 November in Stockholm: its day there, the moment itself still in UTC.
+  assert.deepEqual(time(await presentationHtml('rows', { posts: post, options: {} }, context({ timeZone: 'Europe/Stockholm' }), { getEntry })), ['2026-11-04T23:30:00.000Z', '5 November 2026']);
+  assert.deepEqual(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE', timeZone: 'Europe/Stockholm' }), { getEntry })), ['2026-11-04T23:30:00.000Z', '5 november 2026']);
+  // In UTC where it gives none, as before.
+  assert.deepEqual(time(await presentationHtml('rows', { posts: post, options: {} }, context(), { getEntry })), ['2026-11-04T23:30:00.000Z', '4 November 2026']);
+  assert.deepEqual(time(await presentationHtml('rows', { posts: post, options: {} }, context({ language: 'sv-SE' }), { getEntry })), ['2026-11-04T23:30:00.000Z', '4 november 2026']);
+  // A site's own words.date still writes it.
+  assert.equal(time(await presentationHtml('rows', { posts: post, options: {} }, context({ timeZone: 'Europe/Stockholm', words: { date: () => 'i höstas' } }), { getEntry }))[1], 'i höstas');
+  // A zone no Intl knows stops the build, naming it.
+  assert.throws(() => context({ timeZone: 'Europe/Nowhere' }), /designPage\(\) takes the site's time zone by its IANA name, such as Europe\/Stockholm, .*not "Europe\/Nowhere"/);
 });

@@ -217,16 +217,18 @@ export function teaserRow(teaser, { date = null, pictures = false, words }) {
 /**
  * A list of rows (directives.md, `presentation="rows"`): Content Row's list, each teaser a row, and, where the list is
  * grouped by year, `group` `'year'`, Content Loop's group label before the first row of each year, the year of each
- * post's date in UTC, as the core writes a post's date, in the order the list hands them, so a list by date, latest
- * first, reads its years latest first (issue #45). A post with no date starts no label, nor ends its year's.
- * presentationHtml() groups only a list whose years each stand together (yearsTogether()).
+ * post's date in the site's time zone, `timeZone`, UTC where none is given, as the core writes a post's date, in the
+ * order the list hands them, so a list by date, latest first, reads its years latest first (issues #45 and #55). A post
+ * with no date starts no label, nor ends its year's. presentationHtml() groups only a list whose years each stand
+ * together (yearsTogether()).
  * @param {object[]} teasers As teaserOf() gives them.
- * @param {{ dates: (Date | null)[], pictures?: boolean, words: object, group?: 'year' }} options
+ * @param {{ dates: (Date | null)[], pictures?: boolean, words: object, group?: 'year', timeZone?: string }} options
  */
-export function rowsHtml(teasers, { dates, pictures = false, words, group }) {
+export function rowsHtml(teasers, { dates, pictures = false, words, group, timeZone = 'UTC' }) {
+  const yearOf = yearIn(timeZone);
   let last;
   return tag('ul', { class: 'kn-content-items kn-content-rows', role: 'list' }, teasers.map((teaser, at) => {
-    const year = group === 'year' && dates[at] ? String(dates[at].getUTCFullYear()) : undefined;
+    const year = group === 'year' && dates[at] ? yearOf(dates[at]) : undefined;
     const label = year && year !== last ? tag('li', { class: 'kn-content-group', 'data-kn-content-group': year, 'data-kn-type': 'small' }, tag('span', {}, year)) : '';
     // A post with no date leaves the year before it open, so the next post of that year takes no second label.
     if (year) last = year;
@@ -237,14 +239,22 @@ export function rowsHtml(teasers, { dates, pictures = false, words, group }) {
 // The values of a list's option `group`, by which `rows` groups its rows (issue #45).
 export const ROW_GROUPS = Object.freeze(['year']);
 
+// A date's year in the time zone `timeZone`, as a text of digits: the year a visitor there reads it in.
+function yearIn(timeZone) {
+  const format = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone });
+  return (date) => format.format(date);
+}
+
 /**
  * Whether the years of a list's posts each stand together, as in a list ordered by date, newest or oldest first: no year
- * comes back after another, the posts with no date passed over. The core hands a presentation no order of its list, so
- * the years tell it; a list by title, whose years come and go, would label a year twice (issue #45).
+ * comes back after another, the posts with no date passed over, each year in the site's time zone, `timeZone`, UTC where
+ * none is given. The core hands a presentation no order of its list, so the years tell it; a list by title, whose years
+ * come and go, would label a year twice (issue #45).
  * @param {(Date | null)[]} dates
+ * @param {string} [timeZone]
  */
-export function yearsTogether(dates) {
-  const years = dates.filter(Boolean).map((date) => date.getUTCFullYear());
+export function yearsTogether(dates, timeZone = 'UTC') {
+  const years = dates.filter(Boolean).map(yearIn(timeZone));
   const seen = new Set();
   return years.every((year, at) => {
     if (at > 0 && year === years[at - 1]) return true;
@@ -423,11 +433,11 @@ export async function presentationHtml(name, props, ctx, { getEntry, getImage } 
     const dates = posts.map((post) => dateOf(post.entry));
     let group = ROW_GROUPS.includes(asked) ? asked : undefined;
     if (asked !== undefined && asked !== '' && !group) ctx.warn(`a list of rows groups its rows by ${ROW_GROUPS.join(' or ')}, and it was given group="${asked}": it draws them ungrouped`);
-    if (group === 'year' && !yearsTogether(dates)) {
+    if (group === 'year' && !yearsTogether(dates, ctx.timeZone)) {
       ctx.warn('a list of rows with group="year" groups its rows only where it is ordered by date, so that each year stands together, and this one is not: it draws them ungrouped');
       group = undefined;
     }
-    return root(rowsHtml(teasers, { dates, pictures, words: ctx.words, group }), pagerHtml(pager));
+    return root(rowsHtml(teasers, { dates, pictures, words: ctx.words, group, timeZone: ctx.timeZone }), pagerHtml(pager));
   }
   const taxonomies = name === 'filtered' ? filterRowsOf(options.filters, settled).taxonomies : [];
   const pictures = teaserPictures(ctx.design.resolved, name, posts.length, ratiosOf(), { place, number: one ? 1 : undefined });
