@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Export for AI names every icon as the component set does, the name `iconHtml()` draws: `triangle-alert`, `linkedin`, `facebook`, `youtube`, `instagram` and `spotify`, where it named the icon sets' own files, `triangle-exclamation-point` and `brand-linkedin` and the like. The archive holds each icon's file under that name, by its set's address pattern; `DESIGN.md` written alone links each icon to its set's upstream file. The library's names, `iconHtml()` and the components are unchanged. The assistant's choices, which the owner may veto: every icon has a link of its own, not only those whose names differ, and `DESIGN.md` alone no longer points at Lucide's release ZIP, whose files go by the set's names (#6).
+
 ## [0.22.1] – 2026-12-02
 
 ### Fixed
