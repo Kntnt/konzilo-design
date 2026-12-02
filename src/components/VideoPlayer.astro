@@ -17,6 +17,6 @@ if (!/^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(aspectRatio) || aspectRatio.spl
     {tracks.map((track) => <track kind="captions" src={track.src} srclang={track.language} label={track.label} default={track.default} />)}
     {sources[0] && <a href={sources[0].src}>{title}</a>}
   </video>
-  {poster && <img class="kn-video-poster" src={poster} alt="" style={{ '--kn-video-ratio': aspectRatio }} data-konzilo-print />}
-  {sources[0] && <a class="kn-video-address" href={sources[0].src} data-konzilo-print>{title}</a>}
+  {poster && <img class="kn-video-poster" src={poster} alt="" style={{ '--kn-video-ratio': aspectRatio }} />}
+  {sources[0] && <a class="kn-video-address" href={sources[0].src}>{title}</a>}
 </Figure>

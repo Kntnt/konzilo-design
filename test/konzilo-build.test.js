@@ -782,6 +782,21 @@ before(async () => {
     '<html lang="en"><head><meta charset="utf-8"><title>{page.data.title}</title></head><body><main><PageBody><Body post={page}><Content /></Body></PageBody></main></body></html>',
     '',
   ].join('\n'));
+  // A page of the site's own with a Video Player and a link to another site (issue #46): the core numbers both, as on
+  // any page, though the player writes a poster and a link to its file for paper.
+  write('src/pages/walk.astro', [
+    '---',
+    "import VideoPlayer from '@kntnt/konzilo-design/components/VideoPlayer.astro';",
+    "import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';",
+    "import { designPage } from '@kntnt/konzilo-design/design-props';",
+    "import design from '../../design/site.design.json';",
+    "import '@kntnt/konzilo-design/components.css';",
+    '',
+    "designPage(Astro, { design, title: 'A garden walk' });",
+    '---',
+    '<html lang="en"><head><meta charset="utf-8"><title>A garden walk</title></head><body><main><PageBody title={false}><p>Read <a href="https://example.org/guide/">the guide</a>.</p><VideoPlayer title="A garden walk" poster="/walk.webp" sources={[{ src: \'/media/walk.webm\', type: \'video/webm\' }]} /></PageBody></main></body></html>',
+    '',
+  ].join('\n'));
   write('src/components/Note.astro', '---\n// A component of the site\'s own: a note, its label as its slot.\n---\n<p class="site-note"><slot /></p>\n');
   write('src/components/TermPage.astro', [
     '---',
@@ -1938,4 +1953,22 @@ test('in a designed site built by the core, a list with pages prints its line an
   } finally {
     await server.close();
   }
+});
+
+// A Video Player's poster and link for paper are the design's own, not what the core writes for paper: the core numbers
+// the page's links and closes its main content with their addresses, the video's file among them, and gives the page
+// its rule, on a page that holds one (issue #46; the core's docs/site-design.md, Printing).
+test('in a site built by the core, a page with a Video Player prints its links\' notes, the list of addresses and the core\'s rule', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/walk/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const html = readFileSync(join(site, 'dist/walk/index.html'), 'utf8');
+  assert.match(html, /<style>@media not print\{\.konzilo-link-note,/, 'the core\'s rule');
+  assert.match(html, /<a href="https:\/\/example\.org\/guide\/">the guide<\/a><span class="konzilo-link-note" data-konzilo-print>\[1\]<\/span>/, 'the outside link\'s number');
+  assert.match(html, /<a class="kn-video-address" href="\/media\/walk\.webm"[^>]*>A garden walk<\/a><span class="konzilo-link-note" data-konzilo-print>\[2\]<\/span>/, 'the video\'s link\'s number');
+  const notes = /<div class="konzilo-link-notes" data-konzilo-print>([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
+  assert.match(notes, /\[1\]<\/span> https:\/\/example\.org\/guide\/</, 'the outside address in the list');
+  assert.match(notes, /\[2\]<\/span> https:\/\/www\.example\.com\/media\/walk\.webm</, 'the video\'s address in the list, once');
+  assert.equal(notes.match(/walk\.webm/g).length, 1, 'the video\'s address once');
 });
