@@ -193,8 +193,9 @@ test('a logo keeps its alternative text and its link, stays visible in forced co
     const tab = await open(browser, 'light', { body: list('page') + list('inverse') });
     assert.deepEqual(await tab.locator('#list-page').getByRole('img').evaluateAll((images) => images.map((image) => image.alt)), ['Black', 'Clear', 'Wide', 'Banner', 'Photo'], `${name}: each named by its alternative text`);
     assert.equal(await tab.locator('#list-page').getByRole('link', { name: 'Clear' }).count(), 1, `${name}: a logo that is a link is named by its picture`);
-    const text = await drawn(tab.locator('#list-inverse .swatch'));
+    // On paper a dark band takes the page's light colours (issue #46), and the logo the text's colour there.
     await tab.emulateMedia({ media: 'print' });
+    const text = await drawn(tab.locator('#list-inverse .swatch'));
     const printed = await tab.$eval('#list-inverse .kn-logo', (one) => { const style = getComputedStyle(one, '::before'); return style.printColorAdjust ?? style.webkitPrintColorAdjust; });
     assert.equal(printed, 'exact', `${name}: the fill prints`);
     assert.ok(near(await drawn(tab.locator('#list-inverse .kn-logo').first()), text), `${name}: in print`);
@@ -236,8 +237,8 @@ test('a hero\'s logo and a list of logos drawn in colours of their own, over the
       }
     }
     if (colors === 'one' && mode === 'light') {
-      const text = await drawn(tab.locator('#list-inverse-one .swatch'));
       await tab.emulateMedia({ media: 'print' });
+      const text = await drawn(tab.locator('#list-inverse-one .swatch'));
       const printed = await tab.$eval('#list-inverse-one .kn-logo', (one) => { const style = getComputedStyle(one, '::before'); return style.printColorAdjust ?? style.webkitPrintColorAdjust; });
       assert.equal(printed, 'exact', `design own, ${name}: the fill of a list in one colour prints`);
       assert.ok(near(await drawn(tab.locator('#list-inverse-one .kn-logo').first()), text), `design own, ${name}: in print`);

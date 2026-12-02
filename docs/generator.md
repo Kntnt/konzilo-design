@@ -201,6 +201,9 @@ the body size. `--kn-type-window` is how far the window has come, from 0 to 1, a
 `type-scale`, and keeps its clamps. Two breakpoints on one width make a step at that
 width: `size.css` and `--kn-type-window` run over its last pixel, so the wide values hold
 from that width on.
+On paper (issue #46) a `@media print` block on `:root` sets each size to its clamp's
+smaller end, `size.min`, and one inside the `@supports` block sets `--kn-type-window: 0`,
+so every size is its size at the narrow Breakpoint on any sheet (components.md, Print).
 
 All numeric resolved lengths are pixels at the default browser setting, including
 layout and radii; durations are milliseconds and tracking is in em. Fluid values
@@ -416,6 +419,11 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   current mode's is `initial`, giving its fallback, and the other is empty, giving nothing. No Surface
   written for its ground depends on style queries or `if()`. Shadow geometry is shared; only the ink and
   alpha differ by mode. Each block declares its kind first, `--kn-surface-kind`, which inherits.
+- **On paper** (issue #46; components.md, Print): a last `@media print` block turns every
+  `[data-kn-mode="dark"]`, and a header the page starts under on such a first band, to light Mode, and
+  gives every Surface whose light Mode is dark, and a header the page starts under on one, the page's own
+  block, its kind and its `background` and `color` left out, with `--kn-scrim: transparent` and
+  `background: none`. It sets no `print-color-adjust`.
 - **A part on a ground of its own kind** (2026-11-12, the assistant's choice; plates.md, A plate finds its
   ground): for each kind on which a part the design puts on a plate takes another, as `surfaceOf` gives it,
   the emitter writes inside `@container style(--kn-surface-kind: <kind>)` a rule for those parts with that

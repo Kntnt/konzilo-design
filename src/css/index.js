@@ -33,6 +33,22 @@ function scaleCurve(r) {
   --kn-type-body-size: calc(${rem(body.min)} + ${rem(body.max - body.min)} * var(--kn-type-window));
 ${sizes.join('\n')}
 }
+@media print {
+  :root { --kn-type-window: 0; }
+}
+}
+`;
+}
+
+// On paper every size of the type scale is its size at the scale's narrow Breakpoint, whatever the sheet and its margins
+// (issue #46): the clamp()'s smaller end here, and the window of scaleCurve()'s formula at its start there, so a design
+// prints at its own narrow sizes and what reads the type scale follows.
+function printedType(r) {
+  const sizes = Object.entries(r.type).map(([name, { size }]) => `  --kn-type-${name}-size: ${rem(size.min)};`);
+  return `@media print {
+:root {
+${sizes.join('\n')}
+}
 }
 `;
 }
@@ -106,7 +122,7 @@ export function coreCss(r) {
 :root {
 ${lines.join('\n')}
 }
-${scaleCurve(r)}${staged}${readingColumns(r)}
+${printedType(r)}${scaleCurve(r)}${staged}${readingColumns(r)}
 /* Declared on each Surface, so a site's own first-heading colour can read that Surface's roles. */
 [data-kn-surface] { --kn-text-heading-1: var(--kn-${r['heading-1-color'] === 'accent' ? 'accent' : 'text'}); }
 

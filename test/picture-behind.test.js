@@ -466,7 +466,8 @@ test('in print a picture behind a band\'s text stands whole above all of it, wit
         assert.ok(distance <= LIMIT, `${label}: the picture is drawn ${distance.toFixed(2)} levels from itself alone`);
         // The page's colours, every role, in its scheme, and the header's that the page starts under with them.
         assert.equal(seen.heading, seen.page.color, `${label}: the heading in the page's text colour`);
-        assert.equal(seen.colours.background, seen.page.background, `${label}: on the page's background`);
+        // On the page's background, or none of its own where the band's Surface is dark (issue #46).
+        assert.ok([seen.page.background, 'rgba(0, 0, 0, 0)'].includes(seen.colours.background), `${label}: on the page's background, not ${seen.colours.background}`);
         assert.ok(contrast(hex(seen.heading), hex(seen.page.background)) >= ROLE_TARGETS.text, `${label}: at the design's contrast`);
         assert.deepEqual([seen.colours.scheme, seen.colours.roles], [seen.page.scheme, seen.page.roles], `${label}: every role the page's`);
         assert.deepEqual([seen.headerColours.color, seen.headerColours.roles], [seen.page.color, seen.page.roles], `${label}: the header in the page's colours`);
@@ -512,7 +513,7 @@ test('in print a card\'s picture behind its text stands above it, 16:9 of the ca
           // Nor the Surface's own under the picture, a background a browser prints with backgrounds.
           assert.equal(image, 'none', `${which}: no scrim under the picture either`);
           assert.equal(heading, seen.page.color, `${which}: the heading in the page's text colour`);
-          assert.equal(background, seen.page.background, `${which}: on the page's background`);
+          assert.ok([seen.page.background, 'rgba(0, 0, 0, 0)'].includes(background), `${which}: on the page's background, not ${background}`);
           assert.ok(contrast(hex(heading), hex(seen.page.background)) >= ROLE_TARGETS.text, `${which}: at the design's contrast`);
           assert.deepEqual(roles, seen.page.roles, `${which}: every role the page's`);
           const distance = await bare(tab, `.kn-cards > .kn-card:nth-child(${i + 1}) > .kn-card-picture`, 12);
@@ -526,10 +527,10 @@ test('in print a card\'s picture behind its text stands above it, 16:9 of the ca
   }
 });
 
-// A card with its picture behind, in a band of another colour, prints in that band's colours, as an ordinary card there
-// does: with backgrounds printed, the page's dark text would stand on the band's dark background (the assistant's reading
-// of #43's "in the page's colours", awaiting the owner; konzilo.md, A band's picture).
-test('in print a card\'s picture behind its text in a band of another colour leaves the card in the band\'s colours, as an ordinary card there, in both modes', { timeout: 300000 }, async () => {
+// A card with its picture behind, in a dark band, prints in the page's light colours, as the band itself and an ordinary
+// card there do, none with a background of its own, so that whether or not backgrounds print, the text is dark on the
+// paper (issue #46; konzilo.md, A band's picture).
+test('in print a card\'s picture behind its text in a dark band leaves the card in the page\'s colours, as the band and an ordinary card there, in both modes', { timeout: 300000 }, async () => {
   for (const [name, browser] of browsers) {
     const tab = await browser.newPage({ viewport: SHEET });
     try {
@@ -553,14 +554,14 @@ test('in print a card\'s picture behind its text in a band of another colour lea
         }, ROLES);
         assert.equal(seen.behind.length, 3, label);
         assert.equal(seen.ordinary.length, 1, label);
-        assert.notEqual(seen.band.background, seen.page.background, `${label}: the band is of another colour than the page`);
+        assert.deepEqual([seen.band.color, seen.band.background, seen.band.roles], [seen.page.color, 'rgba(0, 0, 0, 0)', seen.page.roles], `${label}: the band in the page's colours, with no background`);
         for (const [i, card] of seen.behind.entries()) {
           const which = `${label}, card ${i + 1}`;
-          assert.equal(card.heading, seen.band.color, `${which}: the heading in the band's text colour`);
+          assert.equal(card.heading, seen.page.color, `${which}: the heading in the page's text colour`);
           assert.equal(card.heading, seen.ordinary[0], `${which}: as an ordinary card's heading in the band`);
-          assert.equal(card.background, seen.band.background, `${which}: on the band's background`);
-          assert.ok(contrast(hex(card.heading), hex(seen.band.background)) >= ROLE_TARGETS.text, `${which}: at the design's contrast`);
-          assert.deepEqual([card.scheme, card.roles], [seen.band.scheme, seen.band.roles], `${which}: every role the band's`);
+          assert.equal(card.background, 'rgba(0, 0, 0, 0)', `${which}: no background of its own`);
+          assert.ok(contrast(hex(card.heading), hex(seen.page.background)) >= ROLE_TARGETS.text, `${which}: at the design's contrast`);
+          assert.deepEqual([card.scheme, card.roles], [seen.page.scheme, seen.page.roles], `${which}: every role the page's`);
         }
       }
     } finally {

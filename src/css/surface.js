@@ -100,5 +100,23 @@ export function surfaceCss(surfaces) {
     blocks.push(`${footerGround(kind)} {\n  --kn-shadow-page: ${shadowPair(light.shadow.page, dark.shadow.page, choose)};\n}`);
   }
   blocks.push(`@container style(--kn-header-clear: 1) {\n${clear.join('\n\n')}\n}`);
+  blocks.push(printed(surfaces, own.page));
   return blocks.join('\n\n');
+}
+
+// On paper a page is in its light Mode, whatever Mode it or a part of it has on screen, and a Surface dark in light Mode
+// takes everything the page's own block declares, which in light Mode are its light colours, with no background of its
+// own, so a page prints the same in every engine and with or without backgrounds, and no light text stands on paper the
+// reader did not ask to print (issue #46). A header the page starts under, which takes its first band's Mode and colours
+// (`clear`), takes the page's too. No background is forced onto the paper: nothing here sets print-color-adjust.
+function printed(surfaces, page) {
+  const lines = [...page.filter((line) => !/^ {2}(?:background|color):/.test(line)), '  --kn-scrim: transparent;', '  background: none;'];
+  const dark = Object.keys(surfaces).filter((kind) => surfaces[kind].light.polarity === 'dark');
+  const light = [':where([data-kn-mode="dark"])', firstBand('[data-kn-mode="dark"]')];
+  const rules = [`${light.join(',\n')} {\n  --kn-mode: light;\n  color-scheme: light;\n${switches.light}\n}`];
+  if (dark.length) {
+    const selectors = dark.flatMap((kind) => [`[data-kn-surface="${kind}"]`, firstBand(`[data-kn-surface="${kind}"]`)]);
+    rules.push(`${selectors.join(',\n')} {\n${lines.join('\n')}\n}`);
+  }
+  return `@media print {\n${rules.join('\n\n')}\n}`;
 }
