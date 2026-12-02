@@ -771,6 +771,12 @@ function setRole(key, value) {
 function setAxis(tag, value) {
   if (tag === 'wght') return setRole('weight', value);
   if (tag === 'spacing') return setRole('letter-spacing', value);
+  // No change is no key, so a design brought back to where it was keeps its Fingerprint.
+  if (tag === 'line-height') {
+    const shift = Math.round(value * 100) / 100;
+    if (shift) return setRole('line-height-shift', shift);
+    return resetAxis(tag);
+  }
   const roles = (model.inputs.type.roles ??= {});
   ((roles[ui.role] ??= {}).axes ??= {})[tag] = value;
 }
@@ -779,6 +785,7 @@ function resetAxis(tag) {
   if (!settings) return;
   if (tag === 'wght') delete settings.weight;
   else if (tag === 'spacing') delete settings['letter-spacing'];
+  else if (tag === 'line-height') delete settings['line-height-shift'];
   else if (settings.axes) {
     delete settings.axes[tag];
     if (!Object.keys(settings.axes).length) delete settings.axes;
@@ -789,8 +796,26 @@ const isSet = (tag) => {
   const settings = model.inputs.type.roles?.[ui.role];
   if (tag === 'wght') return settings?.weight !== undefined;
   if (tag === 'spacing') return settings?.['letter-spacing'] !== undefined;
+  if (tag === 'line-height') return settings?.['line-height-shift'] !== undefined;
   return settings?.axes?.[tag] !== undefined;
 };
+// The line-height shift a role has: its own, or for the first heading the role it follows where it has none.
+function shiftOf(role) {
+  const { roles = {}, 'heading-1-role': follows } = model.inputs.type;
+  const own = roles[role]?.['line-height-shift'];
+  if (own !== undefined || role !== 'heading-1') return own ?? 0;
+  return roles[follows === 'display' ? 'display' : 'heading']?.['line-height-shift'] ?? 0;
+}
+// The styles a role sets, each with its name, the headings below the first as one, since they move as one.
+const STYLES_OF_ROLE = {
+  main: [['body', 'Body'], ['lead', 'Lead'], ['small', 'Small']],
+  heading: [['heading-2', 'Headings 2–6']],
+  'heading-1': [['heading-1', 'First heading']],
+  display: [['display', 'Display']],
+  label: [['label', 'Labels']],
+  monospace: [['mono', 'Code']],
+};
+const signed = (value) => (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(value).toFixed(2);
 function showRole() {
   for (const tab of form.querySelectorAll('[data-role-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.roleTab === ui.role));
   for (const row of form.querySelectorAll('[data-role-row]')) row.hidden = row.dataset.roleRow !== ui.role;
@@ -819,6 +844,7 @@ function writeAxes(resolved) {
   const valueOfAxis = (tag) => {
     if (tag === 'wght') return recipe.weight;
     if (tag === 'spacing') return recipe['letter-spacing'];
+    if (tag === 'line-height') return shiftOf(ui.role);
     if (tag === 'wdth') return recipe.stretch ?? face.axes.wdth[1];
     return recipe.variation?.[tag] ?? (tag === 'opsz' ? recipe.size.max : face.axes[tag][1]);
   };
@@ -827,9 +853,10 @@ function writeAxes(resolved) {
     const value = valueOfAxis(tag);
     if (!control.matches(':active')) control.value = String(value);
     const shown = host.querySelector(`[data-axis-reset="${tag}"]`);
-    shown.textContent = tag === 'opsz' && recipe.variation?.opsz === undefined ? 'Auto' : tag === 'spacing' ? Number(value).toFixed(3) : String(Math.round(value * 100) / 100);
+    shown.textContent = tag === 'opsz' && recipe.variation?.opsz === undefined ? 'Auto' : tag === 'spacing' ? Number(value).toFixed(3) : tag === 'line-height' ? signed(value) : String(Math.round(value * 100) / 100);
     shown.toggleAttribute('data-changed', isSet(tag));
   }
+  host.querySelector('[data-line-heights]').textContent = STYLES_OF_ROLE[ui.role].map(([style, name]) => `${name} ${resolved.type[style]['line-height']}`).join(' · ');
   const features = recipe.features?.value ?? '';
   for (const box of host.querySelectorAll('[data-set]')) box.checked = features.includes(`"${box.dataset.set}"`);
   const specimen = form.querySelector('[data-specimen]');

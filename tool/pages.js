@@ -321,16 +321,18 @@ export const tipOnce = (key, text) => {
   if (!once.has(key)) once.set(key, tip(text));
   return once.get(key);
 };
-function axisSlider(key, name, help, min, max, step) {
+function axisSlider(key, name, help, min, max, step, below = '') {
   return `<label class="slider ui">
     <span class="slider-label">${escapeHtml(name)}</span>
     <button type="button" class="slider-value figures axis-reset" data-axis-reset="${key}" ${tipOnce('reset', 'Click to go back to the default.')}></button>
     <span class="slider-track"></span>
     <input type="range" data-axis="${key}" min="${min}" max="${max}" step="${step}" aria-label="${escapeHtml(name)}" ${tipOnce(key, help)}>
+    ${below}
   </label>`;
 }
 const axisStep = (tag, min, max) => (tag === 'wght' ? 10 : max - min <= 2 ? 0.01 : max - min <= 30 ? 0.5 : 1);
-// The controls of a role: one slider per axis its typeface has, the spacing, and its alternate letters.
+// The controls of a role: one slider per axis its typeface has, the spacing, the line height, and its alternate letters.
+// The line height moves every style the role serves by one amount, so below it stand the line heights that gives.
 export function axesMarkup(face) {
   const axes = face?.axes ?? { wght: [100, 400, 900] };
   const tags = Object.keys(axes).sort((a, b) => AXIS_ORDER.indexOf(a) - AXIS_ORDER.indexOf(b));
@@ -340,13 +342,14 @@ export function axesMarkup(face) {
     return axisSlider(tag, name, help, min, max, axisStep(tag, min, max));
   }).join('');
   const spacing = axisSlider('spacing', 'Letter spacing', 'The space between the letters, in parts of the text size.', -0.1, 0.3, 0.005);
+  const lineHeight = axisSlider('line-height', 'Line height', 'More or less space between the lines, added to the line height of every text this role sets, each keeping its own. Never below 1.', -0.2, 0.3, 0.05, '<span class="slider-ends" data-line-heights></span>');
   const sets = face?.sets?.length
     ? `<fieldset class="axis-sets ui"><legend>Alternate letters</legend>${face.sets.map(([set, name]) => {
         const help = tipOnce('alternate', 'Swaps these letters for the typeface’s own alternate forms. Off, it keeps its usual ones.');
         return `<label ${help}><input type="checkbox" data-set="${set}" ${help}>${escapeHtml(name || set)}</label>`;
       }).join('')}</fieldset>`
     : '';
-  return `<div class="fields two">${sliders}${spacing}</div>${sets}`;
+  return `<div class="fields two">${sliders}${spacing}${lineHeight}</div>${sets}`;
 }
 function mainTypeface(copy) {
   return `${head('main-typeface', copy)}
