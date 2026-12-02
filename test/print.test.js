@@ -20,6 +20,7 @@ import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { pageContext } from '../src/directives/render/context.js';
 import { presentationHtml } from '../src/presentations/teasers.js';
+import { oneColor } from '../src/components/one-color.js';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const read = (path) => readFileSync(here(path), 'utf8');
@@ -230,6 +231,32 @@ async function printPage(resolved, mode) {
   return `<!doctype html><html lang="en" data-kn-mode="${mode}"><head><meta charset="utf-8"><title>Print</title><style>${css}</style><style>${CORE_RULE}</style><style>${SITE_RULE}</style></head><body>${body}</body></html>`;
 }
 
+// What draws content by a background, which must print with backgrounds off, each on a sheet of its own: a One-colour
+// picture on the page and in a dark band, a white shape, so that only its fill in the text colour inks the sheet, and a formula's enclosure as the core's Temml writes `\cancel{\phantom{MMMM}}`,
+// whose stroke Chromium draws by a background, and whose phantom has no ink of its own.
+const picture = (shape) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10">${shape}</svg>`)}`;
+const oneColorOf = (src) => {
+  const { class: className, style } = oneColor(src);
+  return `<div class="${className}" style="${style.replace(/"/g, '&quot;')}; inline-size: 12rem"><img src="${src}" alt="" width="192" height="192" style="display: block; inline-size: 100%; block-size: auto"></div>`;
+};
+const ONE_COLOR = oneColorOf(picture('<circle cx="5" cy="5" r="4" fill="#fff"/>'));
+// A picture with no transparency, as a photo, which is drawn as it is (one-color.css): a light one, so that a fill drawn
+// over it would show as ink.
+const OPAQUE = oneColorOf(picture('<rect width="10" height="10" fill="#ff0"/>'));
+const CANCEL = '<p style="font-size: 4rem"><math><mrow><menclose notation="updiagonalstrike"><mphantom><mi>MMMM</mi></mphantom><mrow class="tml-cancel upstrike"></mrow></menclose></mrow></math></p>';
+const INKED = ['a One-colour picture', 'a One-colour picture in a dark band', "a formula's enclosure"];
+async function inkPage(resolved, mode) {
+  const css = [coreCss(resolved), await componentsCss(), read('../src/konzilo/konzilo.css')].join('\n');
+  const sheet = (html) => `<div style="break-before: page">${html}</div>`;
+  const main = [
+    await render('Band', {}, { default: ONE_COLOR }),
+    sheet(await render('Band', { surface: 'inverse' }, { default: ONE_COLOR })),
+    sheet(await render('Band', {}, { default: CANCEL })),
+    sheet(await render('Band', {}, { default: OPAQUE })),
+  ].join('');
+  return `<!doctype html><html lang="en" data-kn-mode="${mode}"><head><meta charset="utf-8"><title>Ink</title><style>${css}</style></head><body>${await render('Page', {}, { default: main })}</body></html>`;
+}
+
 let server;
 const browsers = [];
 before(async () => {
@@ -237,6 +264,7 @@ before(async () => {
   for (const mode of MODES) {
     pages.set(`/print-${mode}.html`, await printPage(derive(defaultInputs()), mode));
     pages.set(`/scale-${mode}.html`, await printPage(derive(OTHER_SCALE), mode));
+    pages.set(`/ink-${mode}.html`, await inkPage(derive(defaultInputs()), mode));
   }
   server = await serve(fileURLToPath(new URL('../presentation/pictures/', import.meta.url)), { pages });
   for (const [name, type] of BROWSERS) browsers.push([name, await type.launch()]);
@@ -530,6 +558,56 @@ test('Chromium\'s PDF on A4 and Letter, with either margin and with or without b
         }
         t.diagnostic(`${label}: ${lines.length} lines on ${lines.at(-1).page} sheets`);
       }
+    }
+  } finally {
+    await tab.close();
+    await viewer.close();
+  }
+});
+
+// The ink on each sheet of a PDF as pdf.js draws it at twice the size: the number of its pixels darker than mid-grey.
+async function inkOf(viewer, pdf) {
+  const tab = await viewer.newPage({ viewport: { width: 1000, height: 1300 } });
+  try {
+    await tab.route('**/sheet.pdf', (route) => route.fulfill({ body: pdf, contentType: 'application/pdf' }));
+    await tab.goto('http://sheet.test/sheet.pdf');
+    await tab.waitForFunction(() => window.PDFViewerApplication?.pdfDocument);
+    return await tab.evaluate(async () => {
+      const documentOf = window.PDFViewerApplication.pdfDocument;
+      const sheets = [];
+      for (let number = 1; number <= documentOf.numPages; number++) {
+        const page = await documentOf.getPage(number);
+        const viewport = page.getViewport({ scale: 2 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        await page.render({ canvasContext: context, viewport }).promise;
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+        let dark = 0;
+        for (let i = 0; i < data.length; i += 4) if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] < 128) dark += 1;
+        sheets.push(dark);
+      }
+      return sheets;
+    });
+  } finally {
+    await tab.close();
+  }
+}
+
+test('Chromium\'s PDF without backgrounds prints a One-colour picture in one colour, in a dark band too, and a formula\'s enclosure, which draw by a background', { timeout: 300000, skip: !BROWSERS.some(([name]) => name === 'chromium') || !existsSync(firefox.executablePath()) }, async () => {
+  const [, maker] = browsers.find(([name]) => name === 'chromium');
+  const viewer = await firefox.launch({ firefoxUserPrefs: { 'pdfjs.disabled': false } });
+  const tab = await maker.newPage();
+  try {
+    for (const mode of MODES) {
+      await tab.goto(`${server.origin}/ink-${mode}.html`);
+      const sheets = await inkOf(viewer, await tab.pdf({ format: 'A4', printBackground: false }));
+      assert.equal(sheets.length, INKED.length + 1, `${mode} mode: a sheet for each`);
+      // The circle, 12rem across at twice the size, is some 40,000 pixels; the stroke some 2,000.
+      INKED.forEach((name, i) => assert.ok(sheets[i] > 1000, `${mode} mode: ${name} prints ${sheets[i]} dark pixels`));
+      // And a picture with no transparency prints as itself, with no fill over it.
+      assert.ok(sheets[INKED.length] < 100, `${mode} mode: a One-colour picture with no transparency prints ${sheets[INKED.length]} dark pixels`);
     }
   } finally {
     await tab.close();

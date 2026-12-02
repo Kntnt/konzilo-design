@@ -47,6 +47,13 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  /* Chromium's PDF draws an <img> without its mask, so on paper the picture would cover the fill below it. There the
+     fill stands above the picture: where the picture has transparency the fill covers it in its shape, and where it has
+     none the fill is nothing and the picture shows (the assistant's choice, issue #46). */
+  @media print {
+    .kn-one-color { isolation: isolate; }
+    .kn-one-color::before { z-index: 1; }
+  }
   @media (forced-colors: active) {
     .kn-one-color::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; background-color: currentColor; }
   }
