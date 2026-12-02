@@ -7,7 +7,7 @@ import { emitCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { backUp } from '../src/cli/backup.js';
 
-const usage = 'Usage: konzilo-design resolve <file> | css <file> [-o out.css] | check <file> | components-css [-o out.css] | fonts <file> [-o folder] | logos <file> [-o folder] | tool <file> [--port N] [--no-open] | tool --status | tool --stop [<file>] | presentation <file> [-o out.zip] | design-md <file> [-o out.zip|out.md]';
+const usage = 'Usage: konzilo-design resolve <file> | css <file> [-o out.css] | check <file> | components-css [-o out.css] | fonts <file> [-o folder] | logos <file> [-o folder] | tool <file> [--port N] [--no-open] | tool --status | tool --stop [<file>] | presentation <file> [-o out.zip] | design-md <file> [-o out.zip|out.md] | wire <site> [--no-install]';
 
 // The package a site installs leaves the tool and the presentation out: they run from the design system's repository.
 async function fromRepository(path, command) {
@@ -62,6 +62,11 @@ try {
     if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
     const { writeDesignMd } = await fromRepository('../tool/design-md.js', 'design-md');
     process.stdout.write(`${await writeDesignMd(path, args[1])}\n`);
+  } else if (command === 'wire') {
+    const install = !args.includes('--no-install');
+    if (!path || path.startsWith('-') || args.some((arg) => arg !== '--no-install')) throw new Error(usage);
+    const { wireSite } = await fromRepository('../wire/index.js', 'wire');
+    process.stdout.write(`${(await wireSite(path, { install })).join('\n')}\n`);
   } else if (command === 'fonts') {
     if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
     const [{ copyFonts }, { MATH }] = await Promise.all([import('../src/konzilo/fonts.js'), import('../src/fonts/catalog.js')]);

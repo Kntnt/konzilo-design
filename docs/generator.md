@@ -70,7 +70,7 @@ const liveCss = coreCss(preview);
   at `resolve` and consumer boundaries.
 
 The CLI supports `resolve <file>`, `css <file> [-o out.css]`, `check <file>`,
-`fonts <file> [-o folder]`, `logos <file> [-o folder]` and `components-css [-o out.css]`. The last flattens `src/components/index.css`
+`fonts <file> [-o folder]`, `logos <file> [-o folder]`, `components-css [-o out.css]` and, from this repository alone, `wire <site> [--no-install]`, which wires a Konzilo site that the core's `new-site` has just made to a design file (docs/spec/konzilo.md, How a site takes its design). `components-css` flattens `src/components/index.css`
 into one stylesheet without imports, for plain HTML.
 Resolve writes a complete result into the same file, preserving its inputs and
 presentation identity, and its format, or this version's where it has none, save that each

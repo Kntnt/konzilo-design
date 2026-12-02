@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `konzilo-design wire <site> [--no-install]`, run from this repository, wires a site the Konzilo core's `new-site` has just made to a design file by one command: the package packed into the site's `vendor/`, pinned there and installed; the site's `design/site.design.json`, or a new design with the design tool's defaults where it has none, which its last lines name with the command that opens it in the tool; the design's fonts and the formulas' font in `design/fonts/` and its logos in `public/logos/`; `fromDesign`, `DESIGN_DIRECTIVES` beside the site's own form and `DESIGN_PRESENTATIONS` in its configuration; the declarations, the directives among each type's elements and the package's presentations in its site description, in place of the template's `list` and `cards`; and a thin layout of Page, Header and Footer and templates that place the package's page parts, the template's styles and the components nothing uses any more removed. It refuses a site it already wired, and a site whose files are not as the template of Konzilo 0.21.0 has them, naming each such file and writing nothing. What it wrote is the site's own from then on; a release that needs a change there says so here, under *Wired sites*. `docs/spec/konzilo.md`, *How a site takes its design*, says what it writes and the assistant's choices, which the owner may veto: it runs from the repository rather than from the installed package; it runs `npm install` itself; the frame's logos are the design's and its name the site's title; which footer cell holds what; and how the report, the canvas and the start page are drawn (#18).
+- `languageProps(switcher)` in `design-props` gives the core's `languageSwitcher()` in the shape Header's `languages` takes, so a layout writes no adapter of its own (#18).
+
 ### Changed
 
+- An `<address>` in the footer stands upright, as the cell's other text, such as the publisher's details a wired site gives in a slot (#18).
 - The Export for AI names every icon as the component set does, the name `iconHtml()` draws: `triangle-alert`, `linkedin`, `facebook`, `youtube`, `instagram` and `spotify`, where it named the icon sets' own files, `triangle-exclamation-point` and `brand-linkedin` and the like. The archive holds each icon's file under that name, by its set's address pattern; `DESIGN.md` written alone links each icon to its set's upstream file. The library's names, `iconHtml()` and the components are unchanged. The assistant's choices, which the owner may veto: every icon has a link of its own, not only those whose names differ, and `DESIGN.md` alone no longer points at Lucide's release ZIP, whose files go by the set's names (#6).
 
 ## [0.22.1] – 2026-12-02
