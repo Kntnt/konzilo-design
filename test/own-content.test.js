@@ -12,6 +12,7 @@ import { chromium, firefox } from 'playwright-core';
 import { parseMenu, menuText, parseList, parseText, parseNetworks, parseOwn, ownText, setOwn, ownValue, outlineText, OWN_FOOTER_CELLS } from '../tool/logic.js';
 import { footerProps, headerProps, menuOf } from '../presentation/src/frame.js';
 import { menu as sampleMenu, footer as sampleFooter } from '../presentation/src/samples.js';
+import { LINK, linkMarkdown } from '../presentation/src/links.js';
 import { resolve, validateDesignFile, fingerprint } from '../src/generator/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { coreCss } from '../src/css/index.js';
@@ -223,6 +224,10 @@ test('a text cell\'s words carry a link written [words](address) to an accepted 
     '[x](JavaScript:alert)',
     '[x](data:text/html,hi)',
     '[x](//lantern.invalid/)',
+    // A backslash is a slash to a browser in a web address, so each of these leaves the page's host too.
+    '[x](/\\lantern.invalid/)',
+    '[x](\\\\lantern.invalid/)',
+    '[x](\\/lantern.invalid/)',
     '[x](\u0001javascript:alert)',
     '[unclosed](',
     '[no address]()',
@@ -243,6 +248,25 @@ test('a text cell\'s words carry a link written [words](address) to an accepted 
   // The sample's words for each text cell hold a link, so the field's grey text shows how one is written.
   for (const words of [sampleFooter.upper.a2, sampleFooter.lower.a1, sampleFooter.lower.b1]) assert.match(words, /\[[^\]]+\]\([^)]+\)/);
   assert.match(footerProps(settings.footer, { name: 'A' }, settings.header).upper.cells.a2.content, /<a href="[^"]+">[^<]+<\/a>/);
+});
+
+test('a link is written [words](address) by the module that reads it, its words without brackets and its address encoded as UTF-8', () => {
+  assert.equal(linkMarkdown(' Read  our\nterms ', ' /terms/ '), '[Read our terms](/terms/)');
+  assert.equal(linkMarkdown('mail [us]', 'mailto:x@example.org'), '[mail us](mailto:x@example.org)');
+  // A space, a control character or a round bracket would end the address, so each is written as its UTF-8 bytes.
+  assert.equal(linkMarkdown('odd', '/a b(c)'), '[odd](/a%20b%28c%29)');
+  for (const [href, address] of [['/our terms/', '/our%C2%A0terms/'], ['/a b', '/a%E2%80%A8b'], ['/a　b', '/a%E3%80%80b']]) {
+    const written = linkMarkdown('terms', href);
+    assert.equal(written, `[terms](${address})`, JSON.stringify(href));
+    assert.equal(decodeURIComponent(address), href, 'the address reads back as it was');
+  }
+  // What makes no link gives null: no words, no address, or one not accepted.
+  for (const [words, href] of [['', '/x'], ['x', ''], ['x', 'javascript:alert(1)'], ['x', '//host/'], ['x', '/\\host/'], ['x', '\\\\host'], ['x', '\\/host']]) {
+    assert.equal(linkMarkdown(words, href), null, `${words} ${href}`);
+  }
+  // What it writes, the reader reads back as one link to the same address.
+  const written = linkMarkdown('terms', '/our terms/');
+  assert.deepEqual([...written.matchAll(LINK)].map((match) => [match[1], match[2]]), [['terms', '/our%C2%A0terms/']]);
 });
 
 test('the header\'s call to action is the design\'s own where it has one, its words and its address each, and none where the design shows none', () => {
@@ -496,6 +520,15 @@ test('a footer text field tells how a link is written, takes a pasted link in th
     }), true);
     assert.equal(await field('footer.lower.b1').inputValue(), 'Visit our [site](https://example.org/). Not this, nor that.\nBold [odd](/a%20b%28c%29)\n[mail us](mailto:x@example.org)');
     assert.equal((await settled()).project.footer.lower.b1, 'Visit our [site](https://example.org/). Not this, nor that.\nBold [odd](/a%20b%28c%29)\n[mail us](mailto:x@example.org)');
+    // A sentence keeps one line where its source wraps, as the browser draws it, and only a <pre> keeps its line breaks;
+    // an address that leaves the host by a backslash is no link, and one with a no-break space is written as UTF-8.
+    await field('footer.lower.b1').fill('');
+    await field('footer.lower.b1').focus();
+    assert.equal(await paste('footer.lower.b1', {
+      'text/plain': 'Read our privacy policy before you sign up.',
+      'text/html': '<p>Read our\n<a href="/privacy/">privacy\n  policy</a> before\r\n\tyou sign up. <a href="/\\evil.example/">Not here</a>, <a href="/our&nbsp;terms/">terms</a>.</p><pre>Line one\nLine two</pre>',
+    }), true);
+    assert.equal(await field('footer.lower.b1').inputValue(), 'Read our [privacy policy](/privacy/) before you sign up. Not here, [terms](/our%C2%A0terms/).\nLine one\nLine two');
     // HTML with no link to take, and plain text, are pasted as the browser pastes them; a Links cell and the call to
     // action's words take no links.
     assert.equal(await paste('footer.lower.a1', { 'text/plain': 'Plain', 'text/html': '<p>Not <a href="javascript:x">a link</a> <b>here</b></p>' }), false);

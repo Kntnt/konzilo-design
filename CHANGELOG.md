@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `resolve` writes this package's values and recipes version over a file of older or newer recipes. The design tool shows such a file as the package's recipes give it, with a notice at the top that names both versions and says the next save writes the new values, until that save; opening still writes nothing, and the save keeps the old file as `<name>.bak.json`, as any first save of a run does. The presentation and `design-md` print one line that what was drawn comes from this package's recipes, and never stop or write the design file. `check` names the recipes version it passed (#7).
 - The choices left to the agent, each of which the owner may veto: the key's name, `recipes-version`; the readers check it after the format and the Fingerprint and before the schema; a file never resolved has no recipes to differ; the record keeps a hash of each family of the example design's, the stress fixture's, a new design's and the defaults' resolved values; the presentation's and `design-md`'s line goes to stderr once the command has finished; the tool's notice is the existing notice under the menu, which a contrast failure may take over for a while, and which comes back until the save (#7).
 
+### Fixed
+
+- A link in the client's footer words is no link where its address begins with a backslash in place of a slash, `/\host`, `\\host` or `\/host`, which a browser reads as `//host`, leaving the page's host; typed or pasted alike (#11).
+- A sentence pasted into a footer text field stays one line where its HTML source wraps, as the browser draws it: white space runs together outside a `<pre>`, and only a line break or a block ends a line. A pasted address with a space of any kind is percent-encoded as its UTF-8 bytes, so `/our&nbsp;terms/` is written `/our%C2%A0terms/`, where it became an invalid `%A0`. The link is written by `linkMarkdown()` in `presentation/src/links.js`, beside the syntax's reader (#11).
+- The design tool's panel and `tool/README.md` say *post-list presentation*, not *presentation* alone, which is the client's document (#14).
+
 ## [0.22.1] – 2026-12-02
 
 ### Fixed

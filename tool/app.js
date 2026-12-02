@@ -38,7 +38,7 @@ import {
 import { capture, thaw, createHistory, historyAction, isSlider, isTextField, TYPING_PAUSE } from './history.js';
 import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
 import { setupPreview, paint, measure, followPage } from './preview.js';
-import { linkable } from '/presentation/src/links.js';
+import { linkMarkdown } from '/presentation/src/links.js';
 import { setupTooltips } from '/gallery/src/tooltips.js';
 import { pictures, flatPictures, PICTURE_SLOTS, menu as sampleMenu, cta as sampleCta, anchor } from '/presentation/src/samples.js';
 // The Page page's drawing of the widths is not a control: it is fetched apart from the rest, and the tool runs without it.
@@ -1160,14 +1160,14 @@ function outlineFromHtml(html) {
   }
   return listed ? outlineText(entries) : null;
 }
-// A sentence copied from the client's site keeps its links, in the one piece of Markdown a footer's text takes
-// (links.js): each link to an accepted address as [words](address), and any other as its words. Every other formatting
-// goes, and a block or a line break ends a line. Null where it holds no link to take, so it is pasted as the browser
-// pastes it.
+// A sentence copied from the client's site keeps its links, in the one piece of Markdown a footer's text takes, written
+// by links.js: each link to an accepted address as [words](address), and any other as its words. Every other formatting
+// goes. White space runs together as the browser draws it, outside a <pre>, so that a sentence whose source wraps stays
+// one line, and only a block or a line break ends a line. Null where it holds no link to take, so it is pasted as the
+// browser pastes it.
 const BLOCKS = new Set(['address', 'article', 'blockquote', 'dd', 'div', 'dt', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'li', 'ol', 'p', 'pre', 'section', 'table', 'tr', 'ul']);
 const UNSEEN = new Set(['head', 'meta', 'script', 'style', 'template', 'title']);
-// An address keeps no space, control character or round bracket, which would end it in the field's syntax.
-const addressOf = (href) => href.trim().replace(/[\s()\x00-\x1f\x7f]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+const drawn = (node, words) => (node.parentElement?.closest('pre') ? words : words.replace(/[\t\n\f\r ]+/g, ' '));
 function linkedFromHtml(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const lines = [''];
@@ -1175,16 +1175,13 @@ function linkedFromHtml(html) {
   const add = (words) => { lines[lines.length - 1] += words; };
   const walk = (node) => {
     for (const child of node.childNodes) {
-      if (child.nodeType === Node.TEXT_NODE) add(child.nodeValue);
+      if (child.nodeType === Node.TEXT_NODE) add(drawn(child, child.nodeValue));
       else if (child.nodeType !== Node.ELEMENT_NODE || UNSEEN.has(child.localName)) continue;
       else if (child.localName === 'br') lines.push('');
       else if (child.localName === 'a') {
-        // The link's words without brackets, which would end them in the field's syntax.
-        const words = child.textContent.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
-        const href = addressOf(child.getAttribute('href') ?? '');
-        const taken = Boolean(words && href && linkable(href));
-        linked ||= taken;
-        add(taken ? `[${words}](${href})` : child.textContent);
+        const link = linkMarkdown(child.textContent, child.getAttribute('href') ?? '');
+        linked ||= Boolean(link);
+        add(link ?? drawn(child, child.textContent));
       } else if (BLOCKS.has(child.localName)) {
         lines.push('');
         walk(child);
