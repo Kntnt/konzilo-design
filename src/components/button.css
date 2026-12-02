@@ -49,6 +49,10 @@
      as an unfilled button's, for its shape; a ring drawn as a shadow may not print, a border does. The arrow keeps its
      word alone. */
   @media print {
+    /* A button works only on screen, so none prints but one round a picture, which shows the picture: Button's, at a
+       weight above .kn-button's display, and any other a component draws. A site keeps one of its own by an unlayered
+       rule that gives it a display (components.md, Print). */
+    button:not(:has(img, picture, video)), button.kn-button:not(:has(img, picture, video)) { display: none; }
     .kn-button, .kn-actions .kn-action { --kn-button-background: transparent; --kn-button-background-hover: transparent; --kn-button-text: var(--kn-text); }
     .kn-button:not([data-kn-variant="arrow"]), .kn-actions .kn-action { border: max(1px, var(--kn-frame-width)) solid var(--kn-border-strong); box-shadow: none; }
   }

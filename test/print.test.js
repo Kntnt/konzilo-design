@@ -98,8 +98,8 @@ test('no Surface is forced onto paper: only a One-colour picture\'s fill and a f
 
 // What each component's stylesheet does on paper: what it leaves out, what it keeps on one sheet, what it replaces.
 const PRINT_RULES = {
-  'base.css': ['button:not(:has(img,picture,video))', '.kn-skip-link', 'h2'],
-  'button.css': ['.kn-button'],
+  'base.css': ['h2'],
+  'button.css': ['button:not(:has(img,picture,video))', 'button.kn-button:not(:has(img,picture,video))', '.kn-button'],
   'card.css': ['.kn-card'],
   'figure.css': ['.kn-figure'],
   'key-figures.css': ['.kn-key-figures-item'],
@@ -116,7 +116,7 @@ const PRINT_RULES = {
   'content-loop.css': ['.kn-content-row', '.kn-pill'],
   'timeline.css': ['.kn-timeline-item'],
   'footer.css': ['.kn-footer'],
-  'header.css': ['.kn-header-control'],
+  'header.css': ['.kn-header-control', '.kn-skip-link'],
   'page.css': ['.kn-page-main'],
   'reading-area.css': ['.kn-reading-area'],
 };
@@ -128,7 +128,12 @@ test('every component\'s stylesheet that leaves out, replaces or keeps together 
     for (const selector of selectors) assert.ok(printed.some((rule) => rule.selector.includes(selector)), `${file} has a print rule for ${selector}`);
   }
   const konzilo = printRules(read('../src/konzilo/konzilo.css')).map(({ selector }) => selector).join('\n');
-  for (const name of ['.konzilo-link-note', '.konzilo-link-notes', '.konzilo-link-notes-heading', '.konzilo-link-notes-item', '.konzilo-link-notes-number', '.konzilo-printed-page', 'figure.konzilo-embed']) {
+  // The reset layer holds no component's rule on paper, and no !important that no site could undo (components.md, Layers).
+  for (const { selector, declarations } of printRules(read('../src/components/base.css'))) {
+    assert.ok(!/button|\.kn-/.test(selector), `base.css: ${selector}`);
+    assert.ok(Object.values(declarations).every((value) => !value.endsWith('!important')), `base.css: ${selector}`);
+  }
+  for (const name of ['.konzilo-form-send', '.konzilo-link-note', '.konzilo-link-notes', '.konzilo-link-notes-heading', '.konzilo-link-notes-item', '.konzilo-link-notes-number', '.konzilo-printed-page', 'figure.konzilo-embed']) {
     assert.ok(konzilo.includes(name), `konzilo.css draws ${name} on paper`);
   }
 });
@@ -163,6 +168,11 @@ const NOTES = '<div class="konzilo-link-notes" data-konzilo-print><p class="konz
 // The core's embed, before consent and once allowed, with the address it keeps for paper.
 const CORE_EMBEDS = '<figure class="konzilo-embed" data-embed="sample-video"><p class="konzilo-embed-question">Allow Sample Video to play this content?</p><p class="konzilo-embed-storage">Sample Video may store data in your browser.</p><button type="button" class="konzilo-embed-allow">Allow and play</button><a href="https://video.example/watch/1">https://video.example/watch/1</a></figure>'
   + '<figure class="konzilo-embed" data-embed="sample-video"><iframe title="Sample Video" style="display: block; width: 100%; aspect-ratio: 16 / 9; border: 0"></iframe><a href="https://video.example/watch/2" class="konzilo-embed-printed-address" data-konzilo-print>https://video.example/watch/2</a></figure>';
+// The core's form, as its release 0.20.0 writes it, with its button to send.
+const CORE_FORM = '<form class="konzilo-form" id="konzilo-form-contact" method="post" action="/_konzilo/forms/contact" aria-label="Contact us"><div class="konzilo-form-fields"><button type="submit" class="konzilo-form-send">Send it</button></div></form>';
+// A site's own stylesheet, unlayered, as components.md promises it can depart from every library default: it keeps a
+// button of its own on paper.
+const SITE_RULE = '@media print { .print-site-kept { display: inline-flex; } }';
 const SPECIMEN = (names) => names.map((name) => `<p class="print-type" data-kn-type="${name}">The ${name} style</p>`).join('');
 const logo = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36"><circle cx="18" cy="18" r="16" fill="#222"/></svg>')}`;
 const CARDS = `::::section{surface="inverse"}\n\n## Plans\n\n:::cards{picture="behind"}\n\n${['Plan the first week', 'What a visit costs', 'Tools we rely on'].map((heading, i) => `### ${heading}\n\n![A landscape](/landscape-${i + 1}.webp)\n\nThe words of the card.`).join('\n\n')}\n\n:::\n\n::::`;
@@ -204,6 +214,8 @@ async function printPage(resolved, mode) {
       ${painted(await render('Embed', { url: 'https://open.spotify.com/track/abc123', title: 'An allowed song' }), 'player')}
       ${await render('VideoPlayer', { title: 'A garden walk', poster: '/landscape-4.webp', sources: [{ src: '/walk.webm', type: 'video/webm' }] })}
       ${CORE_EMBEDS}
+      ${CORE_FORM}
+      <p>A site's own button, which its stylesheet keeps on paper: <button type="button" class="kn-button print-site-kept">A kept term</button></p>
       ${await render('VisitorFilters', { for: 'notes', variant: 'search', search: { label: 'Find notes' }, total: 3 })}
       ${await render('Pagination', { page: 2, pages: 3, base: '/notes/' })}</div>`, 'content'),
     await band('inverse', '<h2 class="print-inverse">An inverse band</h2><p class="print-inverse-text">Its words, and <a href="#x">a link</a>.</p>'),
@@ -215,7 +227,7 @@ async function printPage(resolved, mode) {
     NOTES,
   ].join('');
   const body = await render('Page', {}, { header, default: main, footer });
-  return `<!doctype html><html lang="en" data-kn-mode="${mode}"><head><meta charset="utf-8"><title>Print</title><style>${css}</style><style>${CORE_RULE}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html lang="en" data-kn-mode="${mode}"><head><meta charset="utf-8"><title>Print</title><style>${css}</style><style>${CORE_RULE}</style><style>${SITE_RULE}</style></head><body>${body}</body></html>`;
 }
 
 let server;
@@ -241,7 +253,7 @@ const LEFT_OUT = {
   pager: '.kn-pagination, .konzilo-pager',
   'skip link': '.kn-skip-link',
   "an embed's player and what asks for consent": '.kn-embed-consent, .kn-embed-frame, .kn-embed-play, figure.konzilo-embed > :not(a)',
-  'screen-only buttons': 'button:not(:has(img))',
+  'screen-only buttons': 'button:not(:has(img)):not(.print-site-kept)',
   "a video's player": '.kn-video video',
   footer: '.kn-footer',
   "the header's menu, controls and call to action": '.kn-header-link-menu, .kn-header-control, .kn-header-cta, .kn-header-panel',
@@ -255,6 +267,7 @@ const SHOWN = {
   "a link's number": '.konzilo-link-note',
   'the list of addresses': '.konzilo-link-notes, .konzilo-link-notes-item',
   "a paged list's line": '.konzilo-printed-page',
+  'a button a site keeps by its own unlayered rule': '.print-site-kept',
 };
 const KEPT = { card: '.kn-card', figure: '.kn-figure', 'key figure': '.kn-key-figures-item', callout: '.kn-callout', quotation: '.kn-quotation', "a table's row": '.kn-table tr' };
 // The parts on a dark Surface, and parts of the page's own, whose colours paper must hold.
@@ -496,8 +509,8 @@ test('Chromium\'s PDF on A4 and Letter, with either margin and with or without b
         }
         // The header's identity alone, no footer, no pager, no filters; the notes and the line.
         assert.ok(text.includes('Example Gardens'), `${label}: the identity`);
-        for (const absent of ['Products', 'Get in touch', 'Footer words', 'About us', 'Next page', 'Find notes', 'Allow and play', 'Skip to content']) assert.ok(!text.includes(absent), `${label}: ${absent} prints`);
-        for (const present of ['[1]', 'https://example.org/guide/', 'Page 2 of 3 of the list at', 'https://video.example/watch/1', 'https://video.example/watch/2', 'A garden walk', 'An allowed film', 'A playing film', 'An allowed song']) assert.ok(text.includes(present), `${label}: ${present} does not print`);
+        for (const absent of ['Products', 'Get in touch', 'Footer words', 'About us', 'Next page', 'Find notes', 'Allow and play', 'Skip to content', 'Send it']) assert.ok(!text.includes(absent), `${label}: ${absent} prints`);
+        for (const present of ['[1]', 'https://example.org/guide/', 'Page 2 of 3 of the list at', 'https://video.example/watch/1', 'https://video.example/watch/2', 'A garden walk', 'An allowed film', 'A playing film', 'An allowed song', 'A kept term']) assert.ok(text.includes(present), `${label}: ${present} does not print`);
         assert.equal(lines.filter((one) => one.text.includes('Page 2 of 3')).length, PRESENTATIONS.length, `${label}: a line for each list`);
         // No text lighter than the page's muted text, and none on a dark fill: on the paper, or with backgrounds on a light
         // Surface's.

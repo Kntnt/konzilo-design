@@ -547,7 +547,7 @@
     .konzilo-link-notes-number { display: inline-block; min-inline-size: 2.75em; text-indent: 0; font-variant-numeric: tabular-nums; }
     .konzilo-printed-page { margin-block: var(--kn-space-component-gap) 0; color: var(--kn-text-muted); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); letter-spacing: var(--kn-type-small-letter-spacing); overflow-wrap: anywhere; }
     .kn-post-list > .konzilo-printed-page, .kn-post-list + .konzilo-pager + .konzilo-printed-page { margin-block-start: var(--kn-space-column-gap); }
-    .konzilo-pager, .konzilo-search-box, .konzilo-search form { display: none; }
+    .konzilo-pager, .konzilo-search-box, .konzilo-search form, .konzilo-form-send { display: none; }
     figure.konzilo-embed, figure.konzilo-embed:has(> iframe) { display: block; min-block-size: 0; padding: 0; background: none; border-radius: 0; }
     /* The core writes the player's display into its style, which only !important outweighs. */
     figure.konzilo-embed > :not(a) { display: none !important; }
