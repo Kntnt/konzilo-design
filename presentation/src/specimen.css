@@ -91,6 +91,20 @@ body {
 .grid-caption {
   margin: 0 0 1rem;
 }
+/* The directives' variants (specimens/Directives.astro), each a band or more under its caption on the content's rail.
+   An opening takes its share of the made-up screen the Hero's specimen stands on, not of a frame as tall as its page. */
+.directive-variants {
+  --kn-hero-screen: var(--sample-screen);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.directive-variant > .grid-caption {
+  margin: 0 auto;
+  padding-block: 1.5rem 0.75rem;
+}
+body[data-specimen='catalogue'] .directive-variants {
+  gap: 1.5rem;
+}
 .text-image-stage {
   height: 35.125rem;
   display: flex;

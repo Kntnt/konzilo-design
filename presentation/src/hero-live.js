@@ -30,15 +30,20 @@ function placeTrail(trail, hero) {
   const group = sections(hero).map((part) => part.querySelector('h1')).find(Boolean)?.closest('.kn-heading-group');
   if (group && trail.nextElementSibling !== group) group.before(trail);
 }
-function setTrail(hero, settings, project) {
-  trailOf(hero)?.remove();
-  if (!settings.show) return;
-  const trail = document.querySelector('template[data-kn-live-breadcrumbs]').content.firstElementChild.cloneNode(true);
+// What the design's trail settings write on a trail, as Breadcrumbs writes them.
+function setTrailLook(trail, settings, project) {
   trail.dataset.knSeparator = settings.separator;
   trail.dataset.knHome = settings.home === 'icon' ? 'icon' : 'word';
   trail.dataset.knCurrent = String(settings.current);
   trail.dataset.knNarrow = settings.narrow;
-  trail.querySelector('.kn-breadcrumbs-label').textContent = settings.home === 'name' ? project.name : 'Home';
+  const label = trail.querySelector('.kn-breadcrumbs-label');
+  if (label) label.textContent = settings.home === 'name' ? project.name : 'Home';
+}
+function setTrail(hero, settings, project) {
+  trailOf(hero)?.remove();
+  if (!settings.show) return;
+  const trail = document.querySelector('template[data-kn-live-breadcrumbs]').content.firstElementChild.cloneNode(true);
+  setTrailLook(trail, settings, project);
   placeTrail(trail, hero);
 }
 export function setHero(node, settings, images) {
@@ -79,8 +84,15 @@ export function followHero() {
     const heroKey = JSON.stringify(hero);
     const trailKey = JSON.stringify([frame?.breadcrumbs, project?.name]);
     const nodes = document.querySelectorAll('[data-kn-live-hero]');
-    if (heroKey !== shownHero) for (const node of nodes) setHero(node, hero.settings, hero.images);
-    if (frame && trailKey !== shownTrail) for (const node of nodes) setTrail(node, frame.breadcrumbs, project);
+    // An opening and a trail a directive draws (specimens/Directives.astro) follow the same settings; a directive's
+    // trail stands where its page wrote it, whether the design shows a trail of its own on its pages or not.
+    const drawn = document.querySelectorAll('[data-kn-live-directive] .kn-hero');
+    const trails = document.querySelectorAll('[data-kn-live-directive] .kn-breadcrumbs');
+    if (heroKey !== shownHero) for (const node of [...nodes, ...drawn]) setHero(node, hero.settings, hero.images);
+    if (frame && trailKey !== shownTrail) {
+      for (const node of nodes) setTrail(node, frame.breadcrumbs, project);
+      for (const trail of trails) setTrailLook(trail, frame.breadcrumbs, project);
+    }
     shownHero = heroKey;
     shownTrail = trailKey;
   });

@@ -1,5 +1,5 @@
 ---
-import { componentPages } from '../catalog.js';
+import { componentPages, isDirectiveSpecimen } from '../catalog.js';
 import { t, resolved } from '../data.js';
 import Specimen from '../Specimen.astro';
 import ImageSizes from '../ImageSizes.astro';
@@ -24,6 +24,8 @@ const variants = entry?.[3] || [];
 {/* How every design draws a formula, told in words alone: a live one would need the math font, about 460 KB in every
     presentation (the owner, 2026-11-26; konzilo.md, Formulas). */}
 {page?.id === 'text' && <p class="prose">{t('text.formulas')}</p>}
+{/* A page that shows directives says what they are (issue #14). */}
+{defaults.some(isDirectiveSpecimen) && <p class="prose">{t('directives.note')}</p>}
 {defaults.map((id) => <Specimen id={id} />)}
 {/* The variants follow the main specimen, each shown at once: a variant behind a disclosure is easily missed (owner, 2026-11-11). */}
 {variants.map((id) => <Specimen id={id} />)}

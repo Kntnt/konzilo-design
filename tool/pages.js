@@ -680,6 +680,20 @@ const DESCRIPTIONS = new Map(COMPONENT_GROUPS.flatMap(([, items]) => items));
 DESCRIPTIONS.set('Pagination', 'Moves through a long list, page by page.');
 DESCRIPTIONS.set('Link', 'A link in running text, with a look of its own for the pointer over it and the keyboard on it.');
 DESCRIPTIONS.set('Field', 'One field of a form, with its label, help and error, in each state it has a look for.');
+// The directives and the post lists' presentations, each drawn as a Konzilo site draws it from a page's content (issue #14).
+for (const [name, text] of [
+  ['Opening directive', 'The opening as a page writes it, with the trail, its actions and small print, in the settings above.'],
+  ['Section directive', 'Sections as a page writes them, each laid out by what it holds: a picture first, a head beside an accordion, in columns with a post list, centred, and a call to action.'],
+  ['Text role directives', 'The trail, an eyebrow over a heading and small print, as a page writes them.'],
+  ['Table of contents directive', 'A table of contents as a page writes it, with the menu that follows the reader.'],
+  ['Accordion directive', 'Questions as a page writes them, the first one open.'],
+  ['Fact box directive', 'A fact box in the text, with its label and heading.'],
+  ['Styled list directive', 'A list with the design\'s markers, and each type of styled list: description, values, logos, actions and figures.'],
+  ['Tabs directive', 'Tabs as a page writes them, a tab\'s text beside its values.'],
+  ['Choice directive', 'A choice of answers, each opening what follows from it.'],
+  ['Cards directive', 'The forms of cards a page writes: pictures above, pictures behind, people, cards that lead on, steps and reasons.'],
+  ['Post-list presentations', 'A list of posts in each presentation a site can declare: cards, featured, filtered and rows.'],
+]) DESCRIPTIONS.set(name, text);
 const sectionList = (page) => `<dl class="component-list">${CATALOGUE[page].map((section) => `<div><dt class="ui">${escapeHtml(sectionName(section))}</dt><dd>${section.components.map((name) => escapeHtml(DESCRIPTIONS.get(name) ?? '')).join(' ')}</dd></div>`).join('')}</dl>`;
 // What a component page sets in the design, besides its variants, and the note that says so: on Text, where the tabs'
 // line stands, which every tabs of the site follows (the owner, 2026-11-12); on Sections, where a section's picture

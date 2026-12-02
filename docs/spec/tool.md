@@ -122,6 +122,31 @@ one wider than the column scrolling sideways in its own box (konzilo.md, Formula
 no live formula and inlines no math font, which would add about 460 KB to every presentation.
 `test/presentation.test.js` holds both.
 
+**The directives among the component pages** (*built* 2026-12-02, issue #14; the placement settled
+for the owner by his stand-in, 2026-12-01, which he may veto). The component pages show
+Konzilo's directives and the post lists' presentations beside the components of their theme, in
+the design's own colours and type, as a site draws them before the site is built: the opening
+with the opening; a section in its layouts with the sections; the trail, an eyebrow and small
+print, a table of contents, an accordion, a fact box, the list in each of its types, tabs and a
+choice with the text; the forms of cards with the cards; and each presentation of a post list
+with finding. No page or chapter is new, and every variant stands at once, each named by its
+caption. Each is drawn by the very component a site registers, from `DESIGN_DIRECTIVES` and
+`DESIGN_PRESENTATIONS`, handed sample input of the shape a site hands it: its attributes typed
+with their defaults, its body as the core's tree, each block of a container's body through its
+slot, a post list what the core hands a presentation, and the page's context once a document
+(`presentation/src/directive-samples.js`, `specimens/Block.astro`). Nothing here imports the
+Konzilo core, and the components change in nothing a site sees. The design tool's preview shows
+them on the same pages, where the opening a page writes and a trail a directive draws follow the
+design's settings as the tool's own hero does. Which directive and which variant stands on which
+page is listed in `tool/README.md`. The assistant's choices, which the owner may veto: that
+selection; that the text-page directives each stand in a section of their own, as a page's body
+puts a run of blocks outside one; the names of the new sections, "Opening directive" and the
+like, and "Post-list presentations"; one note on each page that shows directives, saying what a
+directive is; and sample content in the presentation's own voice, untranslated. *Put off*: a
+Gallery built for any design file; a developer sees a design's own components and directives in
+the design tool and the Presentation (the owner's stand-in, 2026-12-01). The Gallery stays the
+library's own page on the example design.
+
 **Pictures at the right size** (the assistant's choice, 2026-11-26, under the owner's rule of that
 day that what the design system delivers for people, above all the presentation, shows what a
 design decides, and what machines read needs nothing more). The Media page, Pictures and video,

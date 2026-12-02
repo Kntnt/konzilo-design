@@ -1,19 +1,23 @@
-// Each page of the report: its id, the components on it, its specimens and those behind its disclosure. The design tool
+// Each page of the report: its id, the components on it, its specimens and those behind its disclosure. The directives
+// and the post lists' presentations stand among them, each by the components of its theme (issue #14). The design tool
 // lists the same components, in the same order, and its preview shows each in a section named for it (catalogue.js).
 export const componentPages = [
   ['header', ['Header'], ['header-a-menu'], []],
   ['footer', ['Footer'], ['footer'], []],
   ['page', ['Page'], ['page-layout', 'preview'], []],
   ['breadcrumbs', ['Breadcrumb Navigation'], ['breadcrumbs'], []],
-  ['opening', ['Hero'], ['hero'], []],
-  ['sections', ['Band', 'Section', 'Text and Image', 'CTA Band', 'Key Figures', 'Logos'], ['band', 'section-pictures', 'text-image', 'cta-band', 'logos'], ['text-image-start']],
-  ['text', ['Body Text', 'Heading Group', 'Reading Area', 'Table of Contents', 'Accordion', 'Quotation', 'Callout', 'Table', 'Tabs'], ['body-text', 'reading-area', 'accordion', 'quotation', 'callout', 'table', 'tabs'], ['callout-more', 'accordion-more', 'table-more']],
+  ['opening', ['Hero', 'Opening directive'], ['hero', 'directive-hero'], []],
+  ['sections', ['Band', 'Section', 'Section directive', 'Text and Image', 'CTA Band', 'Key Figures', 'Logos'], ['band', 'section-pictures', 'directive-section', 'text-image', 'cta-band', 'logos'], ['text-image-start']],
+  ['text', ['Body Text', 'Heading Group', 'Text role directives', 'Reading Area', 'Table of Contents', 'Table of contents directive', 'Accordion', 'Accordion directive', 'Quotation', 'Callout', 'Fact box directive', 'Table', 'Styled list directive', 'Tabs', 'Tabs directive', 'Choice directive'], ['body-text', 'directive-text-roles', 'reading-area', 'directive-toc', 'accordion', 'directive-accordion', 'quotation', 'callout', 'directive-aside', 'table', 'directive-lists', 'tabs', 'directive-tabs', 'directive-choice'], ['callout-more', 'accordion-more', 'table-more']],
   ['buttons', ['Button and Link Group', 'Link', 'Icon'], ['button-default', 'icon'], ['buttons', 'links']],
-  ['cards', ['Card', 'Content Card and Content Row', 'Card Grid', 'Timeline'], ['card', 'card-person', 'content-card', 'timeline'], ['card-unplated', 'card-grid']],
+  ['cards', ['Card', 'Content Card and Content Row', 'Card Grid', 'Timeline', 'Cards directive'], ['card', 'card-person', 'content-card', 'timeline', 'directive-cards'], ['card-unplated', 'card-grid']],
   ['media', ['Figure', 'Video Player', 'Embed'], ['figure', 'embed'], []],
-  ['finding', ['Content Loop', 'Visitor Filters', 'Pagination'], ['content-loop', 'visitor-filters', 'search', 'pagination'], []],
+  ['finding', ['Content Loop', 'Post-list presentations', 'Visitor Filters', 'Pagination'], ['content-loop', 'post-lists', 'visitor-filters', 'search', 'pagination'], []],
   ['forms', ['Form', 'Field', 'Consent Banner'], ['form', 'consent-banner'], ['form-more', 'form-states', 'form-brand']],
 ];
+
+// A specimen of the directives or the post lists' presentations (specimens/Directives.astro).
+export const isDirectiveSpecimen = (id) => id.startsWith('directive-') || id === 'post-lists';
 
 // What frames every page comes first, and then what can stand on one.
 export const FRAME_PAGES = ['header', 'footer', 'page', 'breadcrumbs'];
