@@ -80,15 +80,16 @@ export const SOCIAL_NETWORKS = [
   { name: 'RSS', icon: 'rss', also: ['Feed'] },
 ];
 // The sample footer's words, cell by cell, in the shape a design's own take in `project.footer`. The upper band's A1
-// is the brand, as the header shows it, and its B2 the top level of the menu shown, so neither is here.
+// is the brand, as the header shows it, and its B2 the top level of the menu shown, so neither is here. Each text cell
+// holds a link, so the Start page's grey text shows how one is written.
 export const footer = {
   upper: {
     b1: ['LinkedIn', 'Facebook', 'YouTube', 'Spotify', 'Email', 'RSS'],
-    a2: 'Clear information and practical next steps, for anyone planning what comes next.',
+    a2: 'Clear information and [practical next steps](/services/), for anyone planning what comes next.',
   },
   lower: {
-    a1: '12 Example Street, 123 45 Sampleton',
-    b1: 'Registration no. 000000-0000. Registered office: Sampleton.',
+    a1: '12 Example Street, 123 45 Sampleton\n[+44 20 7946 0000](tel:+442079460000)',
+    b1: 'Registration no. 000000-0000. Registered office: Sampleton. [Company details](/about/)',
     a2: ['Cookie policy', 'Privacy policy'],
     b2: ['Change privacy settings', 'Revoke consents'],
   },
