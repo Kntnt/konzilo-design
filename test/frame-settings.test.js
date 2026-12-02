@@ -52,10 +52,10 @@ test('the sample shows exactly the owner\'s list, and each cell can be turned of
   assert.match(upper.cells.b1.content, /kn-footer-social/);
   assert.deepEqual([...upper.cells.b1.content.matchAll(/aria-label="([^"]+)"/g)].map((match) => match[1]), ['LinkedIn', 'Facebook', 'YouTube', 'Spotify', 'Email', 'RSS']);
   assert.equal([...upper.cells.b1.content.matchAll(/class="kn-icon"/g)].length, 6);
-  assert.ok(upper.cells.a2.text);
+  assert.match(upper.cells.a2.content, /^<p class="kn-footer-muted">Clear information/);
   assert.deepEqual(upper.cells.b2.links.map((link) => link.label), ['Products', 'Services', 'Markets', 'Technology', 'Knowledge', 'About']);
-  assert.match(lower.cells.a1.text, /Example Street/);
-  assert.match(lower.cells.b1.text, /Registration no\..*Registered office/);
+  assert.match(lower.cells.a1.content, /Example Street.*<br><a href="tel:/);
+  assert.match(lower.cells.b1.content, /Registration no\..*Registered office/);
   assert.deepEqual(lower.cells.a2.links.map((link) => link.label), ['Cookie policy', 'Privacy policy']);
   assert.deepEqual(lower.cells.b2.links.map((link) => [link.label, link.consentOpen]), [['Change privacy settings', true], ['Revoke consents', true]]);
   const off = footerProps({ ...footer, lower: { ...footer.lower, cells: { ...footer.lower.cells, a1: false } } }, { name: 'A' });
