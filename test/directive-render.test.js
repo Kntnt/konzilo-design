@@ -1009,6 +1009,28 @@ Text.
 ### Two
 
 ::::`)), ['/media/1.webp One', '/media/2.webp Two']);
+  // Three cards, each with its picture before its heading and text after it: each picture is its own card's.
+  assert.deepEqual(card(page(md`::::cards
+
+![One](/media/1.webp)
+
+### One
+
+Text.
+
+![Two](/media/2.webp)
+
+### Two
+
+Text.
+
+![Three](/media/3.webp)
+
+### Three
+
+Text.
+
+::::`)), ['/media/1.webp One', '/media/2.webp Two', '/media/3.webp Three']);
   // After, with a card whose picture is all it holds: the picture stays with its heading.
   assert.deepEqual(card(page(md`::::cards
 

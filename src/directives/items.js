@@ -5,7 +5,9 @@
 // A card's picture and eyebrows may stand right after its heading or right before it (`leading`). The items are read as
 // written, each heading's blocks after it; then a run of pictures and eyebrows at the end of what stands before a heading
 // moves to that heading's card, unless the card before would lose a run that is all it holds, written right after its
-// own heading, or the next card has a block of that kind after its heading already.
+// own heading, or the next card has a block of that kind after its heading already, one of its own: a run at the end of
+// its blocks is the card after's where that card takes it, so three cards with each picture before its heading have one
+// each.
 
 /**
  * @template B
@@ -28,19 +30,30 @@ export function seriesItems(blocks, { levelOf, kindOf = () => null, leading = fa
   }
   if (!leading) return { intro, items };
   const kinds = (nodes) => new Set(nodes.map(kindOf).filter(Boolean));
-  items.forEach((item, index) => {
-    const source = index === 0 ? intro : items[index - 1].blocks;
+  // Where the run of pictures and eyebrows that what stands before each heading ends with begins: the intro's before
+  // the first card, the card before's before each other.
+  const sources = [intro, ...items.map((item) => item.blocks)];
+  const starts = sources.map((source) => {
     let from = source.length;
     while (from > 0 && kindOf(source[from - 1])) from -= 1;
+    return from;
+  });
+  // Whether a card keeps the run before it where it was, for a block of that kind after its heading. Its own blocks are
+  // those up to the run they end with, which the card after takes, and that run too where it is the last card's or the
+  // card after keeps the run before it: so the cards are read from the last.
+  const keeps = items.map(() => false);
+  for (let index = items.length - 1; index > 0; index -= 1) {
+    const { blocks } = items[index];
+    const own = index === items.length - 1 || keeps[index + 1] ? blocks : blocks.slice(0, starts[index + 1]);
+    const has = kinds(own);
+    keeps[index] = [...kinds(sources[index].slice(starts[index]))].some((kind) => has.has(kind));
+  }
+  items.forEach((item, index) => {
+    const source = sources[index];
+    const from = starts[index];
     if (from === source.length) return;
-    const run = source.slice(from);
-    if (index > 0) {
-      const has = kinds(item.blocks);
-      if ([...kinds(run)].some((kind) => has.has(kind))) return;
-      if (items[index - 1].before.length === 0 && from === 0) return;
-    }
-    source.splice(from);
-    item.before = run;
+    if (index > 0 && (keeps[index] || (items[index - 1].before.length === 0 && from === 0))) return;
+    item.before = source.splice(from);
   });
   return { intro, items };
 }

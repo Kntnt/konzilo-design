@@ -891,7 +891,7 @@ Pots and a trough.
 ::::
 ```
 
-A card begins at its heading, and what stands before the first heading is the intro. **A card's picture and eyebrows are its own written right after its heading or right before it** (settled by the orchestrator, 2026-11-12): an editor may write them in the order the page shows them. A run of pictures and eyebrows at the end of one card, right before the next heading, is the next card's, unless it is all the card before it holds, or the next card has a picture or an eyebrow of its own after its heading. A heading that is a link, where the card holds no other link, makes the card a link as a whole.
+A card begins at its heading, and what stands before the first heading is the intro. **A card's picture and eyebrows are its own written right after its heading or right before it** (settled by the orchestrator, 2026-11-12): an editor may write them in the order the page shows them. A run of pictures and eyebrows at the end of one card, right before the next heading, is the next card's, unless it is all the card before it holds, or the next card has a picture or an eyebrow of its own after its heading. A run at the end of that card's blocks is not its own where the card after it takes it in turn, so three cards each written with its picture before its heading and its text after it each have their own picture (issue #57). A heading that is a link, where the card holds no other link, makes the card a link as a whole.
 
 **Read from content.** *(CSS, with the contact fact and the Surfaces above.)*
 
