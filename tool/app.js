@@ -30,12 +30,14 @@ import {
   ownValue,
   setOwn,
   outlineText,
+  parseText,
   LINE,
   DIVIDER,
 } from './logic.js';
 import { capture, thaw, createHistory, historyAction, isSlider, isTextField, TYPING_PAUSE } from './history.js';
 import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
 import { setupPreview, paint, measure, followPage } from './preview.js';
+import { linkable } from '/presentation/src/links.js';
 import { setupTooltips } from '/gallery/src/tooltips.js';
 import { pictures, flatPictures, PICTURE_SLOTS, menu as sampleMenu, cta as sampleCta, anchor } from '/presentation/src/samples.js';
 // The Page page's drawing of the widths is not a control: it is fetched apart from the rest, and the tool runs without it.
@@ -1111,15 +1113,50 @@ function outlineFromHtml(html) {
   }
   return listed ? outlineText(entries) : null;
 }
+// A sentence copied from the client's site keeps its links, in the one piece of Markdown a footer's text takes
+// (links.js): each link to an accepted address as [words](address), and any other as its words. Every other formatting
+// goes, and a block or a line break ends a line. Null where it holds no link to take, so it is pasted as the browser
+// pastes it.
+const BLOCKS = new Set(['address', 'article', 'blockquote', 'dd', 'div', 'dt', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'li', 'ol', 'p', 'pre', 'section', 'table', 'tr', 'ul']);
+const UNSEEN = new Set(['head', 'meta', 'script', 'style', 'template', 'title']);
+// An address keeps no space, control character or round bracket, which would end it in the field's syntax.
+const addressOf = (href) => href.trim().replace(/[\s()\x00-\x1f\x7f]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+function linkedFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const lines = [''];
+  let linked = false;
+  const add = (words) => { lines[lines.length - 1] += words; };
+  const walk = (node) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) add(child.nodeValue);
+      else if (child.nodeType !== Node.ELEMENT_NODE || UNSEEN.has(child.localName)) continue;
+      else if (child.localName === 'br') lines.push('');
+      else if (child.localName === 'a') {
+        // The link's words without brackets, which would end them in the field's syntax.
+        const words = child.textContent.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
+        const href = addressOf(child.getAttribute('href') ?? '');
+        const taken = Boolean(words && href && linkable(href));
+        linked ||= taken;
+        add(taken ? `[${words}](${href})` : child.textContent);
+      } else if (BLOCKS.has(child.localName)) {
+        lines.push('');
+        walk(child);
+        lines.push('');
+      } else walk(child);
+    }
+  };
+  walk(doc.body);
+  return linked ? parseText(lines.join('\n')) : null;
+}
 form.addEventListener('paste', (event) => {
-  const field = event.target.closest?.('[data-own-kind="menu"]');
+  const field = event.target.closest?.('[data-own-kind="menu"], [data-own-kind="text"][data-own^="footer."]');
   const html = field && event.clipboardData?.getData('text/html');
-  const outline = html && outlineFromHtml(html);
-  if (!outline) return;
+  const words = html && (field.dataset.ownKind === 'menu' ? outlineFromHtml(html) : linkedFromHtml(html));
+  if (!words) return;
   event.preventDefault();
   // As typed, so the field's own undo takes it back; where a browser cannot, as typed all the same.
-  if (!document.execCommand('insertText', false, outline)) {
-    field.setRangeText(outline, field.selectionStart, field.selectionEnd, 'end');
+  if (!document.execCommand('insertText', false, words)) {
+    field.setRangeText(words, field.selectionStart, field.selectionEnd, 'end');
     field.dispatchEvent(new Event('input', { bubbles: true }));
   }
 });

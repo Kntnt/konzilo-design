@@ -25,7 +25,7 @@ const OWN_MENU = [
   { label: 'Öppettider' },
 ];
 const OWN_FOOTER = {
-  upper: { b1: ['Instagram', 'Mastodon'], a2: 'Lamps for reading & <rest>.' },
+  upper: { b1: ['Instagram', 'Mastodon'], a2: 'Lamps for reading & <rest>. [Our hours](/hours/)' },
   lower: { a1: '1 Lantern Row\n999 99 Nowhere', a2: ['Lamp care'] },
 };
 const OWN_CTA = { label: 'Book a lamp', href: '/visit' };
@@ -180,7 +180,7 @@ test('the frame shows the design\'s own menu and footer where it has them, and t
   // Upper B1: a network the library has is its icon, any other its name, escaped.
   assert.deepEqual([...own.upper.cells.b1.content.matchAll(/aria-label="([^"]+)"/g)].map((match) => match[1]), ['Instagram']);
   assert.match(own.upper.cells.b1.content, /<a href="#mastodon">Mastodon<\/a>/);
-  assert.equal(own.upper.cells.a2.text, 'Lamps for reading & <rest>.');
+  assert.equal(own.upper.cells.a2.content, '<p class="kn-footer-muted">Lamps for reading &amp; &lt;rest&gt;. <a href="/hours/">Our hours</a></p>');
   // Upper B2 has no links of its own here, so it is the top level of the menu shown, the design's own.
   assert.deepEqual(own.upper.cells.b2.links.map((link) => link.label), ['Lamps', 'Workshop', 'Öppettider']);
   assert.deepEqual(sample.upper.cells.b2.links.map((link) => link.label), sampleMenu.map((item) => item.label));
@@ -188,7 +188,7 @@ test('the frame shows the design\'s own menu and footer where it has them, and t
   assert.equal(own.lower.cells.a1.content, '<p class="kn-footer-muted">1 Lantern Row<br>999 99 Nowhere</p>');
   assert.deepEqual(own.lower.cells.a2.links, [{ label: 'Lamp care', href: '#lamp-care' }]);
   // The cells it leaves empty keep the sample's.
-  assert.equal(own.lower.cells.b1.text, sampleFooter.lower.b1);
+  assert.equal(own.lower.cells.b1.content, sample.lower.cells.b1.content);
   assert.deepEqual(own.lower.cells.b2, sample.lower.cells.b2);
   assert.ok(own.lower.cells.b2.links.every((link) => link.consentOpen));
   // Links of its own for navigation take the menu's place, and an empty list is as none.
@@ -198,6 +198,51 @@ test('the frame shows the design\'s own menu and footer where it has them, and t
   // A cell turned off stays off, whatever the design has for it.
   const off = footerProps({ ...settings.footer, lower: { ...settings.footer.lower, cells: { ...settings.footer.lower.cells, a1: false } } }, { name: 'A', footer: OWN_FOOTER }, settings.header);
   assert.equal(off.lower.cells.a1, false);
+});
+
+test('a text cell\'s words carry a link written [words](address) to an accepted address, and show all else as typed', () => {
+  const settings = withDefaults({ 'brand-colors': { primary: '#168b83' } });
+  const shown = (words, band = 'upper', cell = 'a2') => footerProps(settings.footer, { name: 'A', footer: { [band]: { [cell]: words } } }, settings.header)[band].cells[cell].content;
+  const paragraph = (html) => `<p class="kn-footer-muted">${html}</p>`;
+  assert.equal(shown('Read our [privacy policy](/privacy/).'), paragraph('Read our <a href="/privacy/">privacy policy</a>.'));
+  // Each kind of address accepted: the web's, mail, a phone, a relative path and a fragment.
+  for (const [address, href] of [
+    ['https://lantern.invalid/a?b=1&c=2', 'https://lantern.invalid/a?b=1&amp;c=2'],
+    ['HTTP://lantern.invalid/', 'HTTP://lantern.invalid/'],
+    ['mailto:lamps@lantern.invalid', 'mailto:lamps@lantern.invalid'],
+    ['tel:+46000000000', 'tel:+46000000000'],
+    ['/privacy/', '/privacy/'],
+    ['privacy/', 'privacy/'],
+    ['../terms', '../terms'],
+    ['?page=2', '?page=2'],
+    ['#hours', '#hours'],
+  ]) assert.equal(shown(`[Lamps](${address})`), paragraph(`<a href="${href}">Lamps</a>`), address);
+  // Any other scheme, brackets that make no link, and every other Markdown are shown as typed, escaped.
+  for (const words of [
+    '[x](javascript:alert(1))',
+    '[x](JavaScript:alert)',
+    '[x](data:text/html,hi)',
+    '[x](//lantern.invalid/)',
+    '[x](\u0001javascript:alert)',
+    '[unclosed](',
+    '[no address]()',
+    '[](/empty-words)',
+    '[x] (/apart)',
+    '[x](/a space)',
+    '**bold**, _italic_ and `code`',
+  ]) assert.equal(shown(words), paragraph(words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')), words);
+  // The words and the address are escaped, and a line break still breaks the line, beside a link or not.
+  assert.equal(shown('<b>[Lamps & "shades"](/a?b=1&c=2)</b>'), paragraph('&lt;b&gt;<a href="/a?b=1&amp;c=2">Lamps &amp; &quot;shades&quot;</a>&lt;/b&gt;'));
+  assert.equal(shown('[One](/one) and [two](#two)\nThree'), paragraph('<a href="/one">One</a> and <a href="#two">two</a><br>Three'));
+  // Each text cell takes links: the upper band's A2 and the lower band's A1 and B1.
+  for (const [band, cell] of [['upper', 'a2'], ['lower', 'a1'], ['lower', 'b1']]) assert.equal(shown('[x](/y)', band, cell), paragraph('<a href="/y">x</a>'), `${band} ${cell}`);
+  // A Links cell is links by their words, each with its sample address, an item written as a Markdown link included.
+  const lists = footerProps(settings.footer, { name: 'A', footer: { upper: { b2: ['[Shop](/shop/)'] }, lower: { a2: ['[Care](/care/)'], b2: ['Revoke'] } } }, settings.header);
+  assert.deepEqual(lists.upper.cells.b2.links, [{ label: '[Shop](/shop/)', href: '#[shop](/shop/)' }]);
+  assert.deepEqual(lists.lower.cells.a2.links, [{ label: '[Care](/care/)', href: '#[care](/care/)' }]);
+  // The sample's words for each text cell hold a link, so the field's grey text shows how one is written.
+  for (const words of [sampleFooter.upper.a2, sampleFooter.lower.a1, sampleFooter.lower.b1]) assert.match(words, /\[[^\]]+\]\([^)]+\)/);
+  assert.match(footerProps(settings.footer, { name: 'A' }, settings.header).upper.cells.a2.content, /<a href="[^"]+">[^<]+<\/a>/);
 });
 
 test('the header\'s call to action is the design\'s own where it has one, its words and its address each, and none where the design shows none', () => {
@@ -393,6 +438,78 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
   }
 });
 
+test('a footer text field tells how a link is written, takes a pasted link in that form, and the preview shows it without following it', { timeout: 240000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'kn-own-links-'));
+  const path = join(directory, 'lantern.design.json');
+  await copyFile(EXAMPLE, path);
+  const tool = await startTool({ designFile: path, port: 0, open: false });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(tool.url);
+    await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    const field = (path) => page.locator(`[data-own="${path}"]`);
+    const settled = async () => {
+      await page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
+      return JSON.parse(await readFile(path, 'utf8'));
+    };
+    // Each text cell's tooltip says the syntax, and its grey text, the sample's words, holds a link.
+    for (const own of ['footer.upper.a2', 'footer.lower.a1', 'footer.lower.b1']) {
+      assert.match(await page.locator(`#${await field(own).getAttribute('data-g-tooltip')}`).textContent(), /\[words\]\(address\)/, own);
+      assert.match(await field(own).getAttribute('placeholder'), /\[[^\]]+\]\([^)]+\)/, own);
+    }
+
+    // Typed, a link is drawn as one in the preview, and stored as typed.
+    await field('footer.upper.a2').click();
+    await page.keyboard.type('Read our [privacy policy](/privacy/).');
+    await page.locator('[data-page="start"] h1').click();
+    assert.equal((await settled()).project.footer.upper.a2, 'Read our [privacy policy](/privacy/).');
+    await inAll(page, PAGES, () => {
+      const links = [...document.querySelectorAll('.kn-footer [data-kn-band="upper"] [data-kn-cell="a2"] a')];
+      return links.length === 1 && links[0].getAttribute('href') === '/privacy/' && links[0].textContent === 'privacy policy';
+    });
+    // Clicked, it does not take the preview away from the sample page.
+    const clicked = await page.evaluate(() => {
+      const shown = document.querySelector('#preview').contentWindow;
+      const link = shown.document.querySelector('.kn-footer [data-kn-band="upper"] [data-kn-cell="a2"] a');
+      const event = new shown.MouseEvent('click', { bubbles: true, cancelable: true });
+      link.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    assert.equal(clicked, true);
+
+    // Pasted HTML: an accepted link comes in the field's own syntax, any other link as its words, all else plain.
+    const paste = (own, data) => page.evaluate(([selector, types]) => {
+      const transfer = new DataTransfer();
+      for (const [type, value] of Object.entries(types)) transfer.setData(type, value);
+      const event = new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true });
+      document.querySelector(selector).dispatchEvent(event);
+      return event.defaultPrevented;
+    }, [`[data-own="${own}"]`, data]);
+    await field('footer.lower.b1').fill('');
+    await field('footer.lower.b1').focus();
+    assert.equal(await paste('footer.lower.b1', {
+      'text/plain': 'Visit our site. Not this. Bold.',
+      'text/html': '<meta charset="utf-8"><p>Visit <b>our</b> <a href="https://example.org/">site</a>. Not <a href="javascript:alert(1)">this</a>, nor <a>that</a>.</p><p><strong>Bold</strong> <a href="/a b(c)">odd</a><br><a href="mailto:x@example.org">mail [us]</a></p>',
+    }), true);
+    assert.equal(await field('footer.lower.b1').inputValue(), 'Visit our [site](https://example.org/). Not this, nor that.\nBold [odd](/a%20b%28c%29)\n[mail us](mailto:x@example.org)');
+    assert.equal((await settled()).project.footer.lower.b1, 'Visit our [site](https://example.org/). Not this, nor that.\nBold [odd](/a%20b%28c%29)\n[mail us](mailto:x@example.org)');
+    // HTML with no link to take, and plain text, are pasted as the browser pastes them; a Links cell and the call to
+    // action's words take no links.
+    assert.equal(await paste('footer.lower.a1', { 'text/plain': 'Plain', 'text/html': '<p>Not <a href="javascript:x">a link</a> <b>here</b></p>' }), false);
+    assert.equal(await paste('footer.lower.a1', { 'text/plain': 'Plain [x](/y)' }), false);
+    assert.equal(await paste('footer.lower.a2', { 'text/plain': 'Care', 'text/html': '<a href="/care/">Care</a>' }), false);
+    assert.equal(await paste('cta.label', { 'text/plain': 'Visit', 'text/html': '<a href="/visit/">Visit</a>' }), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    await tool.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('the Start page takes the client\'s call to action, its words and where it leads, and the preview\'s header shows it as it is typed', { timeout: 240000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'kn-own-cta-'));
   const path = join(directory, 'lantern.design.json');
@@ -565,6 +682,7 @@ test('the presentation shows the client\'s menu, call to action and footer in th
           registration: cell('lower', 'b1')?.textContent,
           networks: [...cell('upper', 'b1').querySelectorAll('a')].map((link) => link.getAttribute('aria-label') ?? link.textContent),
           statement: cell('upper', 'a2').textContent,
+          statementLinks: [...cell('upper', 'a2').querySelectorAll('a')].map((link) => link.getAttribute('href')),
           navigation: words('.kn-footer [data-kn-band="upper"] [data-kn-cell="b2"] a'),
           policies: words('.kn-footer [data-kn-band="lower"] [data-kn-cell="a2"] a'),
           consent: words('.kn-footer [data-kn-band="lower"] [data-kn-cell="b2"] a'),
@@ -573,9 +691,10 @@ test('the presentation shows the client\'s menu, call to action and footer in th
     });
     const ownFooter = {
       address: '<p class="kn-footer-muted">1 Lantern Row<br>999 99 Nowhere</p>',
-      registration: sampleFooter.lower.b1,
+      registration: 'Registration no. 000000-0000. Registered office: Sampleton. Company details',
       networks: ['Instagram', 'Mastodon'],
-      statement: 'Lamps for reading & <rest>.',
+      statement: 'Lamps for reading & <rest>. Our hours',
+      statementLinks: ['/hours/'],
       navigation: ['Lamps', 'Workshop', 'Öppettider'],
       policies: ['Lamp care'],
       consent: sampleFooter.lower.b2,
@@ -584,7 +703,14 @@ test('the presentation shows the client\'s menu, call to action and footer in th
 
     const header = await read(await specimen('header', 'header-a-menu'));
     assert.deepEqual({ ...header, footer: undefined }, { ...ownMenu, footer: undefined });
-    assert.deepEqual((await read(await specimen('footer', 'footer'))).footer, ownFooter);
+    const footer = await specimen('footer', 'footer');
+    assert.deepEqual((await read(footer)).footer, ownFooter);
+    // A link in the client's words is shown, not followed.
+    assert.equal(await footer.evaluate(() => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      document.querySelector('.kn-footer [data-kn-band="upper"] [data-kn-cell="a2"] a').dispatchEvent(event);
+      return event.defaultPrevented;
+    }), true);
     for (const id of ['page-layout', 'preview']) {
       const shown = await read(await specimen('page', id));
       assert.deepEqual(shown.links, ownMenu.links, id);

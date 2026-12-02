@@ -5,6 +5,7 @@ import { icons } from '../../src/components/icons.js';
 import { escapeHtml } from '../../src/components/footer-html.js';
 import { footerBrand, footerFromDesign, breadcrumbProps as trailProps, headerProps as frameHeaderProps, heroProps as pictureHeroProps, identityProps as frameIdentityProps } from '../../src/components/design-props.js';
 import { menu as sampleMenu, footer as sampleFooter, search, languages, cta as sampleCta, anchor, SOCIAL_NETWORKS } from './samples.js';
+import { LINK, linkable } from './links.js';
 
 export { nextHeadingProps, pageProps } from '../../src/components/design-props.js';
 
@@ -40,8 +41,19 @@ const social = (names) => `<ul class="kn-footer-social">${names.map((name) => {
     ? `<li><a href="#${network.icon}" aria-label="${escapeHtml(name)}"><svg class="kn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">${icons[network.icon]}</svg></a></li>`
     : `<li><a href="${escapeHtml(anchor(name))}">${escapeHtml(name)}</a></li>`;
 }).join('')}</ul>`;
-// A text keeps its lines.
-const text = (words) => (words.includes('\n') ? { content: `<p class="kn-footer-muted">${words.split('\n').map(escapeHtml).join('<br>')}</p>` } : { text: words });
+// The client's words as HTML, escaped, with each link to an accepted address made a link and everything else as typed.
+const linkedHtml = (words) => {
+  let html = '';
+  let from = 0;
+  for (const match of words.matchAll(LINK)) {
+    if (!linkable(match[2])) continue;
+    html += `${escapeHtml(words.slice(from, match.index))}<a href="${escapeHtml(match[2])}">${escapeHtml(match[1])}</a>`;
+    from = match.index + match[0].length;
+  }
+  return html + escapeHtml(words.slice(from));
+};
+// A text keeps its lines, and its links.
+const text = (words) => ({ content: `<p class="kn-footer-muted">${words.split('\n').map(linkedHtml).join('<br>')}</p>` });
 const links = (labels, more = {}) => ({ links: labels.map((label) => ({ label, href: anchor(label), ...more })) });
 const has = (value) => (Array.isArray(value) ? value.length > 0 : Boolean(value));
 // What stands in each cell of the footer shown: the design's own words, `project.footer`, cell by cell, and the sample's
