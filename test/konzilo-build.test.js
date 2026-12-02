@@ -902,7 +902,9 @@ function build(out, environment = {}) {
   });
   return Promise.resolve({ status: built.status, output: `${built.stdout}\n${built.stderr}`, page: (path) => readFileSync(join(site, out, path, 'index.html'), 'utf8') });
 }
-const main = (html) => /<main>([\s\S]*)<\/main>/.exec(html)[1];
+// A page's main content, without the numbers and the list of addresses the core writes for paper from its release 0.20.0
+// (its ADR 0085), which konzilo.css draws and test/print.test.js holds: what the tests below compare is the screen's.
+const main = (html) => /<main>([\s\S]*)<\/main>/.exec(html)[1].replace(/<span class="konzilo-link-note" data-konzilo-print>\[\d+\]<\/span>/g, '').replace(/<div class="konzilo-link-notes" data-konzilo-print>[\s\S]*?<\/div>/g, '');
 
 test('a site built by the core draws every directive with the package\'s components, a section\'s post lists and form in its body, and every template its page parts', { skip: why ?? false, timeout: 600000 }, async () => {
   const built = await build('dist');
