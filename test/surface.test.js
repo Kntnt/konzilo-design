@@ -220,8 +220,9 @@ test('the quiet edge frames each plate in its own border role, in both modes, an
     assert.equal(rules.length, Object.keys(file.resolved.surfaces).length);
     for (const rule of rules) assert.match(rule, /--kn-frame-color: [^;]+;\n  --kn-frame-ring: var\(--kn-button-background-hover\);/);
     // A clear header over a first band takes that band's ring too, and so does a part that takes another plate on a
-    // ground of its own kind (plates.md, A plate finds its ground).
-    assert.equal(css.match(/--kn-frame-ring/g).length, 2 * rules.length + sameGroundPlates().length);
+    // ground of its own kind (plates.md, A plate finds its ground), and on paper a dark Surface, which takes the page's
+    // (components.md, Print).
+    assert.equal(css.match(/--kn-frame-ring/g).length, 2 * rules.length + sameGroundPlates().length + 1);
   }
   // The shadow has no border role to take.
   assert.throws(() => derive({ 'brand-colors': { primary: '#168b83' }, shadow: { color: 'border' } }), /inputs\.shadow\.color: invalid format/);

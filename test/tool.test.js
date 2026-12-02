@@ -86,14 +86,16 @@ test('the default design\'s resolved JSON and core CSS change only on purpose', 
   // purpose 2026-11-25: the design's section, its pictures at the start by default, passes to resolved and the core writes
   // where they stand as --kn-section-picture-side (directives.md, section); nothing else moves. Changed on purpose
   // 2026-11-30: the design's logos, in one colour by default, pass to resolved and the core writes their colours as
-  // --kn-logos-colors (directives.md, `type="logos"`; issue #9); nothing else moves.
+  // --kn-logos-colors (directives.md, `type="logos"`; issue #9); nothing else moves. Changed on purpose 2026-12-02: the core
+  // CSS prints in light Mode, a dark Surface in the page's colours and the type scale at its narrow Breakpoint
+  // (components.md, Print; issue #46); the resolved JSON does not move.
   assert.equal(
     hash(JSON.stringify({ ...r, 'generator-version': '' })),
     '7ecc1a3a5634aa13199081c41a30fe272f30102042e57f5e533f44a4ff9bd733',
   );
   assert.equal(
     hash(coreCss(r)),
-    '3c3bb1ba4713c8ae7a68e6363c41aa3d6e9f5a27d22d8826c2a457f5bf1e6fc7',
+    'd8ab8c03f947e8b3eef39d631360cc4aea670cfa7ca5f5c3cb31d2fc0027da5a',
   );
 });
 

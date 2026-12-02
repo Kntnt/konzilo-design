@@ -112,8 +112,8 @@ export function surfaceCss(surfaces) {
 function printed(surfaces, page) {
   const lines = [...page.filter((line) => !/^ {2}(?:background|color):/.test(line)), '  --kn-scrim: transparent;', '  background: none;'];
   const dark = Object.keys(surfaces).filter((kind) => surfaces[kind].light.polarity === 'dark');
-  const light = [':where([data-kn-mode="dark"])', firstBand('[data-kn-mode="dark"]')];
-  const rules = [`${light.join(',\n')} {\n  --kn-mode: light;\n  color-scheme: light;\n${switches.light}\n}`];
+  // Two rules, so the root's mode never reads a Surface's selector.
+  const rules = [':where([data-kn-mode="dark"])', firstBand('[data-kn-mode="dark"]')].map((selector) => `${selector} {\n  --kn-mode: light;\n  color-scheme: light;\n${switches.light}\n}`);
   if (dark.length) {
     const selectors = dark.flatMap((kind) => [`[data-kn-surface="${kind}"]`, firstBand(`[data-kn-surface="${kind}"]`)]);
     rules.push(`${selectors.join(',\n')} {\n${lines.join('\n')}\n}`);

@@ -533,7 +533,8 @@
     .konzilo-link-note { margin-inline-start: 0.1em; color: var(--kn-text-muted); font-size: var(--kn-type-small-size); font-weight: var(--kn-type-body-weight); font-style: normal; letter-spacing: var(--kn-type-small-letter-spacing); font-variant-numeric: tabular-nums; vertical-align: baseline; white-space: nowrap; }
     .konzilo-link-notes {
       inline-size: min(100%, var(--kn-layout-content-area));
-      margin: var(--kn-space-column-gap) auto 0;
+      margin-block: var(--kn-space-column-gap) 0;
+      margin-inline: auto;
       padding-block: var(--kn-space-component-gap) 0;
       border-block-start: 1px solid var(--kn-border);
       color: var(--kn-text-muted);
