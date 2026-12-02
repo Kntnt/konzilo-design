@@ -19,6 +19,8 @@ import { writeDesignMd } from './design-md.js';
 import { createPresentation } from './presentation.js';
 import {
   DESIGN_FORMAT,
+  RECIPES_VERSION,
+  recipesOf,
   resolve,
   validateDesignFile,
   withFormat,
@@ -31,15 +33,20 @@ import { PICTURE_SLOTS } from '../presentation/src/samples.js';
 import { OWN_PICTURES_PATH, ownPictureUrls, readOwnPicture, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.mjs';
 import { copyFor } from '../presentation/copy-override.mjs';
 
+// The design as the tool shows it: its inputs, resolved afresh by this package's recipes whenever it is drawn. A file
+// whose values other recipes made says so in `recipes`, the file's version and the package's, for the page's notice;
+// opening writes nothing, and the next save writes this package's values and recipes version.
 export async function loadDesign(path) {
   try {
     // A file from before formats had numbers opens as it is, and its next save writes the number.
     const file = withFormat(JSON.parse(await readFile(path, 'utf8')));
     const resolved = await resolve(file.inputs);
     validateDesignFile({ ...file, resolved });
+    const recipes = recipesOf(file);
     return {
       inputs: withDefaults(file.inputs),
       project: { version: '1.0', ...file.project },
+      ...(file.resolved && recipes !== RECIPES_VERSION ? { recipes: { file: recipes, package: RECIPES_VERSION } } : {}),
     };
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;

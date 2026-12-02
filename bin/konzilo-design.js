@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { resolve, checkFormat, checkFingerprint, checkContrast, fitRolesToFaces, validateInputs, validateDesignFile, withFormat } from '../src/generator/index.js';
+import { resolve, checkFormat, checkFingerprint, checkRecipes, checkContrast, fitRolesToFaces, recipesNote, recipesOf, validateInputs, validateDesignFile, withFormat } from '../src/generator/index.js';
 import { emitCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { backUp } from '../src/cli/backup.js';
@@ -14,6 +14,12 @@ async function fromRepository(path, command) {
   const url = new URL(path, import.meta.url);
   if (!existsSync(url)) throw new Error(`This copy of the package has no "${command}" command. Run it from the design system's repository.`);
   return import(url);
+}
+
+// The Presentation and the Export for AI resolve afresh, so a file of other recipes stops neither; it is said once.
+async function noteRecipes(path) {
+  const note = recipesNote(JSON.parse(await readFile(path, 'utf8')), path);
+  if (note) process.stderr.write(`${note}\n`);
 }
 
 try {
@@ -58,10 +64,12 @@ try {
     const { createPresentation } = await fromRepository('../tool/presentation.js', 'presentation');
     const report = await createPresentation(path, args[1]);
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+    await noteRecipes(path);
   } else if (command === 'design-md') {
     if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
     const { writeDesignMd } = await fromRepository('../tool/design-md.js', 'design-md');
     process.stdout.write(`${await writeDesignMd(path, args[1])}\n`);
+    await noteRecipes(path);
   } else if (command === 'fonts') {
     if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
     const [{ copyFonts }, { MATH }] = await Promise.all([import('../src/konzilo/fonts.js'), import('../src/fonts/catalog.js')]);
@@ -98,15 +106,16 @@ try {
       await writeFile(path, JSON.stringify(output, null, 2) + '\n');
       if (fitted.length) process.stdout.write(`The type roles keep only what their typefaces have:\n${fitted.map((line) => `- ${line}.\n`).join('')}`);
     } else if (command === 'css') {
-      const css = await emitCss(file);
+      const css = await emitCss(file, path);
       if (args.length) await writeFile(args[1], css);
       else process.stdout.write(css);
     } else {
       checkFormat(file);
       await checkFingerprint(file);
+      checkRecipes(file, path);
       validateDesignFile(file);
       checkContrast(file.resolved);
-      process.stdout.write(`Format ${file.format}. Inputs fingerprint matches. Surface contrast check passed (${Object.keys(file.resolved.surfaces).length} kinds × 2 modes).\n`);
+      process.stdout.write(`Format ${file.format}. Inputs fingerprint matches. Recipes version ${recipesOf(file)}. Surface contrast check passed (${Object.keys(file.resolved.surfaces).length} kinds × 2 modes).\n`);
     }
   }
 } catch (error) {

@@ -31,22 +31,29 @@ Nothing in this repository imports `@kntnt/konzilo`, and a test holds that. The 
 
 The library's own Field, Form, ConsentBanner, Embed and Pagination are for sites outside Konzilo. On a Konzilo site the core writes those, and `konzilo.css` gives them the same look.
 
-## The three versions
+## The versions
 
 | Version | Where | What it says | Who changes it |
 |---|---|---|---|
 | `format` | The file's top level | How to read the file. `DESIGN_FORMAT` in the generator, and the schema holds the number. | This repository, only when the shape breaks |
 | `project.version` | The file's `project` | A client's review version of the presentation, such as `1.0` or `2.4-review` | Whoever sends a client the presentation |
 | `resolved.generator-version` | The file's `resolved` | Which version of this package made the values. A change of it alone invalidates nothing. | Written at every resolve |
+| `resolved.recipes-version` | The file's `resolved` | Which recipes made the values: a whole number, `RECIPES_VERSION` in the generator, beside `DESIGN_FORMAT`. A file without it was resolved by the first. | This repository raises it in the same change as anything that makes a resolve give other values for the same inputs (generator.md, Raising the recipes version); every resolve writes it |
 
 `check`, `css`, `fromDesign` and `fonts` refuse a missing or newer format, in words naming both numbers and what to do. `resolve`, the tool's save and a new design write the format, and the tool opens a file without one and fills it in at its next save, as it does for defaults. `resolve`, the tool, the presentation and `design-md` refuse a newer one too.
+
+`check`, `css`, `fonts` and `fromDesign` also refuse a file whose recipes version is not the package's, before anything is written or built, since values made by other recipes are built on in neither direction. For an older one their words name the file, both versions and the fix, `npx konzilo-design resolve <file>` or a change made in the design tool; for a newer one, both versions and both ways out, raising the package or resolving the file again with this one. Nothing resolves a file behind the developer's back. `resolve` writes this package's values and recipes version over a file of either. The design tool, the presentation and `design-md` resolve afresh whenever they draw, so a file of other recipes stops none of them: the tool shows it as the package's recipes give it, with a notice until its next save writes them (tool.md, point 5), and the presentation and `design-md` print one line saying so, never writing the design file. The Fingerprint still covers the inputs alone.
+
+A release that raises the recipes version therefore stops every site's build until its design file is resolved again, the demo's included, in the lockstep that takes that release up.
+
+***Built* 2026-12-02, for issue #7; left to the agent, and the owner may veto each:** the key is `recipes-version`; the four readers check it after the format and the Fingerprint and before the schema, so a newer file is named by its recipes before any key it holds is refused; a file never resolved has no recipes to differ, and the tool shows no notice for it; `check` says the recipes version it passed; the record of the example designs (`test/fixtures/recipes-record.json`) keeps a hash of each family of their resolved values, so a failure names the families that moved, and its designs are the checked-in example, the stress fixture, a new design and the defaults; the presentation's and `design-md`'s line goes to stderr, after the command has finished.
 
 ## `fromDesign(path, options)`
 
 `@kntnt/konzilo-design/konzilo`. Asynchronous, and it runs when Astro loads the config.
 
 - `path` is the design file, from the site's root. `options.root` is the root, the working directory by default; `options.fonts` is the font folder, `fonts` beside the design file by default; `options.logos` is the logos' folder, from the root, `./public/logos` by default.
-- It checks the format, the fingerprint, the schema and the contrast, and refuses in plain words. It also refuses if a font the design uses is missing, or the formulas' font, which every design has (Formulas, below), or the file of a logo the design has, naming the command.
+- It checks the format, the fingerprint, the recipes version, the schema and the contrast, and refuses in plain words. It also refuses if a font the design uses is missing, or the formulas' font, which every design has (Formulas, below), or the file of a logo the design has, naming the command.
 - It writes the generated core CSS to `node_modules/.cache/konzilo-design/<name>.core.css`, only when that changes. Astro's dev server does not watch it: restart it after changing the design.
 
 It returns only these three:

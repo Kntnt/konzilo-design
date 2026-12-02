@@ -1491,6 +1491,11 @@
           "type": "string",
           "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
         },
+        "recipes-version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The recipes by which the generator made these values, raised whenever a resolve would give other values for the same inputs. A file without it was resolved by the first. A site's check, css, fonts and fromDesign refuse a file of any other recipes version than the package's, until it is resolved again."
+        },
         "inputs-fingerprint": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
