@@ -5,4 +5,8 @@
   .kn-pagination a { color: var(--kn-text); text-decoration: none; border-radius: var(--kn-radius-control); }
   .kn-pagination a[aria-current="page"] { background: var(--kn-button-background); color: var(--kn-button-text); }
   .kn-pagination a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+  /* Paper says which page of a list it holds by the core's printed line, not by a pager (konzilo.css). */
+  @media print {
+    .kn-pagination { display: none; }
+  }
 }

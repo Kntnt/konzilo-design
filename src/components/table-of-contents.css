@@ -34,4 +34,11 @@
     .kn-toc[data-kn-follow] a:target-current { border-inline-start-color: currentColor; }
     .kn-toc[data-kn-follow] a[aria-current="location"] { border-inline-start-color: currentColor; }
   }
+  /* On paper a following menu is a plain table of contents: no rail and no mark, its links in the text colour. */
+  @media print {
+    .kn-toc[data-kn-follow] > ol { border-inline-start: 0; }
+    .kn-toc[data-kn-follow] a { margin-inline-start: 0; padding-inline-start: 0; border-inline-start: 0; color: var(--kn-text); }
+    .kn-toc[data-kn-follow] ol ol a { padding-inline-start: 1.25em; color: var(--kn-text-muted); }
+    .kn-toc[data-kn-surface] { border: 1px solid var(--kn-border); }
+  }
 }

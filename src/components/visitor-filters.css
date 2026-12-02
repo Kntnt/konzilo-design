@@ -126,4 +126,8 @@
   .kn-visitor-filters:has([data-kn-match]:checked:not(:default), [data-kn-match]:default:not(:checked)) .kn-visitor-filter-count { display: none; }
   /* Pills and a select that filter at once need no button; a search field still sends the form. */
   .kn-visitor-filters:has([data-kn-match]):not(:has(input[type="search"])) .kn-visitor-filter-submit { display: none; }
+  /* On paper the list prints as the filters leave it, without them. */
+  @media print {
+    .kn-visitor-filters { display: none; }
+  }
 }

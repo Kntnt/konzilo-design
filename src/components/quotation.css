@@ -6,4 +6,8 @@
   .kn-quotation-attribution { margin-block-start: 0.75em; color: var(--kn-text-muted); }
   .kn-quotation-name { color: var(--kn-text); }
   .kn-quotation[data-kn-surface] { padding: var(--kn-space-plate); border: 0; border-radius: var(--kn-radius-card); }
+  @media print {
+    .kn-quotation, .kn-body-text blockquote { break-inside: avoid; }
+    .kn-quotation[data-kn-surface] { border: 1px solid var(--kn-border); }
+  }
 }

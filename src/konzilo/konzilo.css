@@ -522,4 +522,34 @@
   .konzilo-search-snippet mark { background: var(--kn-background-hover); color: inherit; }
   .konzilo-search-pages { display: flex; flex-wrap: wrap; gap: 0.4em 1.5em; margin-block-start: var(--kn-space-component-gap); }
   .konzilo-search-pages a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+
+  /* Paper (the core's docs/site-design.md, Printing; components.md, Print). The core writes a link's number, the list of
+     addresses and a paged list's line for paper, and hides them on screen and the pager on paper by a rule of its own;
+     here they take the design's small type. A number is in brackets on the line, muted, so it is not taken for a
+     footnote's mark, a raised figure; the list closes the main content, across the content area, under a hairline, as
+     a body's footnotes stand; a long address breaks anywhere rather than leave the sheet. An embed prints its address
+     alone, before consent and after it: no question, button or player, nor a panel's fill. */
+  @media print {
+    .konzilo-link-note { margin-inline-start: 0.1em; color: var(--kn-text-muted); font-size: var(--kn-type-small-size); font-weight: var(--kn-type-body-weight); font-style: normal; letter-spacing: var(--kn-type-small-letter-spacing); font-variant-numeric: tabular-nums; vertical-align: baseline; white-space: nowrap; }
+    .konzilo-link-notes {
+      inline-size: min(100%, var(--kn-layout-content-area));
+      margin: var(--kn-space-column-gap) auto 0;
+      padding-block: var(--kn-space-component-gap) 0;
+      border-block-start: 1px solid var(--kn-border);
+      color: var(--kn-text-muted);
+      font-size: var(--kn-type-small-size);
+      line-height: var(--kn-type-small-line-height);
+      letter-spacing: var(--kn-type-small-letter-spacing);
+    }
+    .konzilo-link-notes-heading { margin-block: 0 0.5em; color: var(--kn-text); font-weight: var(--kn-type-heading-6-weight); break-after: avoid; }
+    .konzilo-link-notes-item { margin: 0; padding-inline-start: 2.75em; text-indent: -2.75em; overflow-wrap: anywhere; break-inside: avoid; }
+    .konzilo-link-notes-number { display: inline-block; min-inline-size: 2.75em; text-indent: 0; font-variant-numeric: tabular-nums; }
+    .konzilo-printed-page { margin-block: var(--kn-space-component-gap) 0; color: var(--kn-text-muted); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); letter-spacing: var(--kn-type-small-letter-spacing); overflow-wrap: anywhere; }
+    .kn-post-list > .konzilo-printed-page, .kn-post-list + .konzilo-pager + .konzilo-printed-page { margin-block-start: var(--kn-space-column-gap); }
+    .konzilo-pager, .konzilo-search-box, .konzilo-search form { display: none; }
+    figure.konzilo-embed, figure.konzilo-embed:has(> iframe) { display: block; min-block-size: 0; padding: 0; background: none; border-radius: 0; }
+    /* The core writes the player's display into its style, which only !important outweighs. */
+    figure.konzilo-embed > :not(a) { display: none !important; }
+    figure.konzilo-embed > a { color: var(--kn-text); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); }
+  }
 }

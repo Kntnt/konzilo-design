@@ -15,4 +15,7 @@
   .kn-search-links a, .kn-header .kn-search-links a { color: var(--kn-link); text-decoration: underline; text-underline-offset: 0.22em; }
   @media (width <= 37.5rem) { .kn-search-box { gap: 0.75rem; padding: 1.25rem; } }
   @media (width <= 22.5rem) { .kn-search-box .kn-search-row { flex-direction: column; } }
+  @media print {
+    .kn-search-box { display: none; }
+  }
 }

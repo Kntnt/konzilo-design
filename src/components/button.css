@@ -45,4 +45,11 @@
   @media (forced-colors: active) {
     .kn-button:not([data-kn-variant="arrow"]), .kn-actions .kn-action { border: 1px solid currentColor; }
   }
+  /* On paper a filled button is no fill: its label in the text colour, whether or not backgrounds print, and a hairline,
+     as an unfilled button's, for its shape; a ring drawn as a shadow may not print, a border does. The arrow keeps its
+     word alone. */
+  @media print {
+    .kn-button, .kn-actions .kn-action { --kn-button-background: transparent; --kn-button-background-hover: transparent; --kn-button-text: var(--kn-text); }
+    .kn-button:not([data-kn-variant="arrow"]), .kn-actions .kn-action { border: max(1px, var(--kn-frame-width)) solid var(--kn-border-strong); box-shadow: none; }
+  }
 }

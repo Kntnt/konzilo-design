@@ -64,4 +64,10 @@
   .kn-card:dir(rtl) .kn-card-arrow { transform: scaleX(-1); }
   .kn-card-contacts { display: grid; gap: 0.5em; list-style: none; padding: 0; }
   .kn-card-contacts a { display: inline-flex; align-items: center; gap: 0.5em; color: var(--kn-link); text-underline-offset: 0.18em; overflow-wrap: anywhere; }
+  /* On paper a card stays on one sheet, and a card on a plate of its own, whose fill and shadow may not print, keeps its
+     edge by a hairline. */
+  @media print {
+    .kn-card { break-inside: avoid; }
+    .kn-card[data-kn-surface] { border: 1px solid var(--kn-border); box-shadow: none; }
+  }
 }

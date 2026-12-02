@@ -12,4 +12,8 @@
     line-height: var(--kn-type-small-line-height);
     letter-spacing: var(--kn-type-small-letter-spacing);
   }
+  @media print {
+    .kn-fact-box { break-inside: avoid; }
+    .kn-fact-box[data-kn-surface] { border: 1px solid var(--kn-border); }
+  }
 }

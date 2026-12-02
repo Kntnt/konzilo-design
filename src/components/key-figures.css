@@ -19,4 +19,7 @@
   .kn-key-figures-item > dd { margin: 0; }
   .kn-key-figures-value { order: -1; font-variant-numeric: tabular-nums; }
   .kn-key-figures-item > dt, .kn-key-figures-note { color: var(--kn-text-muted); }
+  @media print {
+    .kn-key-figures-item { break-inside: avoid; }
+  }
 }

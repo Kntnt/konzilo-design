@@ -116,7 +116,8 @@
     .kn-footer-band .kn-footer-cell { grid-column: 1; grid-row: auto; justify-content: flex-start; }
     .kn-footer-rule, .kn-footer-vertical-rule { display: none; }
   }
+  /* Nothing of the footer prints, both its bands (footer.md, invariant 6). */
   @media print {
-    .kn-footer[data-kn-attachment] { position: static; }
+    .kn-footer { display: none; }
   }
 }

@@ -140,4 +140,11 @@
     font-stretch: var(--kn-type-mono-stretch, normal);
     font-variation-settings: var(--kn-type-mono-variation, normal);
   }
+  /* On paper (components.md, Print): a button works only on screen, so none prints but one round a picture, which shows
+     the picture, and the skip link leads nowhere; this layer's !important outweighs a later layer's display. No sheet
+     ends right after a heading. */
+  @media print {
+    button:not(:has(img, picture, video)), .kn-skip-link { display: none !important; }
+    :is(h1, h2, h3, h4, h5, h6, [data-kn-type^="heading-"], [data-kn-type="display"]) { break-after: avoid; }
+  }
 }

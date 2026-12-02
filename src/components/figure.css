@@ -22,4 +22,8 @@
     color: var(--kn-text-muted);
     overflow-wrap: anywhere;
   }
+  @media print {
+    .kn-figure { break-inside: avoid; }
+    .kn-figure-media[data-kn-surface] { border: 1px solid var(--kn-border); }
+  }
 }

@@ -44,4 +44,7 @@
     .kn-table-scroll, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { overflow: visible; }
     :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) thead { display: table-header-group; }
   }
+  @media print {
+    :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) tr { break-inside: avoid; }
+  }
 }

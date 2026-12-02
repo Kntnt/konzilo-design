@@ -76,4 +76,9 @@
   .kn-content-picture[data-kn-cover] { aspect-ratio: auto; background: none; }
   .kn-content-picture[data-kn-cover] img { box-sizing: border-box; block-size: auto; object-fit: contain; border: 1px solid var(--kn-border); border-radius: inherit; }
   .kn-content-row > .kn-content-picture[data-kn-cover] { flex-basis: clamp(5rem, 22%, 14rem); }
+  /* On paper a row stays on one sheet, and a pill is its label in the text colour with a hairline round it. */
+  @media print {
+    .kn-content-row { break-inside: avoid; }
+    .kn-pill { --kn-button-background: transparent; --kn-button-text: var(--kn-text); border-color: var(--kn-border-strong); }
+  }
 }
