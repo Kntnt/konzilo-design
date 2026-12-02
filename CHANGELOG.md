@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every component has a rule for print, gathered in `docs/spec/components.md`, *Print*, and held in Gecko, WebKit and Chromium by `test/print.test.js`. Left out on paper are Visitor Filters, the pager, the search box, the skip link, every button but one round a picture, an embed's player and its consent, a video's player and a following menu's rail; an embed prints its poster and its link, and a video its poster and a link to its file, which `VideoPlayer` now writes for paper alone, `.kn-video-poster` and `.kn-video-address`, hidden on screen; no sheet breaks inside a card, a figure, a key figure, a callout, a quotation, a fact box, a row or a table's row, nor after a heading.
+- `konzilo.css` draws what the Konzilo core writes for paper from its release 0.20.0 (its docs/site-design.md, *Printing*): a link's number, `.konzilo-link-note`, on the line in small, muted type, told from a footnote's raised mark; the list of addresses, `.konzilo-link-notes` with its heading, items and numbers, across the content area under a hairline in small type; and a paged list's line, `.konzilo-printed-page`, in small type after the pager, in each Post-list presentation. The core's embed prints its address alone, before consent and once allowed.
+
+### Changed
+
+- On paper a page is in its light Mode, whatever Mode it has on screen, and a band, a hero, a section or a card on a dark Surface takes the page's light colours with no background of its own, by one rule in the generated core; a card with its picture behind in a dark band does too, where it took the band's colours. No Surface's background is forced onto the paper (*settled* for the owner by his stand-in, 2026-12-01, which he may veto).
+- On paper every size of the type scale is its size at the scale's narrow Breakpoint, by one rule the generator writes from the design's own scale: body text 17 px in the default design, on A4 and Letter alike and with any margins (the owner, 2026-12-01).
+- Nothing of the footer prints, and the header prints its identity alone (the owner, 2026-12-01). `footer.md`'s invariant 6 says so.
+- A filled button prints as an unfilled one, its label in the text colour with a hairline round it, and so do a pill and a timeline's mark; a card, a fact box, a quotation, a table of contents and a figure's media on a Surface of their own keep their edge by a hairline.
+- The choices left to the assistant, each of which the owner may veto: a following menu prints as a plain table of contents rather than not at all; every `<button>` but one round a picture is left out; a video's poster prints as an image of its own, since a browser prints the player's controls; one column means the Reading Area's, and a series keeps the layout the sheet gives it; a hairline marks a plate whose fill may not print, and none parts two bands. This builds issue #46.
+
 ## [0.21.0] – 2026-12-02
 
 ### Added
