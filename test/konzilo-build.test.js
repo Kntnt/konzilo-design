@@ -279,6 +279,9 @@ const ONE = md`::::section
 
 ::::`;
 
+// The package's presentations, each a list with pages of its own (issue #46).
+const PAGED = ['cards', 'featured', 'filtered', 'rows'];
+
 // Lists of rows in a band across the content area (issue #12): three posts without pictures, and three with them.
 const ROWS = md`::::section
 
@@ -818,6 +821,8 @@ before(async () => {
   write('content/pages/journal.md', page('From the journal', JOURNAL));
   write('content/pages/one.md', page('The latest', ONE));
   write('content/pages/rows.md', page('In rows', ROWS));
+  // A list with pages of its own in each of the package's presentations, one post a page (issue #46).
+  for (const presentation of PAGED) write(`content/pages/paged-${presentation}.md`, page(`Paged ${presentation}`, md`::post-list{type="article" number="1" pages="true" presentation="${presentation}"}`));
   // The reports and their documents (issue #45): each document's PDF and facts, its cover an upright page, 1240 × 1754.
   write('content/pages/reports.md', page('Reports', REPORTS));
   const sharp = createRequire(join(core, 'package.json'))('sharp');
@@ -1874,6 +1879,55 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
             }
             await band.evaluate((element) => element.querySelector('.swatch').remove());
           }
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+// On paper a list with pages prints the page that is printed, without its pager, and the core's line saying which page
+// of how many it is, which konzilo.css draws in small type after where the pager stood, in each of the package's
+// presentations; on screen the pager shows and the line does not (issue #46; the core's docs/site-design.md, Printing).
+test('in a designed site built by the core, a list with pages prints its line and no pager in each presentation, in every engine, and on screen the pager alone', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/pages/paged-rows/page/2/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  for (const presentation of PAGED) {
+    const html = main(readFileSync(join(site, `dist/pages/paged-${presentation}/page/2/index.html`), 'utf8'));
+    assert.match(html, new RegExp(`<div class="kn-post-list" data-kn-presentation="${presentation}"[\\s\\S]*<nav class="konzilo-pager"[\\s\\S]*?</nav><p class="konzilo-printed-page" data-konzilo-print>Page 2 of 4 of the list at https://www\\.example\\.com/pages/paged-${presentation}/</p>`), presentation);
+  }
+  const server = await serve(join(site, 'dist'));
+  try {
+    for (const [engine, type] of ENGINES) {
+      const browser = await type.launch();
+      try {
+        const tab = await browser.newPage({ viewport: { width: 718, height: 1043 } });
+        for (const presentation of PAGED) {
+          const label = `${engine}, ${presentation}`;
+          await tab.goto(`${server.origin}/pages/paged-${presentation}/page/2/`);
+          const seen = async () => tab.evaluate(() => {
+            const shown = (node) => node.getClientRects().length > 0;
+            const line = document.querySelector('.konzilo-printed-page');
+            const list = document.querySelector('.kn-post-list');
+            const small = document.createElement('p');
+            small.dataset.knType = 'small';
+            list.append(small);
+            const size = parseFloat(getComputedStyle(small).fontSize);
+            small.remove();
+            return { pager: [...document.querySelectorAll('.konzilo-pager')].some(shown), line: shown(line), size: parseFloat(getComputedStyle(line).fontSize), small: size, below: line.getBoundingClientRect().top >= list.querySelector('.kn-card, .kn-content-row').getBoundingClientRect().bottom };
+          });
+          const screen = await seen();
+          assert.deepEqual([screen.pager, screen.line], [true, false], `${label}: on screen the pager and not the line`);
+          await tab.emulateMedia({ media: 'print' });
+          const paper = await seen();
+          assert.deepEqual([paper.pager, paper.line, paper.below], [false, true, true], `${label}: on paper the line under the list and no pager`);
+          assert.equal(paper.size, paper.small, `${label}: the line in small type`);
+          await tab.emulateMedia({ media: 'screen' });
         }
       } finally {
         await browser.close();
