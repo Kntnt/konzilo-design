@@ -298,6 +298,7 @@ The reusable repository stores no actual presentation identity or project-specif
 | `inputs.typefaces.display` | Optional display family | tool.md §2 | *Decided* 2026-11-02 | Same role as `--typeface-display`. |
 | `inputs.type` | Body-size and scale container | tool.md §2; proposed here | Proposed here | Shares the global type family. |
 | `inputs.type.label` | Which family labels use: `main` or `monospace` | tool.md §2 | *Decided* 2026-11-02 | One choice of two recipes, not a set of controls. |
+| `inputs.type.roles.<role>.line-height-shift` | Optional amount, −0.2 to 0.3, added to the line height of every Text style a Typeface role serves, each keeping its own, never below 1; no key moves nothing | tool.md §2, Each role moves its line heights; issue #13 | The assistant's choice, which the owner may veto | Says that it moves the style's own `line-height` rather than replacing it, as `weight` and `letter-spacing` replace theirs. |
 | `inputs.type.heading-1-color` | First-heading colour: `text` (default) or `accent` | Tool implementation, 2026-11-02 | Built | Reads the chosen role on each Surface. |
 | `inputs.type.body-size` | Fluid body-size endpoints | tool.md §§2–3; proposed here | Proposed here | Matches the body style's size rather than introducing base-font aliases. |
 | `inputs.type.body-size.min` | Body size at the narrowest window, in default-setting pixels | tool.md §§2–3; proposed here | Proposed here | Uses the same endpoint word as resolved fluid values. |

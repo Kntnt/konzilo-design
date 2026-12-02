@@ -1155,3 +1155,72 @@ test('the frame can be a quiet edge, each card in its own border colour and a fi
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
+
+test('every role loosens or tightens its line heights with one slider, which shows the line heights it gives, saves and shows in the preview', { timeout: 60000 }, async () => {
+  const page = await opened();
+  await turnTo(page, 'typography', 'main-typeface');
+  const preview = await (await page.locator('#preview').elementHandle()).contentFrame();
+  const slider = page.locator('[data-axes] [data-axis="line-height"]');
+  const shown = page.locator('[data-axes] [data-axis-reset="line-height"]');
+  const heights = page.locator('[data-axes] [data-line-heights]');
+  const slide = (value) => slider.evaluate((node, to) => {
+    node.value = to;
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+  const lineHeight = (style) => preview.evaluate((name) => getComputedStyle(document.documentElement).getPropertyValue(`--kn-type-${name}-line-height`).trim(), style);
+  const plain = {
+    main: 'Body 1.55 · Lead 1.4 · Small 1.55',
+    heading: 'Headings 2–6 1.3',
+    'heading-1': 'First heading 1.3',
+    display: 'Display 1.1',
+    label: 'Labels 1.4',
+    monospace: 'Code 1.55',
+  };
+  for (const [role, words] of Object.entries(plain)) {
+    await page.locator(`[data-role-tab="${role}"]`).click();
+    assert.deepEqual(await slider.evaluate((node) => [node.min, node.max, node.step, node.value]), ['-0.2', '0.3', '0.05', '0'], role);
+    assert.equal((await shown.textContent()).trim(), '0.00', role);
+    assert.equal((await heights.textContent()).trim(), words, role);
+    assert.match(await page.locator(`#${await slider.getAttribute('data-g-tooltip')}`).textContent(), /between the lines/, role);
+  }
+
+  await page.locator('[data-role-tab="main"]').click();
+  await slide('0.1');
+  assert.equal((await shown.textContent()).trim(), '+0.10');
+  assert.equal(await shown.getAttribute('data-changed'), '');
+  assert.equal((await heights.textContent()).trim(), 'Body 1.65 · Lead 1.5 · Small 1.65');
+  assert.equal((await onDiskSoon(page)).inputs.type.roles.main['line-height-shift'], 0.1);
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-body-line-height').trim() === '1.65');
+  assert.deepEqual([await lineHeight('lead'), await lineHeight('small'), await lineHeight('heading-2')], ['1.5', '1.65', '1.3']);
+  // Back to no change, by the slider or by the value, leaves no key behind.
+  await slide('0');
+  assert.equal((await shown.textContent()).trim(), '0.00');
+  assert.equal((await onDiskSoon(page)).inputs.type.roles.main, undefined);
+  await slide('-0.15');
+  assert.equal((await shown.textContent()).trim(), '−0.15');
+  assert.equal((await heights.textContent()).trim(), 'Body 1.4 · Lead 1.25 · Small 1.4');
+  await shown.click();
+  assert.equal((await onDiskSoon(page)).inputs.type.roles.main, undefined);
+  assert.equal((await heights.textContent()).trim(), plain.main);
+
+  // The first heading follows the headings, until it is given its own.
+  await page.locator('[data-role-tab="heading"]').click();
+  await slide('0.1');
+  assert.equal((await heights.textContent()).trim(), 'Headings 2–6 1.4');
+  await page.locator('[data-role-tab="heading-1"]').click();
+  assert.equal((await heights.textContent()).trim(), 'First heading 1.4');
+  assert.equal((await shown.textContent()).trim(), '+0.10');
+  assert.equal(await shown.getAttribute('data-changed'), null, 'followed, not its own');
+  await slide('-0.05');
+  assert.equal((await heights.textContent()).trim(), 'First heading 1.25');
+  const saved = (await onDiskSoon(page)).inputs.type.roles;
+  assert.deepEqual([saved.heading['line-height-shift'], saved['heading-1']['line-height-shift']], [0.1, -0.05]);
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-heading-1-line-height').trim() === '1.25');
+  assert.equal(await lineHeight('heading-3'), '1.4');
+  await shown.click();
+  await page.locator('[data-role-tab="heading"]').click();
+  await shown.click();
+  assert.equal((await onDiskSoon(page)).inputs.type.roles.heading, undefined);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});

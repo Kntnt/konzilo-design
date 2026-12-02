@@ -25,9 +25,9 @@ export function typefaceStacks({ main, monospace, heading, 'heading-1': firstHea
 // A role keeps only what its typeface has, as the tool has it when a typeface changes and `resolve` whenever it runs:
 // its weight within the typeface's weight axis, the axes the typeface has within their ranges, and the sets of
 // alternate letters it has. A typeface the library does not ship has no axes or sets the library knows, so a role on it
-// keeps only its weight and letter spacing. An empty choice of sets stays, since it turns a typeface's tuning off. A
-// role left with nothing goes, and `type.roles` with it. Changes `inputs` in place and returns what it changed, a line
-// each.
+// keeps only its weight, letter spacing and line-height shift. An empty choice of sets stays, since it turns a
+// typeface's tuning off. A role left with nothing goes, and `type.roles` with it. Changes `inputs` in place and returns
+// what it changed, a line each.
 export function fitRolesToFaces(inputs) {
   const roles = inputs.type?.roles;
   if (!roles) return [];
@@ -89,14 +89,19 @@ function firstHeadingSettings(type) {
   return { ...base, ...own, axes: { ...base.axes, ...own.axes } };
 }
 
-// What a design sets for a role: weight and spacing replace the style's, width becomes `stretch`, and
-// every other axis goes in `variation`. Without a setting the recipe stays exactly as it was.
-function withSettings(recipe, { weight, 'letter-spacing': spacing, axes = {}, features } = {}) {
+// The least line height a role's shift can bring a style to.
+const LEAST_LINE_HEIGHT = 1;
+
+// What a design sets for a role: weight and spacing replace the style's, the line-height shift moves the style's own
+// line height, never below LEAST_LINE_HEIGHT, width becomes `stretch`, and every other axis goes in `variation`. Without
+// a setting the recipe stays exactly as it was.
+function withSettings(recipe, { weight, 'letter-spacing': spacing, 'line-height-shift': shift, axes = {}, features } = {}) {
   const { wght, wdth, ...others } = axes;
   const result = { ...recipe };
   const chosenWeight = weight ?? wght;
   if (chosenWeight !== undefined) result.weight = chosenWeight;
   if (spacing !== undefined) result['letter-spacing'] = spacing;
+  if (shift) result['line-height'] = Math.max(LEAST_LINE_HEIGHT, Math.round((recipe['line-height'] + shift) * 1000) / 1000);
   if (wdth !== undefined) result.stretch = wdth;
   if (Object.keys(others).length) result.variation = others;
   if (features?.length) result.features = { value: features.map((tag) => `"${tag}"`).join(', '), 'from-window': 0 };

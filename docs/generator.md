@@ -542,9 +542,15 @@ Optional `inputs.logos` passes with its default to `resolved.logos` in the same 
 
 Optional `inputs.type.roles` sets a role's look: `main` (body, lead and small text),
 `heading`, `heading-1`, `display`, `label` and `monospace`, each with optional `weight`,
-`letter-spacing`, `axes` (variation axes by tag) and `features` (OpenType tags). A style
-then stores them in its recipe: `wdth` as `stretch`, the other axes as `variation`, and
-chosen features with `from-window` 0, an empty list turning a typeface's tuning off. The
+`letter-spacing`, `line-height-shift`, `axes` (variation axes by tag) and `features` (OpenType
+tags). A style then stores them in its recipe: `wdth` as `stretch`, the other axes as
+`variation`, and chosen features with `from-window` 0, an empty list turning a typeface's
+tuning off. `line-height-shift`, from −0.2 to 0.3 (the tool moves it in steps of 0.05), is
+added to the `line-height` of every style the role serves, each keeping its own, rounded to
+three decimals and never below 1, so +0.1 on `main` gives body and small 1.65 and the lead
+1.5 (issue #13). A first heading takes the shift of the role it follows, and its own
+replaces that where it has one, as its other settings do. No key, or zero, moves nothing,
+so a design without it resolves as before and the recipes version stays. The
 emitter also writes `--kn-type-<style>-stretch` and `--kn-type-<style>-variation`, which
 components read with `normal` as fallback. Without settings the resolved serialization
 and core CSS stay byte-identical.
@@ -553,7 +559,7 @@ and core CSS stay byte-identical.
 and returns a line for each change: a weight and each axis within the typeface's range, an
 axis or a set of alternate letters the typeface lacks left out, and a role left with nothing
 removed. A typeface the library does not ship has no axes or sets the library knows, so a role
-on it keeps only its weight and letter spacing; an empty choice of sets stays. The tool runs it
+on it keeps only its weight, letter spacing and line-height shift; an empty choice of sets stays. The tool runs it
 when a typeface changes, and `resolve` every time, so settings made for one typeface never
 outlive it in a file written by hand or by an older tool.
 

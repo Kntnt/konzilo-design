@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { derive, fitRolesToFaces, validateInputs, sizeAt } from '../src/generator/index.js';
 import { coreCss } from '../src/css/index.js';
+import { designMd } from '../src/design-md/index.js';
+import { withDefaults } from '../src/generator/defaults.js';
 import { codePoints, woff2Tables } from './helpers/woff2.js';
 import { BLOCK, INLINE } from '../gallery/src/formula-samples.js';
 
@@ -61,6 +63,33 @@ test('a role sets its own axes, and nothing else changes', () => {
   assert.equal(derive(inputs({ typefaces: mona, type: { roles: { display: { features: [] } } } })).type.display.features, undefined, 'an empty choice turns the tuning off');
   assert.throws(() => validateInputs(inputs({ type: { roles: { footer: {} } } })), /footer/);
   assert.throws(() => validateInputs(inputs({ type: { roles: { label: { features: ['not a tag'] } } } })), /features/);
+});
+
+test('a role loosens or tightens the line heights of its styles by one amount, each keeping its own', () => {
+  const plain = derive(inputs()).type;
+  const lineHeights = (type) => Object.fromEntries(Object.entries(type).map(([style, recipe]) => [style, recipe['line-height']]));
+  const moved = (roles, changes) => assert.deepEqual(lineHeights(derive(inputs({ type: { roles } })).type), { ...lineHeights(plain), ...changes }, JSON.stringify(roles));
+  moved({ main: { 'line-height-shift': 0.1 } }, { body: 1.65, small: 1.65, lead: 1.5 });
+  moved({ heading: { 'line-height-shift': -0.1 } }, { 'heading-1': 1.2, 'heading-2': 1.2, 'heading-3': 1.2, 'heading-4': 1.2, 'heading-5': 1.2, 'heading-6': 1.2 });
+  moved({ 'heading-1': { 'line-height-shift': 0.25 } }, { 'heading-1': 1.55 });
+  moved({ heading: { 'line-height-shift': 0.1 }, 'heading-1': { 'line-height-shift': -0.05 } }, { 'heading-1': 1.25, 'heading-2': 1.4, 'heading-3': 1.4, 'heading-4': 1.4, 'heading-5': 1.4, 'heading-6': 1.4 });
+  moved({ display: { 'line-height-shift': 0.3 }, label: { 'line-height-shift': 0.05 }, monospace: { 'line-height-shift': -0.2 } }, { display: 1.4, label: 1.45, mono: 1.35 });
+  // A first heading that follows display text takes display's line height, and display's amount with it.
+  const followsDisplay = derive(inputs({ type: { 'heading-1-role': 'display', roles: { display: { 'line-height-shift': 0.15 }, heading: { 'line-height-shift': 0.3 } } } })).type;
+  assert.deepEqual([followsDisplay.display['line-height'], followsDisplay['heading-1']['line-height'], followsDisplay['heading-2']['line-height']], [1.25, 1.25, 1.6]);
+  // Never below 1.0.
+  const tight = derive(inputs({ type: { roles: { display: { 'line-height-shift': -0.2 } } } })).type;
+  assert.equal(tight.display['line-height'], 1);
+  for (const amount of [-0.25, 0.35]) assert.throws(() => validateInputs(inputs({ type: { roles: { main: { 'line-height-shift': amount } } } })), /line-height-shift: out of range/, String(amount));
+  validateInputs(inputs({ type: { roles: { main: { 'line-height-shift': -0.2 }, heading: { 'line-height-shift': 0.3 } } } }));
+  // What a site and an agent read follows from the resolved styles.
+  const loose = inputs({ type: { roles: { main: { 'line-height-shift': 0.1 } } } });
+  assert.match(coreCss(derive(loose)), /--kn-type-body-line-height: 1\.65;/);
+  assert.match(designMd({ inputs: withDefaults(loose), project: { name: 'Loose' }, resolved: derive(loose) }, 'loose.design.json'), /\n  body:\n(?:    .*\n)*?    lineHeight: 1\.65\n/);
+  // Every typeface has line heights, so a change of typeface keeps the shift, one the library does not ship too.
+  const kept = inputs({ typefaces: { main: 'Georgia, serif' }, type: { roles: { main: { 'line-height-shift': 0.1 } } } });
+  assert.deepEqual(fitRolesToFaces(kept), []);
+  assert.deepEqual(kept.type.roles, { main: { 'line-height-shift': 0.1 } });
 });
 
 test('a role keeps only what its typeface has, and says what it lost', () => {

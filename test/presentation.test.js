@@ -1088,7 +1088,7 @@ test('each role chooses a typeface and turns the axes that typeface has', { time
     const axes = () => page.locator('[data-axis]').evaluateAll((nodes) => nodes.map((node) => node.dataset.axis));
 
     // A new design: Mona Sans everywhere, its axes giving display text and labels their look.
-    assert.deepEqual(await axes(), ['wght', 'wdth', 'opsz', 'spacing']);
+    assert.deepEqual(await axes(), ['wght', 'wdth', 'opsz', 'spacing', 'line-height']);
     await page.locator('[data-role-tab="display"]').click();
     assert.equal(await page.locator('[data-axis="wght"]').inputValue(), '260');
     assert.equal(await style('h2[data-kn-type="display"]', 'fontStretch'), '112%');

@@ -225,6 +225,11 @@
           "minimum": -0.5,
           "maximum": 1
         },
+        "line-height-shift": {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 0.3
+        },
         "axes": {
           "type": "object",
           "additionalProperties": {
