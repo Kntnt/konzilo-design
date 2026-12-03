@@ -93,23 +93,38 @@ const BROWSERS = Object.entries({ chromium, firefox, webkit }).filter(([, type])
 const browsers = [];
 let styles, components;
 before(async () => {
-  styles = `${coreCss(derive(inputs()))}${await componentsCss()}${readFileSync(new URL('../src/konzilo/konzilo.css', import.meta.url), 'utf8')}`;
+  // The small role set apart from body text in weight and features, as a design may set it, so that a note drawn in
+  // body type shows.
+  const smallApart = ':root { --kn-type-small-weight: 600; --kn-type-small-features: "smcp"; }';
+  styles = `${coreCss(derive(inputs()))}${smallApart}${await componentsCss()}${readFileSync(new URL('../src/konzilo/konzilo.css', import.meta.url), 'utf8')}`;
   const columns = [{ label: 'Plan' }, { label: 'Price', numeric: true }];
   const rows = [['Small', '10'], ['Large', '30']];
   components = {
     both: await render('Table', { caption: 'The prices', note: 'Source: the garden survey', columns, rows }),
     caption: await render('Table', { caption: 'The prices', columns, rows }),
+    slotted: await render('Table', { caption: 'The prices', note: 'Not drawn', columns, rows }, { note: 'Source: <a href="https://example.com/prices">the price list</a>, 2026' }),
     figure: await render('Figure', { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', alt: 'A dot', caption: 'A dot' }),
   };
   for (const [name, type] of BROWSERS) browsers.push([name, await type.launch()]);
 }, { timeout: 120000 });
 after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
 
-test('the Table component draws a note as the core\'s table has one: a figure, the scrolling box and the note under it', () => {
-  const figure = components.both.match(/^<figure class="kn-table-figure"[^>]*><div class="kn-table-scroll"[^>]*>\s*<table class="kn-table">[^]*<\/table>\s*<\/div><figcaption>Source: the garden survey<\/figcaption><\/figure>$/);
+test('the Table component draws a note as the core\'s table has one: a figure, the scrolling box and the note under it, which describes the box', () => {
+  const figure = components.both.match(/^<figure class="kn-table-figure"[^>]*><div class="kn-table-scroll"[^>]*>\s*<table class="kn-table">[^]*<\/table>\s*<\/div><figcaption class="kn-table-note" id="(kn-table-note-\d+)">Source: the garden survey<\/figcaption><\/figure>$/);
   assert.ok(figure, components.both);
   assert.match(components.both, /<caption id="kn-table-caption-\d+">The prices<\/caption>/);
-  assert.doesNotMatch(components.caption, /figure|figcaption/, 'no figure without a note');
+  // The box is named by its caption and described by its note, as a screen reader meets the region.
+  assert.match(components.both, new RegExp(`<div class="kn-table-scroll"[^>]* aria-describedby="${figure[1]}"`));
+  assert.doesNotMatch(components.caption, /figure|figcaption|aria-describedby/, 'no figure without a note');
+});
+
+test('the Table component\'s note may hold a link, given in its note slot, as the core\'s note takes what a caption takes', () => {
+  const html = components.slotted;
+  const figure = html.match(/<\/div><figcaption class="kn-table-note" id="(kn-table-note-\d+)">Source: <a href="https:\/\/example\.com\/prices">the price list<\/a>, 2026<\/figcaption><\/figure>$/);
+  assert.ok(figure, html);
+  assert.match(html, /^<figure class="kn-table-figure"/);
+  assert.match(html, new RegExp(`aria-describedby="${figure[1]}"`));
+  assert.doesNotMatch(html, /Not drawn/, 'the slot stands in place of the prop');
 });
 
 // A table as the Konzilo core writes one (content-format.md, Tables): with a caption and a note, with a note alone and
@@ -153,7 +168,7 @@ const measure = (tab) => tab.evaluate(() => {
     const { top, bottom, left, right } = range.getBoundingClientRect();
     return { top, bottom, left, right };
   };
-  const look = (node) => node && (({ color, fontSize, lineHeight, textAlign }) => ({ color, fontSize, lineHeight, textAlign }))(getComputedStyle(node));
+  const look = (node) => node && (({ color, fontSize, lineHeight, textAlign, fontFamily, fontWeight, fontFeatureSettings, fontStretch, fontVariationSettings }) => ({ color, fontSize, lineHeight, textAlign, fontFamily, fontWeight, fontFeatureSettings, fontStretch, fontVariationSettings }))(getComputedStyle(node));
   return [...document.querySelectorAll('[data-at]')].map((holder) => {
     const table = holder.querySelector('table');
     const scroller = table.closest('.konzilo-table, .kn-table-scroll');
@@ -173,10 +188,10 @@ const measure = (tab) => tab.evaluate(() => {
 // An image's figure in body text, and the Figure component, for the look and the space a note takes after them.
 const figureLooks = (tab) => tab.evaluate(() => Object.fromEntries(['#image', '.kn-figure'].map((selector) => {
   const caption = document.querySelector(`${selector} figcaption`);
-  const { color, fontSize, lineHeight } = getComputedStyle(caption);
+  const { color, fontSize, lineHeight, fontFamily, fontWeight, fontFeatureSettings, fontStretch, fontVariationSettings } = getComputedStyle(caption);
   const range = document.createRange();
   range.selectNodeContents(caption);
-  return [selector, { color, fontSize, lineHeight, gap: range.getBoundingClientRect().top - caption.previousElementSibling.getBoundingClientRect().bottom, link: getComputedStyle(caption.querySelector('a') ?? caption).color }];
+  return [selector, { color, fontSize, lineHeight, type: { fontFamily, fontWeight, fontFeatureSettings, fontStretch, fontVariationSettings }, gap: range.getBoundingClientRect().top - caption.previousElementSibling.getBoundingClientRect().bottom, link: getComputedStyle(caption.querySelector('a') ?? caption).color }];
 })));
 const near = (one, other, words, by = 1) => assert.ok(Math.abs(one - other) <= by, `${words}: ${one} and ${other}`);
 
@@ -201,6 +216,9 @@ test('a table\'s caption stands above it and its note under it, in body text and
       assert.ok(one.gap > 4, `${label}: the note a gap under the box, ${one.gap}`);
       near(one.gap, images['#image'].gap, `${label}: the space between the box and its note as between an image and its caption`);
       for (const key of ['color', 'fontSize', 'lineHeight']) assert.equal(one.noteLook[key], images['#image'][key], `${label}: the note's ${key} as an image's caption's`);
+      // The whole of the small type, its weight and features too, as a Figure's caption, where the small role is not
+      // the body's.
+      for (const key of Object.keys(images['.kn-figure'].type)) assert.equal(one.noteLook[key], images['.kn-figure'].type[key], `${label}: the note's ${key} as a Figure's caption's`);
       assert.equal(one.noteLook.textAlign, 'start', `${label}: the note at the start`);
       if (one.link) assert.equal(one.link, images['#image'].link, `${label}: a link in the note as one in a caption`);
       assert.deepEqual(one.figure, { marginInlineStart: '0px', marginInlineEnd: '0px' }, `${label}: the figure no wider than its column`);
@@ -210,6 +228,8 @@ test('a table\'s caption stands above it and its note under it, in body text and
     }
     // The Figure component's caption has the same look.
     assert.deepEqual([images['.kn-figure'].color, images['.kn-figure'].fontSize], [images['#image'].color, images['#image'].fontSize], `${name}: the Figure's caption as an image's`);
+    assert.deepEqual(images['#image'].type, images['.kn-figure'].type, `${name}: an image's caption in the whole of the small type, as the Figure's`);
+    assert.equal(images['.kn-figure'].type.fontWeight, '600', `${name}: the small role's own weight`);
     await tab.close();
   }
 });
@@ -224,6 +244,17 @@ test('a wide table with a note scrolls in its box while its note stays put under
     assert.deepEqual(after.note, before.note, `${name}: the note stays put`);
     assert.ok(after.note.right <= 390, `${name}: within the window`);
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), 390, `${name}: the page does not scroll`);
+    await tab.close();
+  }
+});
+
+test('in print a table\'s note stays whole and with the table\'s end, as the core writes it and in the Table component', { timeout: 120000 }, async () => {
+  for (const [name, browser] of browsers) {
+    const tab = await open(browser, `${PARTS['body text'](TABLES.both, 'print')}${components.both}`);
+    await tab.emulateMedia({ media: 'print' });
+    const notes = await tab.evaluate(() => [...document.querySelectorAll('figcaption')].map((note) => (({ breakBefore, breakInside }) => ({ breakBefore, breakInside }))(getComputedStyle(note))));
+    assert.equal(notes.length, 2, `${name}: both notes`);
+    for (const note of notes) assert.deepEqual(note, { breakBefore: 'avoid', breakInside: 'avoid' }, name);
     await tab.close();
   }
 });

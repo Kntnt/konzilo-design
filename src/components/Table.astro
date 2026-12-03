@@ -8,6 +8,7 @@ interface Props extends HTMLAttributes<'div'> {
   caption: string;
   // A line under the table, such as the source of its figures: drawn as the Konzilo core draws a table's note, the
   // figcaption of a figure that holds the scrolling box and, after it, the note, so that the box scrolls without it.
+  // A note with a link or emphasis, as the core's note may hold, is given in the `note` slot, which stands in its place.
   note?: string;
   columns?: TableColumn[];
   rows?: TableCell[][];
@@ -18,12 +19,16 @@ interface Props extends HTMLAttributes<'div'> {
 }
 const { caption, note, columns = [], rows = [], footer = [], striped = false, surface, width, class: className, ...attributes } = Astro.props;
 const slotted = Astro.slots.has('default');
+const noteSlotted = Astro.slots.has('note');
 const captionId = nextId('kn-table-caption');
-// With a note, the box and the note stand in a figure; without one, the box stands alone, as before.
-const Holder = note ? 'figure' : Fragment;
+// With a note, the box and the note stand in a figure, and the note describes the box, which its caption names; without
+// one, the box stands alone, as before.
+const noted = noteSlotted || Boolean(note);
+const noteId = noted ? nextId('kn-table-note') : undefined;
+const Holder = noted ? 'figure' : Fragment;
 const groups = slotted ? [] : [{ tag: 'tbody', rows: tableRows(rows, columns) }, { tag: 'tfoot', rows: tableRows(footer, columns) }];
 ---
-<Holder {...(note ? { class: 'kn-table-figure' } : {})}><div {...attributes} class:list={['kn-table-scroll', className]} tabindex="0" role="region" aria-labelledby={slotted ? undefined : captionId} aria-label={slotted ? caption : undefined} data-kn-striped={striped || undefined} data-kn-surface={surface} data-kn-width={width}>
+<Holder {...(noted ? { class: 'kn-table-figure' } : {})}><div {...attributes} class:list={['kn-table-scroll', className]} tabindex="0" role="region" aria-labelledby={slotted ? undefined : captionId} aria-label={slotted ? caption : undefined} aria-describedby={noteId} data-kn-striped={striped || undefined} data-kn-surface={surface} data-kn-width={width}>
   {slotted ? <slot /> : <table class="kn-table">
     <caption id={captionId}>{caption}</caption>
     {columns.length > 0 && <thead><tr>{columns.map((column) => <th scope="col" data-kn-align={column.numeric ? 'end' : column.align} data-kn-numeric={column.numeric || undefined}>{column.label}</th>)}</tr></thead>}
@@ -35,4 +40,4 @@ const groups = slotted ? [] : [{ tag: 'tbody', rows: tableRows(rows, columns) },
       })}</tr>)}</Group>;
     })}
   </table>}
-</div>{note && <figcaption>{note}</figcaption>}</Holder>
+</div>{noted && <figcaption class="kn-table-note" id={noteId}>{noteSlotted ? <slot name="note" /> : note}</figcaption>}</Holder>
