@@ -56,17 +56,29 @@ A release that raises the recipes version therefore stops every site's build unt
 - It checks the format, the fingerprint, the recipes version, the schema and the contrast, and refuses in plain words. It also refuses if a font the design uses is missing, or the formulas' font, which every design has (Formulas, below), or the file of a logo the design has, naming the command.
 - It writes the generated core CSS to `node_modules/.cache/konzilo-design/<name>.core.css`, only when that changes. Astro's dev server does not watch it: restart it after changing the design.
 
-It returns only these three:
+It returns only these four:
 
 - `bodyStyles`, in the core's form, where `./…` is a path from the site's root and anything else a package's stylesheet by name:
   1. `./node_modules/.cache/konzilo-design/<name>.core.css`, the generated core
   2. `@kntnt/konzilo-design/body-styles.css`, the reset, the body text and tables
   3. `@kntnt/konzilo-design/konzilo.css`, the look of what the core writes
   4. `./design/fonts/fonts.css`, the design's typefaces, where it uses any of the library's, and the formulas' font, so every design has it (since issue #33)
+- `bodyClass`: `'kn-body-text'`, the class the body text's rules are written for, which the page parts wrap a body in, and which the core's body field puts on its text (the core's ADR 0030, *The look*), so that the field draws a body by the design's rules as its page does (Body text in the editor, below).
 - `tokens`: `{ colors: { primary: '--kn-theme-primary', base: '--kn-theme-base' } }`. The core reads a token from `:root` or `html`, outside any conditional rule, and its `opaqueColor()` cannot read `light-dark()`, so `coreCss` writes these two as literals: the primary brand seed exactly, and the light page colour.
 - `images`: the widths, sizes and aspect ratio in which the design draws an image, by each context the core names, as its `konzilo({ images })` takes them (Images, below).
 
-It does not return `directives` or `presentations`, which a site spreads from `DESIGN_DIRECTIVES` and `DESIGN_PRESENTATIONS` beside its own and takes only as its description declares them, or `bodyClass`, which does not exist yet.
+It does not return `directives` or `presentations`, which a site spreads from `DESIGN_DIRECTIVES` and `DESIGN_PRESENTATIONS` beside its own and takes only as its description declares them.
+
+### Body text in the editor
+
+***Built* 2026-12-03, for issue #62, as the core's ADR 0054 says; left to the agent, and the owner may veto each:** the class is `kn-body-text`, and a rule that cannot reach the field is listed below, not rewritten for it. The core's `konzilo-cms` builds `bodyStyles` into the editor's `body.css`, confined to the body field's text, and the field puts `bodyClass` on that text, so a body's headings, paragraphs, lists, quotations, tables and figures take the design's type, spacing and rules there as on its page. A rule that also needs something around the body, a Surface, a part or a box the core writes, or that styles what the field draws as a control of its own, does not reach the field, which keeps its own look for it:
+
+- A list's bullets and numbers, the accent and the muted text on `::marker`: the field draws a list item's mark as a control of its own.
+- A table's full width and its header row's stronger rule: the design writes the width for a table in the core's box, `.konzilo-table`, and the stronger rule for `thead th`, and the field's table has neither, so it stands as wide as its cells, scrolling where it is wider than the text, its cells' borders the field's own.
+- A table's caption, small and in the muted text: its rule names the caption inside its table, `:is(…, .kn-body-text table) caption`, and the field holds a caption as a line above its table, so the caption stands in the body's type.
+- A figure's picture, its rounded corners and its width: the field draws the picture in a frame of its own. Its caption takes the design's type, with the field's own space above it besides the design's.
+- A first heading's own colour, `--kn-text-heading-1`, which a Surface declares: a body's `h1` in the field takes the text's colour.
+- The mode's switches, `--kn-mode`, `--kn-in-light` and `--kn-in-dark`, declared on `:where(:root)`, which the field does not read as its text's root: a page Surface that keeps one colour scheme in both modes, whose colours read those switches, has no colour in the field.
 
 ## Images
 
@@ -278,7 +290,7 @@ rm -r src/styles
 
 **The template's stylesheets go,** as `wire` removes them, with their imports in `src/layouts/Site.astro`, `src/components/List.astro`, `Cards.astro` and `Form.astro`. They have no layer, so they would beat `konzilo.css`, and they read custom properties nothing declares any more: a form's fields lose their borders and its button its fill. What the template's own classes looked like goes with them (What a site needs, below).
 
-In its configuration, `fromDesign` takes the place of `bodyStyles`, `tokens` and `images`, and the rest stays:
+In its configuration, `fromDesign` takes the place of `bodyStyles`, `bodyClass`, `tokens` and `images`, and the rest stays:
 
 ```js
 // astro.config.mjs
@@ -708,5 +720,4 @@ Its languages, in the shape Header takes, come from the core's `languageSwitcher
 Of its own, since nothing here does it yet:
 
 - The look of any presentation of its own. A site wired by hand whose template's List, Cards, TermPage and SearchPage still stand writes classes of the template's, whose styles went with `src/styles`, so they stand unstyled until the site replaces them, as The templates above do, and as `wire` does.
-- `bodyClass`, which the core does not take yet, so a template places `PageBody` or `ArticleBody` around a body, or for a body without directives the wrapper above.
 - A restart of Astro's dev server after a change to the design, which it does not watch.

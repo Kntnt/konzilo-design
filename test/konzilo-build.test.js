@@ -406,6 +406,28 @@ What you write in a form, for ninety days.
 
 What you do not, we do not keep.`;
 
+// A body of plain text, as the core's body field opens one too (issue #62): headings, a list, a quote, a table and a
+// figure.
+const TEXT = md`The lede.
+
+## Beds
+
+Words on beds.
+
+### Raised beds
+
+- Water early.
+- Mulch late.
+
+> A garden is never finished.
+
+| Bed | Kilos |
+| --- | --- |
+| Raised | 40 |
+
+![A bed of herbs](../media/${PICTURE})\
+The herb bed in May`;
+
 const GARDEN = md`::::hero
 
 ::breadcrumbs
@@ -824,6 +846,7 @@ before(async () => {
   copyFileSync(join(core, 'site-template/demo-content/media/golden-harbours-and-the-harbour-898a545757.webp'), join(site, 'content/media', PICTURE));
   write('content/pages/garden.md', page('Planning a garden', GARDEN));
   write('content/pages/legal.md', page('What we keep about you', LEGAL));
+  write('content/pages/text.md', page('Plain text', TEXT));
   write('content/pages/formulas.md', page('Formulas', FORMULAS));
   write('content/pages/prices.md', page('Prices', md`Our plans.
 
@@ -1184,6 +1207,32 @@ test('a site built by the core writes a table\'s caption first in its table, in 
   } finally {
     await server.close();
   }
+});
+
+// What the core's editor makes of the site's body styles: `konzilo-cms` writes its configuration, and the body field's
+// stylesheet beside it, as at a site's start.
+function editorConfig() {
+  const out = join(site, 'cms');
+  const made = spawnSync(process.execPath, [join(core, 'bin/konzilo-cms.js'), site, join(out, 'config.json')], {
+    cwd: site, encoding: 'utf8',
+    env: { ...process.env, KONZILO_FORGEJO_ORIGIN: 'http://localhost:1', KONZILO_SITE_ORIGIN: 'https://www.example.com', KONZILO_REPOSITORY: 'site/site', KONZILO_OAUTH_CLIENT: 'client' },
+  });
+  assert.equal(made.status, 0, `${made.stdout}\n${made.stderr}`);
+  return { out, config: JSON.parse(readFileSync(join(out, 'config.json'), 'utf8')), css: readFileSync(join(out, 'body.css'), 'utf8') };
+}
+
+test('the core\'s editor takes a designed site\'s body class, and builds the design\'s body rules for its body field, lifted to the field\'s text (issue #62)', { skip: why ?? false, timeout: 600000 }, async () => {
+  if (!existsSync(join(site, 'dist/pages/text/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const { config, css } = editorConfig();
+  assert.deepEqual(config.konzilo.bodyStyles, { stylesheet: 'body.css', bodyClass: 'kn-body-text' });
+  // A rule of the body text's, confined to the field's text, which carries the class, and lifted above the editor's own.
+  const lifted = (selector) => new RegExp(`\\.kn-body-text:is\\(\\.konzilo-site-body,\\s*\\.konzilo-site-body \\*\\):not\\(#konzilo-lift[^)]*\\)\\s*${selector}`);
+  assert.match(css, lifted('h2:not\\(\\[data-kn-type\\]\\)'));
+  assert.match(css, lifted('blockquote'));
+  assert.match(css, /--kn-text:/, 'the design\'s roles reach the field\'s text');
 });
 
 test('in the core\'s live preview every part keeps its block\'s mark, and a section still finds its body', { skip: why ?? false, timeout: 600000 }, async () => {
