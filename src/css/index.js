@@ -107,10 +107,6 @@ export function coreCss(r) {
   // query: a site writes its logos' HTML, so the design's choice reaches it here, and a file resolved before the choice
   // existed has them in one colour, the default.
   put('logos-colors', r.logos?.colors ?? 'one');
-  // Where a table's caption stands, which table.css reads by a style query: a site writes its tables' HTML, so the
-  // design's choice reaches it here. Written only where the design sets it, so a design without it writes the CSS it
-  // wrote before, and its caption stands above the table (issue #60).
-  if (r.table?.['caption-place']) put('table-caption-place', r.table['caption-place']);
   // The logo's height in the header and the footer's brand, which brand.css and header.css read; a file resolved before
   // the setting existed has the height every logo had then.
   put('header-logo-height', rem(r.header?.['logo-height'] ?? 36));

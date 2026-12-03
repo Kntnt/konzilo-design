@@ -308,8 +308,6 @@ function writeForm() {
     }
     let value = getValue(path);
     if (path === 'inputs.type.heading-1-color') value ||= 'text';
-    // A table's caption stands above where the design says nothing (issue #60).
-    if (path === 'inputs.table.caption-place') value ||= 'above';
     // Set only when it differs, so a field keeps its caret and its own text undo.
     if (control.value !== String(value ?? '')) control.value = value ?? '';
   }
@@ -1259,10 +1257,7 @@ form.addEventListener('input', (event) => {
     const number = control.type === 'range';
     let value = number ? Number(control.value) : control.value;
     if (path === 'inputs.shadow.strength') control.value = String((value = snapStrength(value)));
-    // A table's caption above the table, as where the design says nothing, saves no key, so the design resolves as one
-    // that never had it (issue #60).
-    if (path === 'inputs.table.caption-place' && value === 'above') delete model.inputs.table;
-    else setValue(path, value);
+    setValue(path, value);
   }
   ui.touched = END_OF[path] || null;
   changed();

@@ -855,11 +855,13 @@ before(async () => {
 | --- | :---: | ---: |
 | Small | Monthly | 1200 |
 | Large | Yearly | 11 |`));
-  // A table whose line of its own, its source, is its caption (issue #60), in the form the core keeps a table with one.
+  // A table with its title, its caption, and a note under it, its source, in the form the core keeps them (issue #61); and
+  // one wider than the column, with a note, whose box scrolls.
   write('content/pages/sources.md', page('Sources', md`Our yields.
 
+<figure>
 <table>
-<caption>Source: the garden survey</caption>
+<caption>Yields by bed</caption>
 <thead>
 <tr><th>Bed</th><th style="text-align: right">Kilos</th></tr>
 </thead>
@@ -867,7 +869,23 @@ before(async () => {
 <tr><td>Raised</td><td style="text-align: right">40</td></tr>
 <tr><td>Sunken</td><td style="text-align: right">25</td></tr>
 </tbody>
-</table>`));
+</table>
+<figcaption>Source: <a href="https://example.org/survey/">the garden survey</a>, 2026</figcaption>
+</figure>
+
+Every bed, week by week.
+
+<figure>
+<table>
+<thead>
+<tr>${Array.from({ length: 14 }, (_, at) => `<th>Week ${at + 1}</th>`).join('')}</tr>
+</thead>
+<tbody>
+<tr>${Array.from({ length: 14 }, (_, at) => `<td>${at * 3}</td>`).join('')}</tr>
+</tbody>
+</table>
+<figcaption>Source: the garden survey</figcaption>
+</figure>`));
   write('content/pages/bands.md', page('Bands', BANDS));
   write('content/pages/beds.md', page('Kinds of bed', BEDS));
   write('content/pages/journal.md', page('From the journal', JOURNAL));
@@ -1177,30 +1195,51 @@ test('a site built by the core aligns a table\'s columns by its data-align, as t
   }
 });
 
-test('a site built by the core writes a table\'s caption first in its table, in its box, which stands above the table, and under it where the design says so, in every engine (issue #60)', { skip: why ?? false, timeout: 600000 }, async () => {
+test('a site built by the core draws a table\'s caption above it and its note under it, the note still while a wide table scrolls, in every engine (issue #61)', { skip: why ?? false, timeout: 600000 }, async () => {
   if (!existsSync(join(site, 'dist/pages/sources/index.html'))) {
     const built = await build('dist');
     assert.equal(built.status, 0, built.output);
   }
   const html = main(readFileSync(join(site, 'dist/pages/sources/index.html'), 'utf8')).replace(/>\s+</g, '><');
-  assert.match(html, /<div class="konzilo-table"><table><caption>Source: the garden survey<\/caption><thead>/);
+  assert.match(html, /<figure class="konzilo-table-figure"><div class="konzilo-table"><table><caption>Yields by bed<\/caption><thead>[^]*?<\/table><\/div><figcaption>Source: <a href="https:\/\/example\.org\/survey\/"[^>]*>the garden survey<\/a>, 2026<\/figcaption><\/figure>/);
   const server = await serve(join(site, 'dist'));
   try {
     for (const [name, type] of ENGINES) {
       const browser = await type.launch();
       try {
-        const tab = await browser.newPage({ viewport: { width: 1024, height: 900 } });
-        await tab.goto(`${server.origin}/pages/sources/`);
-        const place = () => tab.evaluate(() => {
-          const table = document.querySelector('.konzilo-table > table');
-          const caption = table.querySelector('caption').getBoundingClientRect();
-          const rows = [...table.querySelectorAll('tr')].map((row) => row.getBoundingClientRect());
-          return caption.bottom <= Math.min(...rows.map((row) => row.top)) + 0.5 ? 'above' : caption.top >= Math.max(...rows.map((row) => row.bottom)) - 0.5 ? 'below' : 'among';
-        });
-        // The site's design says nothing, so above; the core CSS of a design that says below writes this on the root.
-        assert.equal(await place(), 'above', name);
-        await tab.addStyleTag({ content: ':root { --kn-table-caption-place: below; }' });
-        assert.equal(await place(), 'below', name);
+        for (const width of [1024, 390]) {
+          const tab = await browser.newPage({ viewport: { width, height: 900 } });
+          await tab.goto(`${server.origin}/pages/sources/`);
+          const read = () => tab.evaluate(() => [...document.querySelectorAll('.konzilo-table-figure')].map((figure) => {
+            const box = figure.querySelector('.konzilo-table');
+            const caption = figure.querySelector('caption')?.getBoundingClientRect();
+            const rows = [...figure.querySelectorAll('tr')].map((row) => row.getBoundingClientRect());
+            const note = figure.querySelector('figcaption');
+            const words = document.createRange();
+            words.selectNodeContents(note);
+            const { top, left } = words.getBoundingClientRect();
+            const image = getComputedStyle(note);
+            return {
+              caption: caption ? caption.bottom <= Math.min(...rows.map((row) => row.top)) + 0.5 : null,
+              under: top - box.getBoundingClientRect().bottom, note: { top, left }, scrolls: box.scrollWidth > box.clientWidth + 1,
+              look: [image.color, image.fontSize],
+              text: Number.parseFloat(getComputedStyle(figure.querySelector('table')).fontSize),
+            };
+          }));
+          const [titled, wide] = await read();
+          const label = `${name} at ${width}px`;
+          assert.equal(titled.caption, true, `${label}: the caption above the rows`);
+          assert.ok(titled.under > 4, `${label}: the note a gap under the box, ${titled.under}`);
+          assert.equal(titled.look[1], `${titled.text}px`, `${label}: the note in the table's small size`);
+          assert.notEqual(titled.look[0], await tab.evaluate(() => getComputedStyle(document.querySelector('.kn-body-text p')).color), `${label}: the note muted`);
+          if (width === 390) {
+            assert.equal(wide.scrolls, true, `${label}: the wide table scrolls in its box`);
+            await tab.evaluate(() => { document.querySelectorAll('.konzilo-table')[1].scrollLeft = 300; });
+            assert.deepEqual((await read())[1].note, wide.note, `${label}: its note stays put`);
+            assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), 390, `${label}: the page does not scroll`);
+          }
+          await tab.close();
+        }
       } finally {
         await browser.close();
       }

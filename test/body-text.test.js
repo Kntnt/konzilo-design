@@ -146,6 +146,8 @@ const PLACES = {
   card: `:::cards\n\n### A card\n\nWords before.\n\n${TABLE}\n\nWords after.\n\n:::`,
   'card, last': `:::cards\n\n### A card\n\nWords.\n\n${TABLE}\n\n:::`,
 };
+// The same tables, each with a note under it, in the figure the core writes round its box and the note (issue #61).
+const figured = (boxed) => boxed.replace(/<div class="konzilo-table">/g, '<figure class="konzilo-table-figure">$&').replace(/<\/table><\/div>/g, '$&<figcaption>Source: the price list</figcaption></figure>');
 // Where each table's box stands in its place: its top, the space under it to what follows, and the place's height.
 const placeOfTables = (tab, port) => tab.evaluate((port) => Object.fromEntries([...document.querySelectorAll('[data-place]')].flatMap((place) => {
   const edge = place.getBoundingClientRect();
@@ -156,7 +158,7 @@ const placeOfTables = (tab, port) => tab.evaluate((port) => Object.fromEntries([
   });
 })), port);
 
-test('a table in the core\'s wrapper stands where the bare table stood, in body text, a fact box, a tab, an answer, a choice and a card', { timeout: 180000 }, async () => {
+test('a table in the core\'s wrapper, or in its figure with a note, stands where the bare table stood, in body text, a fact box, a tab, an answer, a choice and a card', { timeout: 180000 }, async () => {
   // Each place's own names, so that opening one <details> closes none in another, and a choice's first answer chosen.
   const bare = Object.entries(PLACES).map(([place, markdown], at) => `<div data-place="${place}" style="display: flow-root"><div class="kn-body-text">${
     renderMarkdown(markdown).replace(/="(accordion|tabs|choice)-1"/g, `="$1-${at}"`).replace(/<details class="kn-choice-item"/, '$& open')}</div></div>`).join('');
@@ -170,12 +172,15 @@ test('a table in the core\'s wrapper stands where the bare table stood, in body 
         return placeOfTables(tab, port);
       };
       const before = await placed(bare, 'table');
-      const after = await placed(boxed, '.konzilo-table');
-      assert.deepEqual(Object.keys(after), Object.keys(before), name);
-      const moved = Object.entries(before).flatMap(([at, was]) => ['top', 'under', 'height']
-        .filter((measure) => Math.abs(after[at][measure] - was[measure]) >= 0.5)
-        .map((measure) => `${at}: its ${measure} ${after[at][measure].toFixed(2)}, the bare one's ${was[measure].toFixed(2)}`));
-      assert.deepEqual(moved, [], `${name} at ${width}px`);
+      // The wrapper where the bare table stood; the figure with a note where the bare table stood too, only taller.
+      for (const [form, body, port, measures] of [['in its wrapper', boxed, '.konzilo-table', ['top', 'under', 'height']], ['in its figure with a note', figured(boxed), '.konzilo-table-figure', ['top', 'under']]]) {
+        const after = await placed(body, port);
+        assert.deepEqual(Object.keys(after), Object.keys(before), `${name}, ${form}`);
+        const moved = Object.entries(before).flatMap(([at, was]) => measures
+          .filter((measure) => Math.abs(after[at][measure] - was[measure]) >= 0.5)
+          .map((measure) => `${at}: its ${measure} ${after[at][measure].toFixed(2)}, the bare one's ${was[measure].toFixed(2)}`));
+        assert.deepEqual(moved, [], `${name} at ${width}px, ${form}`);
+      }
       await tab.close();
     }
   }
@@ -208,14 +213,14 @@ const spaceOfTables = (tab, port) => tab.evaluate((port) => Object.fromEntries([
   }];
 })), port);
 
-test('a table stands off the paragraphs round it as in body text, bare or in the core\'s wrapper, in a fact box, a tab, an answer, a choice and a table of contents, at any depth; in a card by its gap', { timeout: 180000 }, async () => {
+test('a table stands off the paragraphs round it as in body text, bare, in the core\'s wrapper or in its figure with a note, in a fact box, a tab, an answer, a choice and a table of contents, at any depth; in a card by its gap', { timeout: 180000 }, async () => {
   const bare = Object.entries(FLOWS).map(([place, markdown], at) => `<div data-place="${place}" style="display: flow-root"><div class="kn-body-text">${
     renderMarkdown(markdown).replace(/="(accordion|tabs|choice)-(\d+)"/g, `="$1-$2-${at}"`).replace(/<details class="kn-choice-item"/, '$& open')}</div></div>`).join('');
   const boxed = bare.replace(/<table/g, '<div class="konzilo-table"><table').replace(/<\/table>/g, '</table></div>');
   for (const [name, browser] of browsers) {
     for (const width of [1280, 390]) {
       const tab = await browser.newPage({ viewport: { width, height: 900 } });
-      for (const [form, body, port] of [['bare', bare, 'table'], ['in its wrapper', boxed, '.konzilo-table']]) {
+      for (const [form, body, port] of [['bare', bare, 'table'], ['in its wrapper', boxed, '.konzilo-table'], ['in its figure with a note', figured(boxed), '.konzilo-table-figure']]) {
         await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}${konzilo}</style></head><body data-kn-surface="page" style="padding-inline: 1rem"><main style="inline-size: min(100%, 40rem); margin-inline: auto">${body}</main></body></html>`);
         const found = await spaceOfTables(tab, port);
         const flow = found['body text'];
@@ -233,13 +238,13 @@ test('a table stands off the paragraphs round it as in body text, bare or in the
   }
 });
 
-test('a table alone in a fact box, a tab or a choice\'s panel stands at its edges, bare or in the core\'s wrapper', { timeout: 120000 }, async () => {
+test('a table alone in a fact box, a tab or a choice\'s panel stands at its edges, bare, in the core\'s wrapper or in its figure with a note', { timeout: 120000 }, async () => {
   const alone = ['fact box, alone', 'tab, alone', 'choice, alone'].map((place, at) => `<div data-place="${place}" style="display: flow-root"><div class="kn-body-text">${
     renderMarkdown(PLACES[place]).replace(/="(accordion|tabs|choice)-1"/g, `="$1-${at}"`).replace(/<details class="kn-choice-item"/, '$& open')}</div></div>`).join('');
   const boxed = alone.replace(/<table/g, '<div class="konzilo-table"><table').replace(/<\/table>/g, '</table></div>');
   for (const [name, browser] of browsers) {
     const tab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    for (const [form, body, port] of [['bare', alone, 'table'], ['in its wrapper', boxed, '.konzilo-table']]) {
+    for (const [form, body, port] of [['bare', alone, 'table'], ['in its wrapper', boxed, '.konzilo-table'], ['in its figure with a note', figured(boxed), '.konzilo-table-figure']]) {
       await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}${konzilo}</style></head><body data-kn-surface="page"><main style="inline-size: 40rem">${body}</main></body></html>`);
       const off = await tab.evaluate((port) => [...document.querySelectorAll('[data-place]')].flatMap((place) => {
         const box = place.querySelector(port);

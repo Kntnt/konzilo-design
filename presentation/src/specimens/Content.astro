@@ -16,6 +16,7 @@ const STYLES = { filled: 'Filled', outlined: 'Outlined' };
       <div data-kn-surface={surface} class="sample-pad">
         <Table
           caption="A clear delivery plan"
+          note={surface === 'brand' ? 'Source: the team\'s own estimates, from last year\'s deliveries' : undefined}
           columns={columns}
           rows={rows}
           striped={surface === 'brand'}

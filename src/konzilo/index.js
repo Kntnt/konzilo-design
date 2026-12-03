@@ -7,7 +7,7 @@
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkFormat, checkRecipes, validateDesignFile } from '../generator/validate.js';
+import { checkFormat, checkRecipes, retiredNotes, validateDesignFile } from '../generator/validate.js';
 import { checkFingerprint } from '../generator/fingerprint.js';
 import { checkContrast } from '../generator/surface.js';
 import { coreCss } from '../css/index.js';
@@ -64,6 +64,8 @@ async function checkedDesign(path, name) {
   } catch (error) {
     throw new Error(`${name} does not pass the contrast check, so a site cannot use it (${error.message}). Change its colours in the design tool.`);
   }
+  // A key this version no longer reads: the file is read as if it did not hold it, and the build says so.
+  for (const note of retiredNotes(file, name)) console.warn(`@kntnt/konzilo-design: ${note}`);
   return file;
 }
 
