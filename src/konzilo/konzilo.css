@@ -13,7 +13,7 @@
      table and its note, is not an image's, and table.css draws it (issue #61). */
   :where(.kn-body-text) figure:where(:not(.konzilo-table-figure, .kn-table-figure)) { margin-inline: 0; margin-block: var(--kn-space-column-gap); }
   :where(.kn-body-text) figure img { display: block; max-inline-size: 100%; block-size: auto; border-radius: var(--kn-radius-card); }
-  :where(.kn-body-text) figcaption:where(:not(:is(.konzilo-table-figure, .kn-table-figure) > *)) { padding-block-start: var(--kn-space-component-gap); color: var(--kn-text-muted); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); letter-spacing: var(--kn-type-small-letter-spacing); overflow-wrap: anywhere; }
+  :where(.kn-body-text) figcaption:where(:not(:is(.konzilo-table-figure, .kn-table-figure) > *)) { padding-block-start: var(--kn-space-component-gap); color: var(--kn-text-muted); font-family: var(--kn-typeface-main); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); letter-spacing: var(--kn-type-small-letter-spacing); font-feature-settings: var(--kn-type-small-features); font-stretch: var(--kn-type-small-stretch, normal); font-variation-settings: var(--kn-type-small-variation, normal); overflow-wrap: anywhere; }
 
   /* What the core's reader writes into a body with no class of its own. */
   .kn-body-text pre {

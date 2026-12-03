@@ -9,11 +9,11 @@
      the same. The note stands after the scrolling box, so a wide table scrolls without it, in a Figure caption's look,
      small and muted, as far under the box as a Figure's caption under its media (issue #61, the assistant's choices).
      The figure takes the place and the space its box would take, and the box none of its own inside it; no rule for an
-     image's figure or caption reaches it (konzilo.css). In print the note stays with the table's end. */
+     image's figure or caption reaches it (konzilo.css). In print the note stays whole, and with the table's end. */
   .konzilo-table-figure { margin: 0; min-inline-size: 0; }
   .kn-table-figure { margin: 1.5em 0; min-inline-size: 0; }
   :is(.kn-table-figure, .konzilo-table-figure) > :is(.kn-table-scroll, .konzilo-table) { margin-block: 0; }
-  :is(.kn-table-figure, .konzilo-table-figure) > figcaption { padding-block-start: var(--kn-space-component-gap); color: var(--kn-text-muted); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); letter-spacing: var(--kn-type-small-letter-spacing); text-align: start; overflow-wrap: anywhere; break-before: avoid; }
+  :is(.kn-table-figure, .konzilo-table-figure) > figcaption { padding-block-start: var(--kn-space-component-gap); color: var(--kn-text-muted); font-family: var(--kn-typeface-main); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); letter-spacing: var(--kn-type-small-letter-spacing); font-feature-settings: var(--kn-type-small-features); font-stretch: var(--kn-type-small-stretch, normal); font-variation-settings: var(--kn-type-small-variation, normal); text-align: start; overflow-wrap: anywhere; break-before: avoid; }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) :is(th, td) { padding-block: 0.75em; padding-inline: 0.9em; border-block-end: 1px solid var(--kn-border); text-align: start; vertical-align: top; }
   /* A column is at least 6rem wide, so that a table in a narrow column or on a phone scrolls rather than squeezing its
      words a few letters to a line (the assistant's choice after 0.6.1). */
@@ -57,5 +57,7 @@
   }
   @media print {
     :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) tr { break-inside: avoid; }
+    /* A note of more than one line prints whole, under its table, as a row does. */
+    :is(.kn-table-figure, .konzilo-table-figure) > figcaption { break-inside: avoid; }
   }
 }

@@ -101,15 +101,23 @@ export function withoutRetired(values) {
   return copy;
 }
 
-// One line for each retired key a design file holds, in its inputs or its resolved values, for whatever reads the file
-// to print as a warning.
+// One line for each retired key a design file holds, in its inputs or its resolved values.
 export const retiredNotes = (file, name = 'The design file') => RETIRED
   .filter(([group, key]) => [file?.inputs, file?.resolved].some((values) => values?.[group] && Object.hasOwn(values[group], key)))
   .map(([group, key, instead]) => `${name} holds ${group}.${key}, which is no longer read: ${instead}. Resolve the file again, or make a change to it in the design tool, which takes the key out.`);
 
+// Warns of each retired key a design file holds, in the same words wherever the file is read: the CLI, the design tool
+// and `fromDesign`.
+export function warnRetired(file, name, write = console.warn) {
+  for (const note of retiredNotes(file, name)) write(`@kntnt/konzilo-design: ${note}`);
+}
+
+// The inputs as the generator reads them: checked, and without a retired key, so that what is returned can be resolved
+// and written. Inputs that hold no retired key are returned as they are.
 export function validateInputs(inputs) {
-  validate(withoutRetired(inputs), schema.$defs.inputs, 'inputs');
-  return inputs;
+  const read = withoutRetired(inputs);
+  validate(read, schema.$defs.inputs, 'inputs');
+  return read;
 }
 
 export function validateDesignFile(file) {
