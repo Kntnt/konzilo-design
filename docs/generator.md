@@ -77,8 +77,8 @@ const liveCss = coreCss(preview);
   so the test asks only that the script be run again, and the script records its values without
   a raise. What an absent key gives is still held, by a design of fixed inputs, one brand colour,
   in the record beside them.
-- `validateInputs(inputs)` and `validateDesignFile(file)` return their argument
-  or throw. Their small validator implements only the vocabulary used by this
+- `validateInputs(inputs)` returns the inputs as the generator reads them, without a retired key (below), the
+  argument itself where it holds none, or throws; `validateDesignFile(file)` returns its argument or throws. Their small validator implements only the vocabulary used by this
   repository's JSON Schema 2020-12; it is not a general schema validator.
 - `emitCss(file, name)` checks the format, freshness, recipes version, schema and the contrast check (re-computing
   the matrix from the stored colours, so an edited `resolved` is refused), then
@@ -545,7 +545,7 @@ Optional `inputs.section` passes with its default to `resolved.section` in the s
 
 Optional `inputs.logos` passes with its default to `resolved.logos` in the same way (2026-11-30, issue #9), and is written in the core CSS for the same reason, since a site writes its logos' HTML itself: `--kn-logos-colors` on `:root` is `logos.colors`, `one` (the default) or `own`, or `one` where a file resolved before it has no `logos`, and `logos.css` reads it by a style query (directives.md, `type="logos"`, The colours of the logos).
 
-`inputs.table.caption-place`, which put a table's caption under the table (2026-12-02, issue #60), went on 2026-12-03 (issue #61): a table's caption, its title, always stands above it, and its note, such as the source of its figures, under it (components.md, Tables). A design file that still holds the key, in its inputs or its resolved values, is read as if it did not, with a warning: `retiredNotes(file, name)` in `src/generator/validate.js` gives the lines, which `fromDesign`, the CLI and the design tool print; `withoutRetired` drops the key, and a group it leaves empty, before the schema checks the file and before `derive` reads it, so the file resolves to what it would without the key, the same values and CSS, and the recipes version stays at 1. `konzilo-design resolve` writes the file without it, and the design tool opens it without it, so its next save writes none. The file's fingerprint stays the one of its inputs as they stand, so a file not yet resolved again still builds.
+`inputs.table.caption-place`, which put a table's caption under the table (2026-12-02, issue #60), went on 2026-12-03 (issue #61): a table's caption, its title, always stands above it, and its note, such as the source of its figures, under it (components.md, Tables). A design file that still holds the key, in its inputs or its resolved values, is read as if it did not, with a warning: `retiredNotes(file, name)` in `src/generator/validate.js` gives the lines, and `warnRetired(file, name)` prints them, prefixed `@kntnt/konzilo-design:`, in the same words in `fromDesign`, the CLI and the design tool; `withoutRetired` drops the key, and a group it leaves empty, before the schema checks the file, and `validateInputs` returns the inputs without it, which `derive` reads and the CLI's `resolve` and the tool keep, so the file resolves to what it would without the key, the same values and CSS, and the recipes version stays at 1. `konzilo-design resolve` writes the file without it, and the design tool opens it without it, so its next save writes none. The file's fingerprint stays the one of its inputs as they stand, so a file not yet resolved again still builds.
 
 Optional `inputs.type.roles` sets a role's look: `main` (body, lead and small text),
 `heading`, `heading-1`, `display`, `label` and `monospace`, each with optional `weight`,

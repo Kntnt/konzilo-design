@@ -1,6 +1,6 @@
 import metadata from '../../package.json' with { type: 'json' };
 import { defaultInputs, withDefaults } from './defaults.js';
-import { RECIPES_VERSION, validateInputs, withoutRetired } from './validate.js';
+import { RECIPES_VERSION, validateInputs } from './validate.js';
 import { ramps } from './ramps.js';
 import { typeScale } from './type.js';
 import { typefaceStacks, withTuning } from './typefaces.js';
@@ -26,8 +26,7 @@ export * from './layout.js';
 
 // Live previews need no secure context or asynchronous fingerprinting.
 export function derive(inputs) {
-  validateInputs(inputs);
-  const settings = withDefaults(withoutRetired(inputs));
+  const settings = withDefaults(validateInputs(inputs));
   const { breakpoints, ratio, 'body-size': bodySize } = settings.type;
   if (breakpoints.min > breakpoints.max) throw new Error('inputs.type.breakpoints: min must not be above max');
   checkSurfaceInputs(settings);

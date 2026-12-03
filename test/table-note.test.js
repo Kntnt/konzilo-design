@@ -17,6 +17,9 @@ import { componentsCss } from '../src/css/components.js';
 import { designMd } from '../src/design-md/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { loadDesign } from '../tool/server.js';
+import { fromDesign } from '../src/konzilo/index.js';
+import { copyFonts } from '../src/konzilo/fonts.js';
+import { mkdir } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { render } from './helpers/render.js';
 import { renderMarkdown } from './helpers/konzilo-body.js';
@@ -35,9 +38,12 @@ test('a design that holds table.caption-place resolves and writes its CSS as one
     assert.deepEqual(derive(held), derive(inputs()), place);
     assert.equal(coreCss(derive(held)), coreCss(derive(inputs())), place);
     assert.doesNotMatch(coreCss(derive(held)), /caption-place/);
-    assert.equal(validateInputs(held), held, 'its inputs are still taken');
+    assert.deepEqual(validateInputs(held), inputs(), 'its inputs are taken, without the key');
   }
   assert.deepEqual(derive(inputs({ table: {} })), derive(inputs()), 'an empty group too');
+  assert.deepEqual(validateInputs(inputs({ table: {} })), inputs(), 'an empty group too');
+  const plainInputs = inputs();
+  assert.equal(validateInputs(plainInputs), plainInputs, 'inputs without the key are returned as they are');
   assert.throws(() => validateInputs(inputs({ table: { caption: 'below' } })), /unknown property table/);
   const { 'inputs-fingerprint': with_, ...held } = await resolve(inputs(RETIRED));
   const { 'inputs-fingerprint': without, ...plain } = await resolve(inputs());
@@ -76,6 +82,33 @@ test('the generator warns that the key is no longer read, and the CLI and the to
     assert.deepEqual(written.inputs, inputs());
     assert.deepEqual(written.resolved, await resolve(inputs()));
     assert.equal(run('resolve', path).stderr, '', 'once resolved, no warning');
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
+test('the CLI, the tool and fromDesign print the warning in the same words', async (t) => {
+  const scratch = await mkdtemp(join(tmpdir(), 'kn-table-note-'));
+  try {
+    await mkdir(join(scratch, 'design'));
+    const path = join(scratch, 'design/site.design.json');
+    await writeFile(path, JSON.stringify(await oldFile()));
+    await copyFonts(path, join(scratch, 'design/fonts'));
+    const cli = fileURLToPath(new URL('../bin/konzilo-design.js', import.meta.url));
+    const printed = { cli: spawnSync(process.execPath, [cli, 'css', path], { encoding: 'utf8', cwd: scratch }).stderr.trimEnd() };
+    const warn = t.mock.method(console, 'warn', () => {});
+    await loadDesign(path);
+    printed.tool = warn.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
+    warn.mock.resetCalls();
+    await fromDesign('./design/site.design.json', { root: scratch });
+    printed.fromDesign = warn.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
+    const words = new Set();
+    for (const [where, line] of Object.entries(printed)) {
+      const said = line.match(/^@kntnt\/konzilo-design: \S+ (holds table\.caption-place, which is no longer read: .*)$/);
+      assert.ok(said, `${where}: ${line}`);
+      words.add(said[1]);
+    }
+    assert.equal(words.size, 1, [...words].join('\n'));
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }

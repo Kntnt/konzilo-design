@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { resolve, checkFormat, checkFingerprint, checkRecipes, checkContrast, fitRolesToFaces, recipesNote, recipesOf, retiredNotes, validateInputs, validateDesignFile, withFormat, withoutRetired } from '../src/generator/index.js';
+import { resolve, checkFormat, checkFingerprint, checkRecipes, checkContrast, fitRolesToFaces, recipesNote, recipesOf, validateInputs, validateDesignFile, warnRetired, withFormat } from '../src/generator/index.js';
 import { emitCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { backUp } from '../src/cli/backup.js';
@@ -102,10 +102,9 @@ try {
     }
     const file = JSON.parse(await readFile(path, 'utf8'));
     // A key this version no longer reads is said once, and resolving takes it out of the file.
-    for (const note of retiredNotes(file, path)) process.stderr.write(`${note}\n`);
+    warnRetired(file, path);
     if (command === 'resolve') {
-      const known = withFormat({ ...file, inputs: withoutRetired(file.inputs) });
-      validateInputs(known.inputs);
+      const known = withFormat({ ...file, inputs: validateInputs(file.inputs) });
       const fitted = fitRolesToFaces(known.inputs);
       const output = { ...known, resolved: await resolve(known.inputs) };
       validateDesignFile(output);
