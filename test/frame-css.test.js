@@ -340,7 +340,7 @@ test('a header at the window\'s edge that slides away keeps its panels under its
         assert.equal((await look(tab)).top, 0, `${name} at ${width}: and leaves it where it was as it closes`);
       }
       await tab.evaluate(() => document.activeElement?.blur());
-      await wheel(tab, 400);
+      await wheel(tab, 400, { x: width / 2 });
       assert.ok((await look(tab)).top < 0, `${name} at ${width}: away again on the way down`);
     } finally { await browser.close(); }
   }
