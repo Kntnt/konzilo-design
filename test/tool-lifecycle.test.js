@@ -22,7 +22,8 @@ const BROWSERS = Object.entries({ firefox, chromium, webkit }).filter(([, type])
 const cta = 'inputs.header.cta';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 // Waits for `check` to hold, asking every 40 ms. The deadline is for a loaded machine, where a browser's window may take
-// seconds to open its line again or to save: past it, what was waited for is not coming.
+// seconds to open its line again or to save: past it, what was waited for is not coming. The load it is proved under is
+// in test/helpers/settle.js.
 const until = async (check, what, within = 30000) => {
   for (const end = Date.now() + within; Date.now() < end; ) {
     if (await check()) return;
