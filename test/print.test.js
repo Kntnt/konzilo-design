@@ -548,10 +548,15 @@ test('Chromium\'s PDF on A4 and Letter, with either margin and with or without b
   try {
     for (const mode of MODES) {
       await tab.goto(`${server.origin}/print-${mode}.html`);
-      // Every picture loaded, as a browser loads them all before it prints.
+      // Every picture loaded, as a browser loads them all before it prints. A picture decodes in a moment, and on a
+      // loaded machine in seconds, so one that has not in a minute is not coming, and is named. The load these waits are
+      // proved under is in test/helpers/settle.js.
       await tab.evaluate(() => Promise.all([...document.images].map((image) => {
         image.loading = 'eager';
-        return image.decode().catch(() => {});
+        return Promise.race([
+          image.decode().catch(() => {}),
+          new Promise((_, refuse) => setTimeout(() => refuse(new Error(`${image.currentSrc || image.src} did not decode in 60 s`)), 60000)),
+        ]);
       })));
       for (const format of Object.keys(SHEETS)) for (const [margins, margin] of Object.entries(MARGINS)) for (const printBackground of [false, true]) {
         const label = `${mode} mode, ${format}, ${margins} margins, ${printBackground ? 'with' : 'without'} backgrounds`;

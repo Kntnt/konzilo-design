@@ -26,6 +26,7 @@ import { iconHtml } from '../src/directives/icons.js';
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
 import { serve } from './helpers/serve.js';
+import { steady } from './helpers/settle.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const core = process.env.KONZILO_CORE ? resolve(process.env.KONZILO_CORE.replace(/^~(?=\/)/, process.env.HOME ?? '~')) : null;
@@ -1218,7 +1219,7 @@ function editorConfig() {
     env: { ...process.env, KONZILO_FORGEJO_ORIGIN: 'http://localhost:1', KONZILO_SITE_ORIGIN: 'https://www.example.com', KONZILO_REPOSITORY: 'site/site', KONZILO_OAUTH_CLIENT: 'client' },
   });
   assert.equal(made.status, 0, `${made.stdout}\n${made.stderr}`);
-  return { out, config: JSON.parse(readFileSync(join(out, 'config.json'), 'utf8')), css: readFileSync(join(out, 'body.css'), 'utf8') };
+  return { config: JSON.parse(readFileSync(join(out, 'config.json'), 'utf8')), css: readFileSync(join(out, 'body.css'), 'utf8') };
 }
 
 test('the core\'s editor takes a designed site\'s body class, and builds the design\'s body rules for its body field, lifted to the field\'s text (issue #62)', { skip: why ?? false, timeout: 600000 }, async () => {
@@ -1228,11 +1229,41 @@ test('the core\'s editor takes a designed site\'s body class, and builds the des
   }
   const { config, css } = editorConfig();
   assert.deepEqual(config.konzilo.bodyStyles, { stylesheet: 'body.css', bodyClass: 'kn-body-text' });
-  // A rule of the body text's, confined to the field's text, which carries the class, and lifted above the editor's own.
-  const lifted = (selector) => new RegExp(`\\.kn-body-text:is\\(\\.konzilo-site-body,\\s*\\.konzilo-site-body \\*\\):not\\(#konzilo-lift[^)]*\\)\\s*${selector}`);
-  assert.match(css, lifted('h2:not\\(\\[data-kn-type\\]\\)'));
-  assert.match(css, lifted('blockquote'));
+  // A rule of the body text's for `element`, written within `scope`, confined to the field's text, which carries the
+  // class, and lifted above the editor's own.
+  const WITHIN = ':is\\(\\.konzilo-site-body,\\s*\\.konzilo-site-body \\*\\):not\\(#konzilo-lift[^)]*\\)';
+  const lifted = (element, scope = '\\.kn-body-text') => new RegExp(`${scope}${WITHIN}\\s*${element}`);
+  assert.match(css, lifted('h2:not\\(\\[data-kn-type\\]\\)'), 'a heading');
+  assert.match(css, lifted('li'), 'a list');
+  assert.match(css, lifted('blockquote'), 'a quotation');
+  assert.match(css, new RegExp(`:is\\(\\.kn-table,\\s*\\.kn-table-scroll\\s*>\\s*table,\\s*\\.kn-body-text table\\)${WITHIN}[^{]*\\{[^}]*font-size`), 'a table');
+  assert.match(css, lifted('figcaption', ':where\\(\\.kn-body-text\\)'), 'a figure\'s caption');
   assert.match(css, /--kn-text:/, 'the design\'s roles reach the field\'s text');
+
+  // A body in the field's text, `.konzilo-site-body` with the class, the field's stylesheet alone, against the same body
+  // on its page: its headings, list, quotation, table and figure's caption take the type, colour and spacing there that
+  // they take on the page. One engine is enough, since the rules are the page's own.
+  const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color', 'marginBlockStart', 'marginBlockEnd'];
+  const PARTS = ['h2', 'h3', 'li', 'blockquote', 'table', 'figcaption'];
+  const looks = (tab, root) => tab.evaluate(([root, parts, look]) => Object.fromEntries(parts.map((part) => {
+    const style = getComputedStyle(document.querySelector(root).querySelector(part));
+    return [part, Object.fromEntries(look.map((name) => [name, style[name]]))];
+  })), [root, PARTS, LOOK]);
+  const [engine, type] = ENGINES.find(([name]) => name === 'chromium') ?? ENGINES[0];
+  const server = await serve(join(site, 'dist'));
+  const browser = await type.launch();
+  try {
+    const tab = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+    await tab.goto(`${server.origin}/pages/text/`);
+    const body = 'main .kn-body-text:has(> ul)';
+    const onPage = await looks(tab, body);
+    const html = await tab.evaluate((body) => document.querySelector(body).innerHTML, body);
+    await tab.setContent(`<!doctype html><html lang="en"><head><style>${css}</style></head><body><div class="ProseMirror konzilo-site-body kn-body-text" contenteditable="true" translate="no">${html}</div></body></html>`);
+    assert.deepEqual(await looks(tab, '.konzilo-site-body'), onPage, engine);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
 });
 
 test('in the core\'s live preview every part keeps its block\'s mark, and a section still finds its body', { skip: why ?? false, timeout: 600000 }, async () => {
@@ -1861,14 +1892,22 @@ test('in a designed site built by the core, a gallery\'s pictures are versions o
   }
 });
 
-// The colour a screenshot shows in the middle of an element's start square, where a card's symbol is drawn.
+// The colour a screenshot shows in the middle of an element's start square, where a card's symbol is drawn, once what is
+// drawn there holds still.
 async function drawnAt(tab, locator) {
   const box = await locator.boundingBox();
-  const shot = decodePng(await tab.screenshot({ clip: { x: box.x, y: box.y, width: box.height, height: box.height } }));
+  const shot = decodePng(await steady(tab, { clip: { x: box.x, y: box.y, width: box.height, height: box.height } }));
   const at = (Math.floor(shot.height / 2) * shot.width + Math.floor(shot.width / 2)) * shot.channels;
   return [...shot.pixels.subarray(at, at + 3)];
 }
 const nearColour = (a, b) => a.every((value, i) => Math.abs(value - b[i]) <= 8);
+// Every one-colour picture's mask in `scope` decoded, a picture the page asks for apart from its own load, so that the
+// engine has it to draw.
+const masksDecoded = (scope) => scope.evaluate((element) => Promise.all([...element.querySelectorAll('.kn-one-color')].map((one) => {
+  const picture = new Image();
+  picture.src = /url\(\s*(["']?)(.*?)\1\s*\)/.exec(getComputedStyle(one).getPropertyValue('--kn-one-color-shape'))[2];
+  return picture.decode();
+})));
 
 test('in a designed site built by the core, a card\'s symbol is drawn in the accent of its Surface by its shape, in both modes and every engine, and a photo as it is', { skip: why ?? false, timeout: 600000 }, async () => {
   if (!existsSync(join(site, 'dist/pages/symbols/index.html'))) {
@@ -1909,7 +1948,7 @@ test('in a designed site built by the core, a card\'s symbol is drawn in the acc
             });
             const where = `${engine}, ${mode}, ${surface}`;
             assert.deepEqual(fills, [true, true, true], `${where}: the mask is filled with the accent`);
-            await tab.waitForTimeout(100);
+            await masksDecoded(section);
             const accent = await drawnAt(tab, section.locator('.swatch'));
             const [svg, webp, photo] = await Promise.all([1, 2, 3].map((n) => drawnAt(tab, section.locator(`.kn-card:nth-child(${n}) .kn-card-symbol`))));
             await section.evaluate((band) => band.querySelector('.swatch').remove());
@@ -1973,14 +2012,14 @@ test('in a designed site built by the core, a hero\'s logo and a list\'s logos a
             });
             const where = `${engine}, ${mode}, band ${n + 1}`;
             assert.ok(fills.length > 0 && fills.every(Boolean), `${where}: the mask is filled with the text's colour`);
-            await tab.waitForTimeout(100);
+            await masksDecoded(band);
             // The last band ends below the window, where its swatch stands, so the swatch is brought into view.
             await band.locator('.swatch').scrollIntoViewIfNeeded();
             const text = await drawnAt(tab, band.locator('.swatch'));
             const logos = band.locator('.kn-logo');
             for (let at = 0; at < await logos.count(); at++) {
               const box = await logos.nth(at).boundingBox();
-              const shot = decodePng(await tab.screenshot({ clip: box }));
+              const shot = decodePng(await steady(tab, { clip: box }));
               const middle = (Math.floor(shot.height / 2) * shot.width + Math.floor(shot.width / 2)) * shot.channels;
               const shown = [...shot.pixels.subarray(middle, middle + 3)];
               const photo = (await logos.nth(at).locator('img').getAttribute('alt')) === 'A photo';
