@@ -139,11 +139,16 @@ test('fromDesign refuses, in words naming the file and what to do: no file, not 
   });
 });
 
-test('fromDesign returns only the body styles, the tokens and the images, each style relative or a package\'s, and each one there', async () => {
+test('fromDesign returns only the body styles, the body class, the tokens and the images, each style relative or a package\'s, and each one there', async () => {
   const root = await site(typefaces({ main: 'Mona Sans' }));
   await copyFonts(join(root, 'design/site.design.json'), join(root, 'design/fonts'));
   const given = await fromDesign('./design/site.design.json', { root });
-  assert.deepEqual(Object.keys(given), ['bodyStyles', 'tokens', 'images']);
+  assert.deepEqual(Object.keys(given), ['bodyStyles', 'bodyClass', 'tokens', 'images']);
+  // The class the body text's rules are written for, and which the page parts wrap a body in, so that the core's body
+  // field, which puts it on its text, draws a body by them as a page does.
+  assert.equal(given.bodyClass, 'kn-body-text');
+  assert.match(readFileSync(join(repo, 'src/components/body-text.css'), 'utf8'), new RegExp(`^\\s*\\.${given.bodyClass} \\{`, 'm'));
+  assert.match(readFileSync(join(repo, 'src/components/BodyText.astro'), 'utf8'), new RegExp(`'${given.bodyClass}'`));
   assert.deepEqual(given.tokens, { colors: { primary: '--kn-theme-primary', base: '--kn-theme-base' } });
   assert.deepEqual(given.bodyStyles, [
     './node_modules/.cache/konzilo-design/site.core.css',
@@ -371,7 +376,7 @@ test('fromDesign refuses a design whose logo has no file, naming the command, an
   await assert.rejects(fromDesign('./design/site.design.json', { root }), /site\.design\.json has a logo, but \.\/public\/logos does not hold logo\.svg\. Run "konzilo-design logos \.\/design\/site\.design\.json -o \.\/public\/logos"/);
   assert.equal(existsSync(join(root, 'node_modules')), false, 'a refused design writes nothing');
   await writeLogos(path, join(root, 'public/logos'));
-  assert.deepEqual(Object.keys(await fromDesign('./design/site.design.json', { root })), ['bodyStyles', 'tokens', 'images']);
+  assert.deepEqual(Object.keys(await fromDesign('./design/site.design.json', { root })), ['bodyStyles', 'bodyClass', 'tokens', 'images']);
   await rm(join(root, 'public/logos/logo-dark.png'));
   await assert.rejects(fromDesign('./design/site.design.json', { root }), /does not hold logo-dark\.png/);
 

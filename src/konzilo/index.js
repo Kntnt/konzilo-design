@@ -20,6 +20,7 @@ export { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVE_ELEME
 export { imageContexts };
 
 const PACKAGE = '@kntnt/konzilo-design';
+const BODY_CLASS = 'kn-body-text';
 const pathOf = (place) => (place instanceof URL ? fileURLToPath(place) : String(place));
 // The integration reads `./` or `../` from the site's root as a file there, and anything else as a package's stylesheet.
 function fromRoot(root, path) {
@@ -120,6 +121,9 @@ export async function fromDesign(path, { root = process.cwd(), fonts, logos = DE
       `${PACKAGE}/konzilo.css`,
       fromRoot(site, fontCss),
     ],
+    // The class the body text's rules are written for, which the page parts wrap a body in and the core's body field
+    // puts on its text, so that the field draws a body by them as a page does.
+    bodyClass: BODY_CLASS,
     tokens: { colors: { primary: '--kn-theme-primary', base: '--kn-theme-base' } },
     // The widths, sizes and aspect ratio in which the design draws an image, by the core's contexts.
     images: imageContexts(file.resolved),
