@@ -16,6 +16,7 @@ import { oneColor } from '../src/components/one-color.js';
 import schema from '../schema/design-file.schema.json' with { type: 'json' };
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
+import { steady } from './helpers/settle.js';
 
 const inputs = (logos) => ({ 'brand-colors': { primary: '#168b83' }, ...(logos ? { logos } : {}) });
 
@@ -112,14 +113,16 @@ async function open(browser, mode, { colors, body = BODY, width = 1280 } = {}) {
   const styles = `${coreCss(derive(inputs(colors && { colors })))}${components}`;
   await tab.setContent(`<!doctype html><html lang="en" data-kn-mode="${mode}"><head><base href="https://fixture.test/"><style>${styles}</style></head><body data-kn-surface="page"><div class="kn-page"><main>${body}</main></div></body></html>`, { waitUntil: 'load' });
   await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
-  // Every face and picture in place, and two frames drawn, so a screenshot of a busy machine shows the page settled.
-  await tab.evaluate(() => document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))));
+  // Every face and picture in place, a mask's picture among them, which the page asks for apart from its own load; what
+  // is then drawn is screenshot once it holds still (drawn, below).
+  await tab.waitForLoadState('networkidle');
+  await tab.evaluate(() => document.fonts.ready);
   return tab;
 }
 
 // The colour a screenshot shows in the middle of an element.
 async function drawn(locator) {
-  const shot = decodePng(await locator.screenshot());
+  const shot = decodePng(await steady(locator));
   const at = (Math.floor(shot.height / 2) * shot.width + Math.floor(shot.width / 2)) * shot.channels;
   return [...shot.pixels.subarray(at, at + 3)];
 }
@@ -165,7 +168,7 @@ test('in their own colours, every logo is drawn as its file, the page exactly as
       assert.ok(near(shown, file === 4 ? GREEN : BLACK), `${name}, ${mode}, ${band}: ${shown}`);
     }
     const before = await open(browser, mode, { colors: 'own', body: unwrapped(BODY) });
-    const [now, then] = await Promise.all([own, before].map((tab) => tab.screenshot({ fullPage: true })));
+    const [now, then] = await Promise.all([own, before].map((tab) => steady(tab, { fullPage: true })));
     assert.ok(now.equals(then), `${name}, ${mode}: the page is drawn byte for byte as before`);
     await Promise.all([own.close(), before.close()]);
   }
@@ -173,7 +176,7 @@ test('in their own colours, every logo is drawn as its file, the page exactly as
   for (const [name, browser] of browsers) {
     const [now, then] = await Promise.all([BODY, unwrapped(BODY)].map(async (body) => {
       const tab = await open(browser, 'light', { colors: 'own', body, width: 320 });
-      const shot = await tab.screenshot({ fullPage: true });
+      const shot = await steady(tab, { fullPage: true });
       await tab.close();
       return shot;
     }));

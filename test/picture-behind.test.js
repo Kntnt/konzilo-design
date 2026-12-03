@@ -14,6 +14,7 @@ import { htmlToHast } from 'satteri';
 import { render } from './helpers/render.js';
 import { decodePng } from './helpers/ink.js';
 import { serve } from './helpers/serve.js';
+import { steady } from './helpers/settle.js';
 import { renderMarkdown, testDesign } from './helpers/konzilo-body.js';
 import { ROLES, ROLE_TARGETS, contrast, derive, defaultInputs } from '../src/generator/index.js';
 import { coreCss } from '../src/css/index.js';
@@ -325,7 +326,7 @@ async function fillsAsBackground(t, pages) {
         assert.equal(drawn.objectFit, 'cover', label);
         assert.equal(drawn.objectPosition, '50% 50%', label);
         assert.ok(drawn.onTop, `${label}: the heading stands over the picture`);
-        const now = decodePng(await tab.locator('.kn-hero').screenshot({ animations: 'disabled' }));
+        const now = decodePng(await steady(tab.locator('.kn-hero'), { animations: 'disabled' }));
         // The same hero with its picture as the CSS background it was until issue #40: the Surface's even scrim over the
         // picture in the middle, the picture alone under the fade at the top and the bottom, covering the band from its
         // centre. An engine starts a background at a whole pixel and may start an <img> between two, so the background is
@@ -340,9 +341,8 @@ async function fillsAsBackground(t, pages) {
             hero.style.backgroundSize = 'cover';
             hero.style.backgroundPosition = across ? `calc(50% + ${offset}px) 50%` : `50% calc(50% + ${offset}px)`;
           }, [PICTURE, shift, drawn.across]);
-          // Two frames, so WebKit has drawn the background at its new place.
-          await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-          distance = Math.min(distance, apart(now, decodePng(await tab.locator('.kn-hero').screenshot({ animations: 'disabled' }))));
+          // Drawn alike twice, so the engine has drawn the background at its new place, its picture decoded.
+          distance = Math.min(distance, apart(now, decodePng(await steady(tab.locator('.kn-hero'), { animations: 'disabled' }))));
           if (distance <= LIMIT) break;
         }
         t.diagnostic(`${label}: ${distance.toFixed(2)}`);
@@ -419,7 +419,7 @@ async function bare(tab, selector, inset) {
     const { left, top, width, height } = document.querySelector(selector).getBoundingClientRect();
     return { x: left + inset, y: top + inset, width: width - 2 * inset, height: height - 2 * inset };
   }, [selector, inset]);
-  const drawn = decodePng(await tab.screenshot({ clip, animations: 'disabled' }));
+  const drawn = decodePng(await steady(tab, { clip, animations: 'disabled' }));
   await tab.evaluate(async (selector) => {
     const picture = document.querySelector(selector);
     const { left, top, width, height } = picture.getBoundingClientRect();
@@ -429,9 +429,8 @@ async function bare(tab, selector, inset) {
     copy.style.cssText = `position: absolute; left: ${left + scrollX}px; top: ${top + scrollY}px; width: ${width}px; height: ${height}px; max-width: none; max-height: none; margin: 0; object-fit: ${objectFit}; object-position: ${objectPosition}; z-index: 2147483647`;
     document.body.append(copy);
     await copy.decode();
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   }, selector);
-  const alone = decodePng(await tab.screenshot({ clip, animations: 'disabled' }));
+  const alone = decodePng(await steady(tab, { clip, animations: 'disabled' }));
   await tab.evaluate(() => document.body.lastElementChild.remove());
   return apart(drawn, alone);
 }
@@ -578,7 +577,8 @@ async function firstPage(viewer, pdf) {
     await tab.route('**/sheet.pdf', (route) => route.fulfill({ body: pdf, contentType: 'application/pdf' }));
     await tab.goto('http://sheet.test/sheet.pdf#zoom=100');
     const canvas = tab.locator('.page[data-page-number="1"][data-loaded="true"] .canvasWrapper > canvas');
-    await canvas.waitFor();
+    // pdf.js draws a sheet in a second, and on a loaded machine in tens of them.
+    await canvas.waitFor({ timeout: 120000 });
     return decodePng(await canvas.screenshot());
   } finally {
     await tab.close();

@@ -493,7 +493,8 @@ async function readPdf(viewer, pdf) {
   try {
     await tab.route('**/sheet.pdf', (route) => route.fulfill({ body: pdf, contentType: 'application/pdf' }));
     await tab.goto('http://sheet.test/sheet.pdf');
-    await tab.waitForFunction(() => window.PDFViewerApplication?.pdfDocument);
+    // pdf.js opens a document of a dozen sheets in seconds, and on a loaded machine in tens of them.
+    await tab.waitForFunction(() => window.PDFViewerApplication?.pdfDocument, undefined, { timeout: 120000 });
     return await tab.evaluate(async () => {
       const documentOf = window.PDFViewerApplication.pdfDocument;
       const lines = [];
@@ -550,7 +551,7 @@ test('Chromium\'s PDF on A4 and Letter, with either margin and with or without b
       // Every picture loaded, as a browser loads them all before it prints.
       await tab.evaluate(() => Promise.all([...document.images].map((image) => {
         image.loading = 'eager';
-        return Promise.race([image.decode().catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);
+        return image.decode().catch(() => {});
       })));
       for (const format of Object.keys(SHEETS)) for (const [margins, margin] of Object.entries(MARGINS)) for (const printBackground of [false, true]) {
         const label = `${mode} mode, ${format}, ${margins} margins, ${printBackground ? 'with' : 'without'} backgrounds`;
@@ -590,7 +591,8 @@ async function inkOf(viewer, pdf) {
   try {
     await tab.route('**/sheet.pdf', (route) => route.fulfill({ body: pdf, contentType: 'application/pdf' }));
     await tab.goto('http://sheet.test/sheet.pdf');
-    await tab.waitForFunction(() => window.PDFViewerApplication?.pdfDocument);
+    // pdf.js opens a document of a dozen sheets in seconds, and on a loaded machine in tens of them.
+    await tab.waitForFunction(() => window.PDFViewerApplication?.pdfDocument, undefined, { timeout: 120000 });
     return await tab.evaluate(async () => {
       const documentOf = window.PDFViewerApplication.pdfDocument;
       const sheets = [];

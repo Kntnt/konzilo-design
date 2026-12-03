@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { render } from './helpers/render.js';
+import { settle, wheel } from './helpers/settle.js';
 import { decodePng } from './helpers/ink.js';
 import { derive, defaultInputs } from '../src/generator/index.js';
 import { coreCss } from '../src/css/index.js';
@@ -76,7 +77,9 @@ const look = (tab) => tab.evaluate(() => {
   const bar = getComputedStyle(head.querySelector('.kn-header-bar'));
   return { top: Math.round(head.getBoundingClientRect().top), clear: bar.backgroundColor === 'rgba(0, 0, 0, 0)', text: bar.color, line: bar.borderBlockEndColor !== 'rgba(0, 0, 0, 0)' };
 });
-const scroll = async (tab, by) => { await tab.mouse.move(600, 400); await tab.mouse.wheel(0, by); await tab.waitForTimeout(700); };
+const scroll = (tab, by) => wheel(tab, by);
+// A page come to rest once what it loads after its own load, a polyfill, has come too.
+const ready = async (tab, { script = true } = {}) => { await tab.waitForLoadState('networkidle'); await settle(tab, { script }); };
 
 test('a sticky header over the page\'s start is clear at the top, opaque and parted by its line after T, in every engine, loading a polyfill only where one is missing', { timeout: 240000 }, async () => {
   const files = await pages();
@@ -85,7 +88,7 @@ test('a sticky header over the page\'s start is clear at the top, opaque and par
     const { browser, tab, loaded } = await open(type, files);
     try {
       await tab.goto(`${ORIGIN}/under.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const top = await look(tab);
       await scroll(tab, 400);
       const down = await look(tab);
@@ -101,7 +104,7 @@ test('a sticky header over the page\'s start is clear at the top, opaque and par
       assert.deepEqual(loaded.filter((file) => file !== 'header-fit.js'), polyfill ? ['scroll-timeline-polyfill.js'] : [], `${name}: ${loaded}`);
       assert.ok(!loaded.includes('header-fit.js'), `${name}: the giving way's script is inline, not fetched`);
       await tab.goto(`${ORIGIN}/flow.html`);
-      await tab.waitForTimeout(200);
+      await ready(tab);
       assert.deepEqual(loaded.filter((file) => file !== 'header-fit.js'), polyfill ? ['scroll-timeline-polyfill.js'] : [], `${name}: a flow header loads no polyfill`);
     } finally { await browser.close(); }
   }
@@ -115,7 +118,7 @@ test('a header that slides away does so on the way down and comes back on the wa
     const { browser, tab, loaded } = await open(type, files);
     try {
       await tab.goto(`${ORIGIN}/slides.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       await scroll(tab, 30);
       assert.deepEqual(await look(tab).then(({ top, clear }) => ({ top, clear })), { top: 0, clear: true }, `${name}: clear on its way down, before its own height`);
       await scroll(tab, 400);
@@ -126,7 +129,7 @@ test('a header that slides away does so on the way down and comes back on the wa
       // An open panel keeps it.
       await tab.click('.kn-header-row [data-kn-trigger="menu"]');
       await tab.mouse.wheel(0, 300);
-      await tab.waitForTimeout(500);
+      await settle(tab);
       assert.equal((await look(tab)).top, 0, `${name}: an open panel keeps it`);
       await tab.keyboard.press('Escape');
       const native = await tab.evaluate(() => [CSS.supports('animation-timeline: scroll()'), CSS.supports('container-type: scroll-state')]);
@@ -161,11 +164,11 @@ test('nothing of a header that has slid away shows, its shadow included, and it 
     const { browser, tab } = await open(type, files);
     try {
       await tab.setViewportSize({ width, height: 700 });
-      const scroll = async (by) => { await tab.mouse.move(width / 2, 400); await tab.mouse.wheel(0, by); await tab.waitForTimeout(700); };
+      const scroll = (by) => wheel(tab, by, { x: width / 2 });
       for (const file of ['below', 'under']) for (const mode of ['light', 'dark']) {
         const what = `${name} at ${width}px, ${file}, ${mode}`;
         await tab.goto(`${ORIGIN}/${file}-${mode}.html`);
-        await tab.waitForTimeout(300);
+        await ready(tab);
         await scroll(900);
         assert.ok((await look(tab)).top < 0, `${what}: away`);
         assert.ok(await fringe(tab) <= 2, `${what}: nothing of it shows at the window's top, ${await fringe(tab)}`);
@@ -196,17 +199,18 @@ test('a sticky header casts its shadow only while something lies under it: none 
       for (const file of ['sticky', 'slides']) {
         const what = `${name}, ${file}`;
         await tab.goto(`${ORIGIN}/${file}.html`);
-        await tab.waitForTimeout(300);
+        await ready(tab);
         assert.equal(await shadow(tab), false, `${what}: none at the top`);
         await scroll(tab, 30);
         assert.equal(await shadow(tab), true, `${what}: its shadow once scrolled`);
         await tab.evaluate(() => scrollTo(0, 0));
-        await tab.waitForTimeout(400);
+        await settle(tab);
         assert.equal(await shadow(tab), false, `${what}: none again, back at the top by a jump`);
         await scroll(tab, 30);
         assert.equal(await shadow(tab), true, `${what}: its shadow again`);
         await tab.keyboard.press('Home');
-        await tab.waitForTimeout(700);
+        await tab.waitForFunction(() => scrollY === 0);
+        await settle(tab);
         assert.equal(await shadow(tab), false, `${what}: none again, back at the top by the Home key`);
         if (file === 'slides') {
           await scroll(tab, 600);
@@ -227,7 +231,8 @@ test('the panels open, close and give focus back by pointer and keyboard, under 
       const what = `${name}${script ? '' : ' without script'}`;
       try {
         await tab.goto(`${ORIGIN}/under.html`);
-        await scroll(tab, 600);
+        await ready(tab, { script });
+        await wheel(tab, 600, { script });
         const panel = () => tab.evaluate(() => {
           const open = document.querySelector('.kn-header-panel:is([open], :popover-open)');
           const bar = document.querySelector('.kn-header-bar').getBoundingClientRect();
@@ -236,7 +241,7 @@ test('the panels open, close and give focus back by pointer and keyboard, under 
         const trigger = (kind) => `.kn-header-row [data-kn-trigger="${kind}"]`;
         await tab.click(trigger('menu'));
         // Once it has come in: it slides down into place.
-        await tab.waitForTimeout(400);
+        await settle(tab, { script });
         const megamenu = await panel();
         assert.deepEqual(megamenu, { name: 'menu', top: megamenu.bar, bar: megamenu.bar, locked: true }, `${what}: the megamenu hangs under the bar and locks the page`);
         await tab.keyboard.press('Escape');
@@ -257,7 +262,7 @@ test('the panels open, close and give focus back by pointer and keyboard, under 
         await tab.mouse.click(100, 600);
         assert.equal(await panel(), null, `${what}: a click beside the box closes it`);
         await tab.click(trigger('language'));
-        await tab.waitForTimeout(400);
+        await settle(tab, { script });
         const list = await tab.evaluate(() => {
           const globe = document.querySelector('.kn-header-row [data-kn-trigger="language"]').getBoundingClientRect();
           const box = document.querySelector('.kn-header-language-list').getBoundingClientRect();
@@ -284,13 +289,13 @@ test('an open megamenu makes a header over the page\'s start opaque, and it is c
     const { browser, tab } = await open(type, files);
     try {
       await tab.goto(`${ORIGIN}/under.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const top = await look(tab);
       await tab.click('.kn-header-row [data-kn-trigger="menu"]');
-      await tab.waitForTimeout(400);
+      await settle(tab);
       const opened = await look(tab);
       await tab.keyboard.press('Escape');
-      await tab.waitForTimeout(100);
+      await settle(tab);
       const closed = await look(tab);
       assert.equal(top.clear, true, `${name}: clear at the top`);
       assert.equal(opened.clear, false, `${name}: opaque while the megamenu is open`);
@@ -313,9 +318,9 @@ test('a header at the window\'s edge that slides away keeps its panels under its
     try {
       await tab.setViewportSize({ width, height: 700 });
       await tab.goto(`${ORIGIN}/slides-below.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       // The pointer within the window, which a phone's is narrower than the others' tests.
-      const scroll = async (_, by) => { await tab.mouse.move(width / 2, 400); await tab.mouse.wheel(0, by); await tab.waitForTimeout(700); };
+      const scroll = (_, by) => wheel(tab, by, { x: width / 2 });
       await scroll(tab, 600);
       assert.ok((await look(tab)).top < 0, `${name} at ${width}: away on the way down`);
       await scroll(tab, -40);
@@ -325,15 +330,15 @@ test('a header at the window\'s edge that slides away keeps its panels under its
         if (!(await button.isVisible())) continue;
         const box = await button.boundingBox();
         await tab.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        await tab.waitForTimeout(400);
+        await settle(tab);
         const [bar, opened] = await tab.evaluate((selector) => [document.querySelector('.kn-header-bar').getBoundingClientRect().bottom, document.querySelector(selector).getBoundingClientRect().top], panel);
         assert.ok(Math.abs(bar - opened) <= 1, `${name} at ${width}: the ${trigger} opens under the bar, at ${opened} under ${bar}`);
         await tab.mouse.move(width / 2, 400);
         await tab.mouse.wheel(0, 300);
-        await tab.waitForTimeout(500);
+        await settle(tab);
         assert.equal((await look(tab)).top, 0, `${name} at ${width}: the open ${trigger} keeps the header`);
         await tab.keyboard.press('Escape');
-        await tab.waitForTimeout(400);
+        await settle(tab);
         assert.equal((await look(tab)).top, 0, `${name} at ${width}: and leaves it where it was as it closes`);
       }
       await tab.evaluate(() => document.activeElement?.blur());
@@ -375,20 +380,19 @@ test('a sticky header\'s panels open where the page is, under the bar, and stay 
           const away = start === 'away';
           await tab.emulateMedia({ reducedMotion: away ? 'no-preference' : 'reduce' });
           await tab.goto(`${ORIGIN}/${file}.html`);
+          await ready(tab);
           for (const [trigger, selector] of PANELS) {
             if (!(await shown(tab, trigger)) || (away && trigger === 'language')) continue;
             const what = `${name} at ${width}px, ${variant}, the ${trigger}`;
             if (away) {
               // Scrolled down by the wheel, so that the header slides away; a panel opened now, as Tab and Enter can open
               // one, brings it back.
-              await tab.mouse.move(width / 2, 400);
-              await tab.mouse.wheel(0, 600);
-              await tab.waitForTimeout(700);
+              await wheel(tab, 600, { x: width / 2 });
               assert.ok((await look(tab)).top < 0, `${what}: away`);
             } else {
               // A jump down, as a link to a place on the page makes, which would leave a header that slides away in place.
               await tab.evaluate((y) => scrollTo(0, y), start);
-              await tab.waitForTimeout(100);
+              await settle(tab);
             }
             const before = await tab.evaluate(() => scrollY);
             if (away) await tab.evaluate((trigger) => document.querySelector(`.kn-header-row [data-kn-trigger="${trigger}"]`).click(), trigger);
@@ -396,7 +400,7 @@ test('a sticky header\'s panels open where the page is, under the bar, and stay 
               const button = await tab.locator(`.kn-header-row [data-kn-trigger="${trigger}"]`).boundingBox();
               await tab.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
             }
-            await tab.waitForTimeout(away ? 500 : 100);
+            await settle(tab);
             const opened = await at(tab, selector);
             assert.equal(opened.y, before, `${what}: opening it scrolls nothing`);
             if (away) assert.equal((await look(tab)).top, 0, `${what}: the header is back`);
@@ -404,7 +408,7 @@ test('a sticky header\'s panels open where the page is, under the bar, and stay 
             else assert.ok(under(opened), `${what}: it opens under the bar, at ${opened.panel} under ${opened.bar}`);
             // The page scrolled under the open panel, as a script may scroll it though the root's overflow is hidden.
             await tab.evaluate((y) => { document.documentElement.scrollTop = y; }, start === 0 ? 300 : before - 500);
-            await tab.waitForTimeout(100);
+            await settle(tab);
             const moved = await at(tab, selector);
             assert.notEqual(moved.y, before, `${what}: the page has scrolled`);
             if (trigger !== 'language') assert.ok(under(moved), `${what}: scrolled to ${moved.y}, it stays under the bar, at ${moved.panel} under ${moved.bar}`);
@@ -431,7 +435,7 @@ test('a translucent header shows a hint of the page through its bar and its pane
     const { browser, tab } = await open(type, files);
     try {
       await tab.goto(`${ORIGIN}/translucent.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const top = await glass(tab, '.kn-header-bar');
       assert.deepEqual([top.background, top.blur], ['rgba(0, 0, 0, 0)', 'none'], `${name}: clear over the page's start`);
       await scroll(tab, 300);
@@ -440,16 +444,17 @@ test('a translucent header shows a hint of the page through its bar and its pane
       assert.ok(alpha(past.background) >= 0.85 && alpha(past.background) < 1, `${name}: a hint of the page through the bar, ${past.background}`);
       assert.match(past.blur, /blur\(16px\)/, `${name}: blurred`);
       await tab.click('.kn-header-row [data-kn-trigger="menu"]');
-      await tab.waitForTimeout(400);
+      await settle(tab);
       const menu = await glass(tab, '.kn-megamenu');
       assert.ok(alpha(menu.background) >= 0.85 && alpha(menu.background) < 1 && /blur\(16px\)/.test(menu.blur), `${name}: and through the megamenu, ${menu.background}`);
       await tab.keyboard.press('Escape');
       // Below the header, opaque at once, and the same in the page's Surface as the role says.
       await tab.goto(`${ORIGIN}/translucent-below.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const below = await glass(tab, '.kn-header-bar');
       assert.ok(alpha(below.background) < 1 && /blur/.test(below.blur), `${name}: translucent from the start where the page starts below it`);
       await tab.goto(`${ORIGIN}/under.html`);
+      await ready(tab);
       await scroll(tab, 300);
       const opaque = await glass(tab, '.kn-header-bar');
       assert.deepEqual([alpha(opaque.background), opaque.blur], [1, 'none'], `${name}: a header that is not translucent stays opaque`);
@@ -483,10 +488,10 @@ test('the search box fades and blurs the whole window behind it, the header bar 
       // A point of the bar with nothing on it, over the first band, as the screen shows it.
       const pixel = async () => [...decodePng(await tab.screenshot({ clip: { x: 500, y: 32, width: 1, height: 1 } })).pixels.subarray(0, 3)];
       await tab.goto(`${ORIGIN}/under.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const band = await pixel();
       await tab.click(trigger);
-      await tab.waitForTimeout(400);
+      await settle(tab);
       const seen = await behind();
       assert.deepEqual(seen.blur, ['fixed', '0px', true, 'blur(16px)'], `${name}: the whole window blurred`);
       assert.deepEqual(seen.fade, ['fixed', '0px', '0px', '1', 'none'], `${name}: the whole window faded`);
@@ -501,8 +506,9 @@ test('the search box fades and blurs the whole window behind it, the header bar 
 
       // No heading: the close button keeps its room above the field, and the field shows a magnifier until typed in.
       await tab.goto(`${ORIGIN}/search-bare.html`);
+      await ready(tab);
       await tab.click(trigger);
-      await tab.waitForTimeout(400);
+      await settle(tab);
       const field = () => tab.evaluate(() => {
         const box = document.querySelector('.kn-header-search-overlay');
         const input = box.querySelector('input[name="q"]');
@@ -520,20 +526,21 @@ test('the search box fades and blurs the whole window behind it, the header bar 
 
       // No close button, no blur: Esc closes it and gives focus back to the magnifier, and so does a click beside it.
       await tab.goto(`${ORIGIN}/search-plain.html`);
+      await ready(tab);
       await tab.focus(trigger);
       await tab.keyboard.press('Enter');
-      await tab.waitForTimeout(400);
+      await settle(tab);
       assert.equal(await tab.evaluate(() => !document.querySelector('.kn-header-search-close') && document.activeElement.name), 'q', `${name}: no close button, and focus in the field`);
       assert.deepEqual(await behind().then(({ blur, fade, overBar }) => [blur[3], fade[3], overBar]), ['none', '1', true], `${name}: only faded, the bar too`);
       assert.equal(await tab.evaluate(() => document.querySelector('.kn-header-search-overlay input[name="q"]').hasAttribute('placeholder')), false, `${name}: nothing in the field`);
       await tab.keyboard.press('Escape');
       assert.deepEqual([await isOpen(tab), await tab.evaluate(() => document.activeElement.dataset.knTrigger)], [false, 'search'], `${name}: Esc closes it, focus on the magnifier`);
       await tab.keyboard.press('Enter');
-      await tab.waitForTimeout(400);
+      await settle(tab);
       await tab.mouse.click(100, 600);
       assert.deepEqual([await isOpen(tab), await tab.evaluate(() => document.activeElement.dataset.knTrigger)], [false, 'search'], `${name}: a click beside the box closes it, focus on the magnifier`);
       await tab.keyboard.press('Enter');
-      await tab.waitForTimeout(400);
+      await settle(tab);
       await tab.mouse.click(300, 30);
       assert.equal(await isOpen(tab), false, `${name}: and a click on the bar`);
     } finally { await browser.close(); }
@@ -567,7 +574,7 @@ test('the search box and a translucent header share one veil: the page Surface\'
   }, pseudo);
   const opened = async (tab, trigger, selector, pseudo) => {
     await tab.click(`.kn-header-row [data-kn-trigger="${trigger}"]`);
-    await tab.waitForTimeout(400);
+    await settle(tab);
     const seen = await read(tab, selector, pseudo);
     await tab.keyboard.press('Escape');
     return seen;
@@ -580,7 +587,7 @@ test('the search box and a translucent header share one veil: the page Surface\'
         for (const look of ['translucent', 'opaque', 'brand']) {
           const what = `${name}, ${mode} mode, ${look}`;
           await tab.goto(`${ORIGIN}/${mode}-${look}.html`);
-          await tab.waitForTimeout(300);
+          await ready(tab);
           const bar = await read(tab, '.kn-header-bar');
           const fade = await opened(tab, 'search', '.kn-header-search-overlay', '::before');
           assert.deepEqual([parts(fade.background), fade.opacity], [page, '1'], `${what}: the search box fades the page in its translucent background, at full opacity`);
@@ -598,7 +605,7 @@ test('the search box and a translucent header share one veil: the page Surface\'
       }
       // One value blurs them all: set once, it changes the search box's blur and the translucent bar's and panels'.
       await tab.goto(`${ORIGIN}/wider.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const blurs = [(await read(tab, '.kn-header-bar')).blur];
       blurs.push((await opened(tab, 'search', '.kn-header-search-overlay', '::backdrop')).blur);
       blurs.push((await opened(tab, 'menu', '.kn-megamenu')).blur);
@@ -616,13 +623,14 @@ test('a footer at the edge of the screen lies under the page while it fits in th
       const what = `${name}${script ? '' : ' without script'}`;
       try {
         await tab.goto(`${ORIGIN}/reveal.html`);
+        await ready(tab, { script });
         if (script) assert.ok(loaded.includes('footer-fit.js'), `${what}: the footer loads its script`);
         const height = await tab.evaluate(() => document.querySelector('.kn-footer').getBoundingClientRect().height);
         // The window a pixel taller than the footer, as tall, and a pixel shorter; the page scrolled so that the footer's
         // place in the flow starts 40px above the window's bottom edge.
         for (const [room, fits] of [[Math.ceil(height) + 1, true], [Math.ceil(height), true], [Math.floor(height) - 1, false]]) {
           await tab.setViewportSize({ width: 1280, height: room });
-          await tab.waitForTimeout(150);
+          await settle(tab, { script });
           const seen = await tab.evaluate(() => {
             const footer = document.querySelector('.kn-footer');
             const main = document.querySelector('.kn-page-main');
@@ -673,7 +681,7 @@ test('the page casts its shadow on the footer in the ink of the band it falls on
       for (const [file, ground] of [['brand', 'brand'], ['inverse', 'inverse'], ['raised', 'page']]) {
         await tab.goto(`${ORIGIN}/${file}.html`);
         // Where the polyfill says the page covers the footer, once it has run.
-        await tab.waitForTimeout(400);
+        await ready(tab);
         const [cast, band, own] = await tab.evaluate(() => [
           getComputedStyle(document.querySelector('.kn-page-main')).boxShadow,
           getComputedStyle(document.querySelector('.kn-footer-band')).getPropertyValue('--kn-shadow-page'),
@@ -688,6 +696,7 @@ test('the page casts its shadow on the footer in the ink of the band it falls on
       }
       // On a dark band it is black, on a light one the page's own text colour.
       await tab.goto(`${ORIGIN}/brand.html`);
+      await ready(tab);
       assert.match(await tab.evaluate(() => getComputedStyle(document.querySelector('.kn-page-main')).boxShadow), /^rgba\(0, 0, 0, /, name);
     } finally { await browser.close(); }
   }
@@ -697,7 +706,8 @@ test('the page casts its shadow on the footer in the ink of the band it falls on
   assert.doesNotMatch(coreCss(derive(defaultInputs())), /:has\(> footer/);
 });
 
-test('the page casts its shadow on a footer at the edge of the screen only while it covers part of it, and lies in one plane with it at the end, wide and on a phone, in every engine', { timeout: 300000 }, async () => {
+// A test for each engine, each with the deadline the four had together, which a loaded machine came near.
+for (const [name, type] of ENGINES) test(`the page casts its shadow on a footer at the edge of the screen only while it covers part of it, and lies in one plane with it at the end, wide and on a phone, in ${name}`, { timeout: 300000 }, async () => {
   // The owner, 2026-11-12: the footer's reveal mirrors the header. As the header casts its shadow only once the page
   // slides under it, the page casts its shadow on the footer only while it lies over part of it; scrolled to the very
   // end, the whole footer showing, page and footer lie in one plane, with no shadow, and scrolling back brings it back.
@@ -727,27 +737,25 @@ test('the page casts its shadow on a footer at the edge of the screen only while
     const line = parts.filter((part) => /\b0px 1px 0px 0px$/.test(part.replace(/^rgba?\([^)]*\)\s*/, '')));
     return { shadow: parts.length > line.length, line: line.length > 0 || main.borderBlockEndStyle === 'solid', fit: document.querySelector('.kn-footer').dataset.knFit, transition: [main.transitionProperty, main.transitionDuration, main.transitionTimingFunction] };
   });
-  for (const [name, type] of ENGINES) for (const width of [1280, 390]) {
+  for (const width of [1280, 390]) {
     const { browser, tab, loaded } = await open(type, files);
     try {
       await tab.setViewportSize({ width, height: 800 });
       const to = async (left) => {
-        const target = await tab.evaluate((short) => document.documentElement.scrollHeight - innerHeight - short, left);
-        await tab.mouse.move(width / 2, 400);
+        const [target, height] = await tab.evaluate((short) => [document.documentElement.scrollHeight - innerHeight - short, innerHeight], left);
         for (let step = 0; step < 40; step++) {
           const gap = target - await tab.evaluate(() => scrollY);
           if (Math.abs(gap) < 1) break;
-          await tab.mouse.wheel(0, Math.sign(gap) * Math.min(400, Math.abs(gap)));
-          await tab.waitForTimeout(60);
+          // The pointer within the window, however low it is.
+          await wheel(tab, Math.sign(gap) * Math.min(400, Math.abs(gap)), { x: width / 2, y: Math.min(400, height / 2) });
         }
-        await tab.waitForTimeout(600);
         return edge(tab);
       };
       for (const [file, covered, end] of [['shadow', { shadow: true, line: false }, { shadow: false, line: false }], ['dark', { shadow: true, line: true }, { shadow: false, line: false }], ['line', { shadow: false, line: true }, { shadow: false, line: false }], ['same', { shadow: true, line: false }, { shadow: false, line: true }], ['alone', { shadow: true, line: false }, { shadow: false, line: false }]]) {
         const what = `${name} at ${width}px, ${file}`;
         const before = loaded.length;
         await tab.goto(`${ORIGIN}/${file}.html`);
-        await tab.waitForTimeout(300);
+        await ready(tab);
         // Under a header in the flow the footer needs no script for it where the browser has scroll timelines, Firefox's
         // included: the page's edge follows the scrolling by CSS alone.
         if (file === 'alone') {
@@ -766,12 +774,12 @@ test('the page casts its shadow on a footer at the edge of the screen only while
       }
       // A page with no room to scroll is at its end: the whole footer shows, and no shadow.
       await tab.goto(`${ORIGIN}/short.html`);
-      await tab.waitForTimeout(400);
+      await ready(tab);
       assert.deepEqual(await edge(tab).then(({ shadow, line }) => ({ shadow, line })), { shadow: false, line: false }, `${name} at ${width}px: a short page`);
       // A footer taller than the window follows the page, as before: the page's shadow at its edge whatever the scroll.
       await tab.setViewportSize({ width, height: 200 });
       await tab.goto(`${ORIGIN}/shadow.html`);
-      await tab.waitForTimeout(300);
+      await ready(tab);
       const flow = await to(0);
       assert.deepEqual([flow.fit, flow.shadow], ['false', true], `${name} at ${width}px: a footer that does not fit`);
     } finally { await browser.close(); }
@@ -815,7 +823,7 @@ test('on a phone the upper band stacks column by column and the lower band row b
       await tab.goto(`${ORIGIN}/stacking.html`);
       for (const width of [1280, 820]) {
         await tab.setViewportSize({ width, height: 800 });
-        await tab.waitForTimeout(100);
+        await settle(tab);
         (await read(tab)).forEach(({ now, before }, i) => {
           const what = `${name} at ${width}px, [${combos[i].names.join(' ')}] ${combos[i].fill}`;
           assert.deepEqual(now.map((band) => Object.entries(band.boxes).filter(([key]) => !key.startsWith('line')).sort()), before.map((band) => Object.entries(band.boxes).filter(([key]) => !key.startsWith('line')).sort()), `${what}: each cell where it was`);
@@ -823,7 +831,7 @@ test('on a phone the upper band stacks column by column and the lower band row b
         });
       }
       await tab.setViewportSize({ width: 390, height: 800 });
-      await tab.waitForTimeout(100);
+      await settle(tab);
       (await read(tab)).forEach(({ now }, i) => {
         const { names, fill } = combos[i];
         const what = `${name} at 390px, [${names.join(' ')}] ${fill}`;
@@ -959,7 +967,7 @@ test('a link in a line of the footer\'s text is underlined without the pointer, 
         // Under the pointer the line grows thicker, a further cue.
         const rest = found.running[0].thickness;
         await tab.hover('[data-running] >> nth=0');
-        await tab.waitForTimeout(200);
+        await settle(tab);
         const hover = (await read(tab)).running[0].thickness;
         assert.ok(parseFloat(hover) > parseFloat(rest), `${what}: thicker under the pointer, ${rest} to ${hover}`);
         await tab.mouse.move(0, 0);
@@ -981,7 +989,7 @@ test('the bar gives way in order as the window narrows, never overflows, and com
       for (let width = 320; width <= 1600; width += 40) {
         await tab.setViewportSize({ width, height: 700 });
         // The script measures when the browser says the window has changed, which WebKit says a little later.
-        await tab.waitForTimeout(150);
+        await settle(tab);
         const { gone, over, scroll } = await tab.evaluate(() => {
           const row = document.querySelector('.kn-header-row');
           const shown = (selector) => !!row.querySelector(selector)?.getClientRects().length;
@@ -996,10 +1004,11 @@ test('the bar gives way in order as the window narrows, never overflows, and com
       }
       // Wide again, the whole bar is back, and the menu holds no moved item.
       await tab.setViewportSize({ width: 1600, height: 700 });
-      await tab.waitForTimeout(150);
+      await settle(tab);
       assert.equal(await tab.evaluate(() => getComputedStyle(document.querySelector('.kn-header-row .kn-header-moved')).display), 'none', name);
       // Narrow, what went from the bar stands at the menu's top. The menu is closed, so its parts are read from style.
       await tab.setViewportSize({ width: 320, height: 700 });
+      await settle(tab);
       const moved = await tab.evaluate(() => [...document.querySelectorAll('.kn-header-row .kn-header-moved > *')].filter((node) => getComputedStyle(node).display !== 'none').map((node) => node.dataset.knMoved));
       const left = await tab.evaluate(() => ['search', 'language', 'cta'].filter((item) => !document.querySelector(`.kn-header-row .kn-header-group > .kn-header-${item === 'search' ? 'search-trigger' : item}`).getClientRects().length));
       assert.ok(left.length > 0, `${name}: something has moved at 320`);
@@ -1066,7 +1075,7 @@ test('the header has its step before the page first paints, wide or narrow, in e
       try {
         await tab.setViewportSize({ width, height: 800 });
         await tab.goto(`${ORIGIN}/painted.html`);
-        await tab.waitForTimeout(800);
+        await ready(tab);
         // Each animation frame notes the step before it paints: none may paint without one, or with another.
         const steps = (await tab.evaluate(() => window.steps)).filter((step) => step !== 'no header');
         assert.ok(steps.length > 0, name);
@@ -1099,7 +1108,7 @@ test('in dark mode a hairline stands with every shadow, and a header at the top 
       for (const mode of ['light', 'dark']) {
         const dark = mode === 'dark';
         await tab.goto(`${ORIGIN}/${mode}.html`);
-        await tab.waitForTimeout(300);
+        await ready(tab);
         const top = await edges(tab);
         assert.deepEqual([top.shadow, top.line], [false, true], `${name} ${mode}: at the top no shadow, and a line over the first band of its colour`);
         await scroll(tab, 400);
@@ -1107,7 +1116,7 @@ test('in dark mode a hairline stands with every shadow, and a header at the top 
         assert.deepEqual([down.shadow, down.line], [true, dark], `${name} ${mode}: over content the shadow, and the line only in dark mode`);
         assert.equal(down.page, dark ? 'solid' : 'none', `${name} ${mode}: the page's edge over the footer`);
         await tab.locator('[data-kn-trigger="menu"]').first().click();
-        await tab.waitForTimeout(300);
+        await settle(tab);
         const menu = await tab.evaluate(() => getComputedStyle(document.querySelector('.kn-megamenu')).borderBlockEndStyle);
         assert.equal(menu, dark ? 'solid' : 'none', `${name} ${mode}: the open menu's lower edge`);
         await tab.keyboard.press('Escape');

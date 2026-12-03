@@ -316,7 +316,9 @@ const holds = ([selector, source, arg]) => {
   }
 };
 // Waits for `check` in each frame, and when one does not come, says which end, after `what`, and what every frame shows.
-const inAll = (page, frames, check, arg, { what, timeout = 15000 } = {}) => Promise.all(frames.map(async (frame, index) => {
+// A frame takes each design the tool sends in turn, and on a loaded machine falls seconds behind, so the deadline is a
+// minute: past it, what was waited for is not coming.
+const inAll = (page, frames, check, arg, { what, timeout = 60000 } = {}) => Promise.all(frames.map(async (frame, index) => {
   try {
     await page.waitForFunction(holds, [frame, check.toString(), arg], { timeout });
   } catch (error) {
@@ -591,8 +593,9 @@ test('the Start page takes the client\'s call to action, its words and where it 
     assert.equal(await field('cta.href').inputValue(), '/visit');
     assert.equal(await state.textContent(), 'The client’s own, in the header');
     // The preview does not follow the client's address away from the sample page.
-    await page.evaluate(() => document.getElementById('preview').contentDocument.querySelector('.kn-header-bar .kn-header-cta').click());
-    await page.waitForTimeout(500);
+    // A click the preview refuses is cancelled as it is made, so whether it is followed is known at once.
+    const followed = await page.evaluate(() => document.getElementById('preview').contentDocument.querySelector('.kn-header-bar .kn-header-cta').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+    assert.equal(followed, false, 'the click on the call to action is cancelled');
     assert.equal(await page.evaluate(() => document.getElementById('preview').contentWindow.location.pathname), '/preview.html');
 
     // A header that shows no call to action says so where its words are written.
@@ -646,7 +649,7 @@ test('keys typed on the Start page as the large menu opens under it all arrive, 
           await page.keyboard.press('ControlOrMeta+a');
           const typed = `Round ${round}\n  Typed at once - as the menu opens\nAnother`;
           await page.keyboard.type(typed);
-          await page.waitForTimeout(600);
+          // Typing ends once the page has handled every key, so a key lost is lost by now.
           assert.equal(await menu.inputValue(), typed, `${engine.name()}, round ${round}`);
         }
         // A frame takes each design the tool sent as the keys came, in turn, and on a busy machine it falls behind by many

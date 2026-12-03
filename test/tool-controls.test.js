@@ -58,6 +58,10 @@ async function turnTo(page, chapter, id) {
   await page.locator(`.page-link[data-go="${id}"]`).click();
 }
 const settled = (page) => page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
+// A turn of the page's own timers, waited for in the page, so that a timer the page set before it with a delay no
+// longer than `ms` has run, however late a loaded machine runs them: a step of the history closes on a timer of no
+// delay, and a change waits for a pause before it is saved.
+const turn = (page, ms = 0) => page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
 const onDisk = async () => JSON.parse(await readFile(path, 'utf8'));
 
 // Where every control on the shown page stands, in the document rather than on the screen.
@@ -175,7 +179,7 @@ test('on the type scale nothing moves, whichever control is pressed or dragged t
     await page.locator(`[data-ratio="${end}"]`).selectOption('1.414');
     await still(`menu ${end} on the longest name`);
     await page.locator(`[data-ratio="${end}"]`).selectOption(end === 'min' ? '1.067' : '1.125');
-    await page.waitForTimeout(10);
+    await turn(page);
     await still(`menu ${end} back`);
   }
 
@@ -801,8 +805,8 @@ async function headerFrames(page, name) {
   await kept('inputs.header.search');
   // Esc in a frame does not close what it holds open.
   await searches[0].locator('dialog[data-kn-panel="search"] input').focus();
+  // Esc closes a dialog as the key is handled, and pressing it ends once it is, so a dialog still open now stays.
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
   assert.ok(await searches[0].evaluate(() => document.querySelector('dialog[data-kn-panel="search"]').matches(':modal')));
 
   // Another page has no such frames, and they come back with the Header page.
@@ -993,9 +997,10 @@ test('undo and redo return to where the change was made on the same page as well
   await settled(small);
   await small.context().close();
 });
+// A change marks the status busy as it is made, and the file is written before the save is answered, so once the status
+// says saved again the file holds the change.
 async function onDiskSoon(page) {
   await settled(page);
-  await page.waitForTimeout(50);
   return onDisk();
 }
 
@@ -1022,7 +1027,7 @@ test('a colour that fails the contrast check leaves every control showing the mo
   await cell.click();
   assert.equal(await cell.getAttribute('aria-pressed'), String(was !== 'true'), 'the footer\'s miniature');
   // Each its own step, as no hand could be quicker than a step closes.
-  await page.waitForTimeout(30);
+  await turn(page);
   await page.locator('[data-path="inputs.footer.upper.surface"]').selectOption('inverse');
   const onCell = page.locator('[data-flag="inputs.footer.upper.cells.b1"]');
   assert.equal(await onCell.getAttribute('data-kn-surface'), 'inverse', 'its colours');
@@ -1042,7 +1047,7 @@ test('a colour that fails the contrast check leaves every control showing the mo
   const targetWas = await target.getAttribute('aria-pressed');
   await target.click();
   assert.equal(await target.getAttribute('aria-pressed'), String(targetWas !== 'true'), 'a shadow target');
-  await page.waitForTimeout(30);
+  await turn(page);
   await page.locator('[data-path="shadow-direction"]').evaluate((node) => { node.value = 30; node.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.match(await page.locator('[data-dial]').getAttribute('transform'), /rotate\(-30 /, 'the dial');
   await turnTo(page, 'typography', 'type-scale');
@@ -1112,7 +1117,8 @@ test('a change waiting for the pause when a setting then fails is not sent, and 
   await hex.fill('#00be59');
   await hex.fill(failingColour);
   await page.waitForFunction(() => document.getElementById('status').dataset.state === 'error');
-  await page.waitForTimeout(600);
+  // Past the pause a change waits before it is sent (tool/app.js, scheduleSave), on the page's own timers.
+  await turn(page, 600);
   assert.equal(await page.locator('#status').getAttribute('data-state'), 'error');
   assert.match(await page.locator('#notice').textContent(), /fails the contrast check/);
   await hex.fill(good);

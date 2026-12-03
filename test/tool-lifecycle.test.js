@@ -21,7 +21,9 @@ import { hello, launch, stop, tools } from '../tool/launch.js';
 const BROWSERS = Object.entries({ firefox, chromium, webkit }).filter(([, type]) => existsSync(type.executablePath()));
 const cta = 'inputs.header.cta';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const until = async (check, what, within = 8000) => {
+// Waits for `check` to hold, asking every 40 ms. The deadline is for a loaded machine, where a browser's window may take
+// seconds to open its line again or to save: past it, what was waited for is not coming.
+const until = async (check, what, within = 30000) => {
   for (const end = Date.now() + within; Date.now() < end; ) {
     if (await check()) return;
     await sleep(40);
@@ -137,6 +139,7 @@ test('the tool counts its windows by their live lines, tells them of saves, and 
     const socket = lineTo(tool.url, tool.path);
     await opened(socket);
     await until(() => tool.windows === 1, 'the window was not counted');
+    // Twice the tool's wait for a window, and no new wait has ended: a wait that is not there cannot be waited for.
     await sleep(600);
     assert.equal(idled.length, 1, 'an open window keeps the tool');
 
@@ -160,9 +163,11 @@ test('the tool counts its windows by their live lines, tells them of saves, and 
     // Closing does not wait for a window to go.
     const last = lineTo(tool.url, tool.path);
     await opened(last);
+    // A close that waited for the window would wait for as long as the line stays open, which is to the test's end; a
+    // loaded machine closes in far less than the deadline here.
     const closing = Date.now();
     await tool.close();
-    assert.ok(Date.now() - closing < 3000, 'closing waited for the window');
+    assert.ok(Date.now() - closing < 20000, 'closing waited for the window');
   } finally {
     await tool.close().catch(() => {});
     await rm(directory, { recursive: true, force: true });
@@ -195,8 +200,8 @@ for (const [name, browserType] of BROWSERS) test(`windows on one design follow e
 
     // A's own preview window is A's alone, though both are on one address: B keeps its preview beside its controls.
     const [own] = await Promise.all([context.waitForEvent('page'), a.locator('#own-window').click()]);
+    // The preview window shows the design A sent it on its call, and so every message of that exchange has come.
     await own.waitForFunction(() => document.querySelector('#preview')?.contentDocument?.querySelector('.kn-card'));
-    await b.waitForTimeout(300);
     assert.equal(await a.locator('#preview-pane').isVisible(), false);
     assert.equal(await b.locator('#preview-pane').isVisible(), true, 'B keeps its preview');
     assert.equal(tool.windows, 2, 'a preview window is not counted as a window of its own');
@@ -310,7 +315,7 @@ test('design-tool starts a tool per file, shows a file already open, restarts on
 
     // The last window goes, and so does the tool, with its record.
     window.close();
-    await until(async () => (await hello(ports[0])) === null, 'the tool did not stop by itself', 10000);
+    await until(async () => (await hello(ports[0])) === null, 'the tool did not stop by itself');
     assert.equal(existsSync(join(runtime, `${ports[0]}.json`)), false);
     assert.match(await readFile(join(runtime, `${ports[0]}.log`), 'utf8'), /no window for 3 seconds/);
   } finally {
@@ -339,9 +344,11 @@ test('a process with nothing else to wait for still hears whether the browser co
       });
     const { seconds, ...answered } = await ask(0.5, 5000);
     assert.deepEqual(answered, { code: 0, stdout: 'true\n', stderr: '' });
-    const slow = await ask(3, 200);
+    // A process that waited for the browser would take its 15 seconds; one that did not takes what starting Node takes,
+    // which on a loaded machine is seconds.
+    const slow = await ask(15, 200);
     assert.equal(slow.stdout, 'true\n');
-    assert.ok(slow.seconds < 2, `a browser slow to answer held the process for ${slow.seconds} seconds`);
+    assert.ok(slow.seconds < 15, `a browser slow to answer held the process for ${slow.seconds} seconds`);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

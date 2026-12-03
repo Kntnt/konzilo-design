@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The tests that timed out on a busy machine and passed alone wait for what they look at, not for a fixed time, so each fails only by a fault in the code: every test of `test/frame-css.test.js` that scrolls, opens a panel, resizes the window or loads a page waits for the page to come to rest, counted in frames, and for its polyfills to load, and the test of the page's shadow on a footer at the edge of the screen is one test for each engine; `test/tool-controls.test.js` waits on the tool's own timers in the page and for the status to say saved, `test/tool-lifecycle.test.js` and `test/own-content.test.js` give a window and a preview a minute to follow, and look at a refused click and typed keys as they are handled; `test/logos.test.js` and `test/picture-behind.test.js` screenshot what is drawn once it holds still, a mask's and a background's picture drawn; and `test/print.test.js` and `test/picture-behind.test.js` give pdf.js two minutes to open a PDF and wait for every picture before printing. `test/helpers/settle.js` holds the waits and records the load they are proved under.
+
 ## [0.24.0] – 2026-12-02
 
 ### Added
