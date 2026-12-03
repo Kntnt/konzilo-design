@@ -22,8 +22,10 @@ import {
   RECIPES_VERSION,
   recipesOf,
   resolve,
+  retiredNotes,
   validateDesignFile,
   withFormat,
+  withoutRetired,
   checkContrast,
 } from '../src/generator/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
@@ -43,8 +45,10 @@ export async function loadDesign(path) {
     const resolved = await resolve(file.inputs);
     validateDesignFile({ ...file, resolved });
     const recipes = recipesOf(file);
+    for (const note of retiredNotes(file, path)) console.warn(note);
     return {
-      inputs: withDefaults(file.inputs),
+      // A key this version no longer reads is left out, so the next save writes none.
+      inputs: withDefaults(withoutRetired(file.inputs)),
       project: { version: '1.0', ...file.project },
       ...(file.resolved && recipes !== RECIPES_VERSION ? { recipes: { file: recipes, package: RECIPES_VERSION } } : {}),
     };

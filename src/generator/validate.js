@@ -79,13 +79,41 @@ export function recipesNote(file, name = 'The design file') {
 // gets its default, and any other is refused. The format stands first in the file.
 export const withFormat = (file) => ({ format: DESIGN_FORMAT, ...(file.format === undefined ? file : checkFormat(file)) });
 
+// Keys an earlier version wrote that this one no longer reads, each with what stands in its place. A file that still
+// holds one is read as if it did not, with a warning, so that it keeps working until it is resolved again or saved in
+// the design tool, which drop it. `table.caption-place` put a table's caption under the table (issue #60), until a
+// table's title and its note each had a place of their own (issue #61).
+const RETIRED = Object.freeze([
+  ['table', 'caption-place', 'a table\'s caption always stands above it, and its note under it'],
+]);
+
+// Inputs or resolved values without the retired keys, and without a group they leave empty; the same object where they
+// hold none.
+export function withoutRetired(values) {
+  if (!values || !RETIRED.some(([group]) => Object.hasOwn(values, group))) return values;
+  const copy = { ...values };
+  for (const [group, key] of RETIRED) {
+    if (!Object.hasOwn(copy, group)) continue;
+    const { [key]: retired, ...rest } = copy[group] ?? {};
+    if (Object.keys(rest).length) copy[group] = rest;
+    else delete copy[group];
+  }
+  return copy;
+}
+
+// One line for each retired key a design file holds, in its inputs or its resolved values, for whatever reads the file
+// to print as a warning.
+export const retiredNotes = (file, name = 'The design file') => RETIRED
+  .filter(([group, key]) => [file?.inputs, file?.resolved].some((values) => values?.[group] && Object.hasOwn(values[group], key)))
+  .map(([group, key, instead]) => `${name} holds ${group}.${key}, which is no longer read: ${instead}. Resolve the file again, or make a change to it in the design tool, which takes the key out.`);
+
 export function validateInputs(inputs) {
-  validate(inputs, schema.$defs.inputs, 'inputs');
+  validate(withoutRetired(inputs), schema.$defs.inputs, 'inputs');
   return inputs;
 }
 
 export function validateDesignFile(file) {
   checkFormat(file);
-  validate(file, schema, 'design-file');
+  validate(file && { ...file, inputs: withoutRetired(file.inputs), resolved: withoutRetired(file.resolved) }, schema, 'design-file');
   return file;
 }
