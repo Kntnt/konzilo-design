@@ -1075,8 +1075,8 @@ test('the header has its step before the page first paints, wide or narrow, in e
       try {
         await tab.setViewportSize({ width, height: 800 });
         await tab.goto(`${ORIGIN}/painted.html`);
-        await ready(tab);
-        // Each animation frame notes the step before it paints: none may paint without one, or with another.
+        // Each animation frame notes the step before it paints, for 120 frames: none may paint without one, or with another.
+        await tab.waitForFunction(() => window.steps.length >= 120);
         const steps = (await tab.evaluate(() => window.steps)).filter((step) => step !== 'no header');
         assert.ok(steps.length > 0, name);
         assert.deepEqual([...new Set(steps)], [steps.at(-1)], `${name} at ${width}px: ${[...new Set(steps)]}`);
