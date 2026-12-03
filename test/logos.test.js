@@ -112,11 +112,17 @@ async function open(browser, mode, { colors, body = BODY, width = 1280 } = {}) {
   await tab.goto('https://fixture.test/');
   const styles = `${coreCss(derive(inputs(colors && { colors })))}${components}`;
   await tab.setContent(`<!doctype html><html lang="en" data-kn-mode="${mode}"><head><base href="https://fixture.test/"><style>${styles}</style></head><body data-kn-surface="page"><div class="kn-page"><main>${body}</main></div></body></html>`, { waitUntil: 'load' });
-  await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
-  // Every face and picture in place, a mask's picture among them, which the page asks for apart from its own load; what
-  // is then drawn is screenshot once it holds still (drawn, below).
-  await tab.waitForLoadState('networkidle');
-  await tab.evaluate(() => document.fonts.ready);
+  // Every face and picture in place, and every mask's picture decoded, which the page asks for apart from its own load;
+  // what is then drawn is screenshot once it holds still (drawn, below).
+  await tab.evaluate(() => Promise.all([
+    ...[...document.images].map((image) => image.decode()),
+    ...[...document.querySelectorAll('.kn-one-color')].map((logo) => {
+      const picture = new Image();
+      picture.src = /url\(\s*(["']?)(.*?)\1\s*\)/.exec(getComputedStyle(logo).getPropertyValue('--kn-one-color-shape'))[2];
+      return picture.decode();
+    }),
+    document.fonts.ready,
+  ]));
   return tab;
 }
 

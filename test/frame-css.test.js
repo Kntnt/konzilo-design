@@ -77,7 +77,6 @@ const look = (tab) => tab.evaluate(() => {
   const bar = getComputedStyle(head.querySelector('.kn-header-bar'));
   return { top: Math.round(head.getBoundingClientRect().top), clear: bar.backgroundColor === 'rgba(0, 0, 0, 0)', text: bar.color, line: bar.borderBlockEndColor !== 'rgba(0, 0, 0, 0)' };
 });
-const scroll = (tab, by) => wheel(tab, by);
 // A page come to rest once what it loads after its own load, a polyfill, has come too.
 const ready = async (tab, { script = true } = {}) => { await tab.waitForLoadState('networkidle'); await settle(tab, { script }); };
 
@@ -90,7 +89,7 @@ test('a sticky header over the page\'s start is clear at the top, opaque and par
       await tab.goto(`${ORIGIN}/under.html`);
       await ready(tab);
       const top = await look(tab);
-      await scroll(tab, 400);
+      await wheel(tab, 400);
       const down = await look(tab);
       assert.equal(top.clear, true, `${name}: clear at the top`);
       assert.equal(top.line, false, `${name}: no line at the top`);
@@ -119,12 +118,12 @@ test('a header that slides away does so on the way down and comes back on the wa
     try {
       await tab.goto(`${ORIGIN}/slides.html`);
       await ready(tab);
-      await scroll(tab, 30);
+      await wheel(tab, 30);
       assert.deepEqual(await look(tab).then(({ top, clear }) => ({ top, clear })), { top: 0, clear: true }, `${name}: clear on its way down, before its own height`);
-      await scroll(tab, 400);
+      await wheel(tab, 400);
       const away = await look(tab);
       assert.ok(away.top < 0 && away.clear, `${name}: away, still clear`);
-      await scroll(tab, -40);
+      await wheel(tab, -40);
       assert.deepEqual(await look(tab).then(({ top, clear }) => ({ top, clear })), { top: 0, clear: false }, `${name}: back, opaque`);
       // An open panel keeps it.
       await tab.click('.kn-header-row [data-kn-trigger="menu"]');
@@ -201,21 +200,21 @@ test('a sticky header casts its shadow only while something lies under it: none 
         await tab.goto(`${ORIGIN}/${file}.html`);
         await ready(tab);
         assert.equal(await shadow(tab), false, `${what}: none at the top`);
-        await scroll(tab, 30);
+        await wheel(tab, 30);
         assert.equal(await shadow(tab), true, `${what}: its shadow once scrolled`);
         await tab.evaluate(() => scrollTo(0, 0));
         await settle(tab);
         assert.equal(await shadow(tab), false, `${what}: none again, back at the top by a jump`);
-        await scroll(tab, 30);
+        await wheel(tab, 30);
         assert.equal(await shadow(tab), true, `${what}: its shadow again`);
         await tab.keyboard.press('Home');
         await tab.waitForFunction(() => scrollY === 0);
         await settle(tab);
         assert.equal(await shadow(tab), false, `${what}: none again, back at the top by the Home key`);
         if (file === 'slides') {
-          await scroll(tab, 600);
+          await wheel(tab, 600);
           assert.ok((await look(tab)).top < 0, `${what}: away on the way down`);
-          await scroll(tab, -40);
+          await wheel(tab, -40);
           assert.deepEqual([(await look(tab)).top, await shadow(tab)], [0, true], `${what}: back on the way up, with its shadow`);
         }
       }
@@ -320,10 +319,9 @@ test('a header at the window\'s edge that slides away keeps its panels under its
       await tab.goto(`${ORIGIN}/slides-below.html`);
       await ready(tab);
       // The pointer within the window, which a phone's is narrower than the others' tests.
-      const scroll = (_, by) => wheel(tab, by, { x: width / 2 });
-      await scroll(tab, 600);
+      await wheel(tab, 600, { x: width / 2 });
       assert.ok((await look(tab)).top < 0, `${name} at ${width}: away on the way down`);
-      await scroll(tab, -40);
+      await wheel(tab, -40, { x: width / 2 });
       assert.equal((await look(tab)).top, 0, `${name} at ${width}: back on the way up`);
       for (const [trigger, panel] of [['menu', '.kn-megamenu'], ['search', '.kn-header-search-overlay']]) {
         const button = await tab.$(`.kn-header-row [data-kn-trigger="${trigger}"]`);
@@ -342,7 +340,7 @@ test('a header at the window\'s edge that slides away keeps its panels under its
         assert.equal((await look(tab)).top, 0, `${name} at ${width}: and leaves it where it was as it closes`);
       }
       await tab.evaluate(() => document.activeElement?.blur());
-      await scroll(tab, 400);
+      await wheel(tab, 400);
       assert.ok((await look(tab)).top < 0, `${name} at ${width}: away again on the way down`);
     } finally { await browser.close(); }
   }
@@ -438,8 +436,8 @@ test('a translucent header shows a hint of the page through its bar and its pane
       await ready(tab);
       const top = await glass(tab, '.kn-header-bar');
       assert.deepEqual([top.background, top.blur], ['rgba(0, 0, 0, 0)', 'none'], `${name}: clear over the page's start`);
-      await scroll(tab, 300);
-      await scroll(tab, -60);
+      await wheel(tab, 300);
+      await wheel(tab, -60);
       const past = await glass(tab, '.kn-header-bar');
       assert.ok(alpha(past.background) >= 0.85 && alpha(past.background) < 1, `${name}: a hint of the page through the bar, ${past.background}`);
       assert.match(past.blur, /blur\(16px\)/, `${name}: blurred`);
@@ -455,7 +453,7 @@ test('a translucent header shows a hint of the page through its bar and its pane
       assert.ok(alpha(below.background) < 1 && /blur/.test(below.blur), `${name}: translucent from the start where the page starts below it`);
       await tab.goto(`${ORIGIN}/under.html`);
       await ready(tab);
-      await scroll(tab, 300);
+      await wheel(tab, 300);
       const opaque = await glass(tab, '.kn-header-bar');
       assert.deepEqual([alpha(opaque.background), opaque.blur], [1, 'none'], `${name}: a header that is not translucent stays opaque`);
     } finally { await browser.close(); }
@@ -706,7 +704,7 @@ test('the page casts its shadow on the footer in the ink of the band it falls on
   assert.doesNotMatch(coreCss(derive(defaultInputs())), /:has\(> footer/);
 });
 
-// A test for each engine, each with the deadline the four had together, which a loaded machine came near.
+// A test for each engine, 300 s each: on a loaded machine one engine's run takes minutes.
 for (const [name, type] of ENGINES) test(`the page casts its shadow on a footer at the edge of the screen only while it covers part of it, and lies in one plane with it at the end, wide and on a phone, in ${name}`, { timeout: 300000 }, async () => {
   // The owner, 2026-11-12: the footer's reveal mirrors the header. As the header casts its shadow only once the page
   // slides under it, the page casts its shadow on the footer only while it lies over part of it; scrolled to the very
@@ -1111,7 +1109,7 @@ test('in dark mode a hairline stands with every shadow, and a header at the top 
         await ready(tab);
         const top = await edges(tab);
         assert.deepEqual([top.shadow, top.line], [false, true], `${name} ${mode}: at the top no shadow, and a line over the first band of its colour`);
-        await scroll(tab, 400);
+        await wheel(tab, 400);
         const down = await edges(tab);
         assert.deepEqual([down.shadow, down.line], [true, dark], `${name} ${mode}: over content the shadow, and the line only in dark mode`);
         assert.equal(down.page, dark ? 'solid' : 'none', `${name} ${mode}: the page's edge over the footer`);

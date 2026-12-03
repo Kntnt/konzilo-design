@@ -317,7 +317,7 @@ const holds = ([selector, source, arg]) => {
 };
 // Waits for `check` in each frame, and when one does not come, says which end, after `what`, and what every frame shows.
 // A frame takes each design the tool sends in turn, and on a loaded machine falls seconds behind, so the deadline is a
-// minute: past it, what was waited for is not coming.
+// minute: past it, what was waited for is not coming. The load it is proved under is in test/helpers/settle.js.
 const inAll = (page, frames, check, arg, { what, timeout = 60000 } = {}) => Promise.all(frames.map(async (frame, index) => {
   try {
     await page.waitForFunction(holds, [frame, check.toString(), arg], { timeout });

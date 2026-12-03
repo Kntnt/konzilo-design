@@ -60,7 +60,8 @@ async function turnTo(page, chapter, id) {
 const settled = (page) => page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
 // A turn of the page's own timers, waited for in the page, so that a timer the page set before it with a delay no
 // longer than `ms` has run, however late a loaded machine runs them: a step of the history closes on a timer of no
-// delay, and a change waits for a pause before it is saved.
+// delay, and a change waits for a pause before it is saved. The load these waits are proved under is in
+// test/helpers/settle.js.
 const turn = (page, ms = 0) => page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
 const onDisk = async () => JSON.parse(await readFile(path, 'utf8'));
 

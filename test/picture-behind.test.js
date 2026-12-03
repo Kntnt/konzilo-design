@@ -332,6 +332,12 @@ async function fillsAsBackground(t, pages) {
         // centre. An engine starts a background at a whole pixel and may start an <img> between two, so the background is
         // also drawn up to half a pixel either way along the picture's run past the band, by quarters.
         await tab.evaluate(() => document.querySelector('.kn-hero .kn-band-picture').remove());
+        // The background's picture decoded before it is set, so that the engine has it to draw at once.
+        await tab.evaluate(async (source) => {
+          const picture = new Image();
+          picture.src = source;
+          await picture.decode();
+        }, PICTURE);
         let distance = Infinity;
         for (const shift of [0, 0.25, -0.25, 0.5, -0.5]) {
           await tab.evaluate(([source, offset, across]) => {
@@ -341,7 +347,7 @@ async function fillsAsBackground(t, pages) {
             hero.style.backgroundSize = 'cover';
             hero.style.backgroundPosition = across ? `calc(50% + ${offset}px) 50%` : `50% calc(50% + ${offset}px)`;
           }, [PICTURE, shift, drawn.across]);
-          // Drawn alike twice, so the engine has drawn the background at its new place, its picture decoded.
+          // Drawn alike twice, so the engine has drawn the background at its new place.
           distance = Math.min(distance, apart(now, decodePng(await steady(tab.locator('.kn-hero'), { animations: 'disabled' }))));
           if (distance <= LIMIT) break;
         }
