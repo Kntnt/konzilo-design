@@ -11,14 +11,16 @@
 // page of the page's language; the main menu; the language switcher, on every
 // page in several languages, whatever the design shows in the design tool's
 // preview, since a visitor must reach the other languages; and the search
-// box, on a site whose description declares search. The footer's cells hold,
-// in the upper band, the brand in A1 and the footer text in A2, and in the
-// lower band the publisher's details in A1, the legal pages in A2 and
-// Konzilo's consent controls in B2. The publisher's details are those Sweden's
-// e-handelslagen asks a site that offers services to give, from the publisher
-// of Konzilo's search and sharing settings, labelled in the page's language;
-// the trade register's label is a phrase that places the register's name, at
-// `{register}`.
+// box, on a site whose description declares search, leading to the search
+// page in the page's language, as Konzilo's searchPage() gives it from its
+// release 0.28.0, whether the site gives one address or one for each
+// language. The footer's cells hold, in the upper band, the brand in A1 and
+// the footer text in A2, and in the lower band the publisher's details in
+// A1, the legal pages in A2 and Konzilo's consent controls in B2. The
+// publisher's details are those Sweden's e-handelslagen asks a site that
+// offers services to give, from the publisher of Konzilo's search and
+// sharing settings, labelled in the page's language; the trade register's
+// label is a phrase that places the register's name, at `{register}`.
 // They and the consent controls are what a visitor must always have, so where
 // the design has their cell off, each goes to the next cell it has on, in the
 // order of FRAME_CELLS, and the consent controls after the footer where it has
@@ -38,6 +40,7 @@ import ConsentControls from '@kntnt/konzilo/astro/ConsentControls.astro';
 import Head from '@kntnt/konzilo/astro/Head.astro';
 import { builtInType, legalPages, oneLine, postalAddress as postalAddressOf } from '@kntnt/konzilo/astro/helpers';
 import { languageSwitcher, pageLanguage, pageTexts, startPage } from '@kntnt/konzilo/astro/languages';
+import { searchPage } from '@kntnt/konzilo/astro/search';
 import { siteMenu, siteSettings } from '@kntnt/konzilo/astro/site-settings';
 import Footer from '@kntnt/konzilo-design/components/Footer.astro';
 import Header from '@kntnt/konzilo-design/components/Header.astro';
@@ -45,7 +48,6 @@ import Page from '@kntnt/konzilo-design/components/Page.astro';
 import { FRAME_CELLS, footerBrand, footerFromDesign, footerSlot, headerProps, languageProps, logoAddresses, menuProps, pageProps } from '@kntnt/konzilo-design/design-props';
 import '@kntnt/konzilo-design/components.css';
 import design from '../../design/site.design.json';
-import description from '../../site-description.json';
 
 const { entry, title, page } = Astro.props;
 const framed = builtInType(entry) !== 'canvas';
@@ -60,8 +62,10 @@ const language = pageLanguage(Astro.url);
 const project = { ...design.project, name: settings.title || design.project.name };
 const logos = logoAddresses(design.project, { base });
 const switcher = await languageSwitcher(Astro.url, entry);
-const search = description.search && {
-  action: `${base}${language?.prefix ? `${language.prefix}/` : ''}${description.search.address.slice(1)}`,
+// The search page in the page's language, its address from the site's root, so the base goes before it.
+const searchAt = searchPage(Astro.url);
+const search = searchAt && {
+  action: `${base}${searchAt.address.slice(1)}`,
   label: searchTexts.label,
 };
 // The languages show wherever the page is in several, so the design's switch for them is on here.

@@ -1,6 +1,6 @@
 {
   "releases": [
-    "0.22.0"
+    "0.28.0"
   ],
   "rewritten": {
     "astro.config.mjs": [
@@ -13,7 +13,7 @@
       "831f934ebd728683cb77ade2b40549f0d2b315741a0ca7fc8be49a8b8c3dfe64"
     ],
     "src/layouts/Site.astro": [
-      "d863b9b993c7b28c05140d71ea3f11397231a40d529b65f4bac71aff6bfd4ca8"
+      "4fc182c9216cde3c74a72abd09e31383c1d1753ab4ff8a8e9bc093e1146a1766"
     ],
     "src/pages/[...article].astro": [
       "abdc927b51db002f646461927996f14a22d4a25b68f57eb12cc8c2f8162833ba"
@@ -28,16 +28,16 @@
       "8818767369ac8904f9faccfdc14a1692f11a721b587365a716e7186d6734bcce"
     ],
     "src/pages/[...start].astro": [
-      "ef72406aa0311d05242570400df60637ffd5f3ae056c55c44423532bf7be2a86"
+      "daaa50ac422929afc4560d2a66109954ff869136c201f8165f026131bbc04145"
     ],
     "src/pages/404.astro": [
       "49bdc21dec28b620e5a99cf44fb44f8e557b8b9754f5b8c1074e4bf2fb7e5a95"
     ],
     "src/components/SearchPage.astro": [
-      "04b981bc5e67d814457f61d76716222ced8895e6bc4b4b1019eea77b43f1229a"
+      "9e0ad1e96717132ef53752545779c8bc46a0dd72fc7d3858b8f184b76a185bc5"
     ],
     "src/components/TermPage.astro": [
-      "16f84c7fe2a80e83c7f58cdde8d6e37d0092db59342186615a86ac6428117dde"
+      "14ea7a3f7ec3de9a1f11b81e64c6c6adc4ea9093d858fab983d6a089a35e2f07"
     ],
     "src/components/Form.astro": [
       "7ad8a5a36020bcf07b08f0c80729d73953eb7e670b841a6a73df9330a8a549e0"
@@ -60,7 +60,7 @@
       "945218deb5a114fa3f837bc81fdf1a95cf90118943589be5ad7e0da27ba11762"
     ],
     "src/styles/body.css": [
-      "87705f3c66b2b0df7aad57d9dc99e5b8e77693b2610afbcce5f41ed1a3b8825a"
+      "ebced5e3d9a2cd910db41b575e95372cfe1863846f48b38229b8eec524352f08"
     ],
     "src/styles/consent.css": [
       "e5e81cd3ec7e3473b40438c43fed31e24964f5cafa793d7c55447dfc7d115071"

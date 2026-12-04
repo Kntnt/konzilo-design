@@ -79,6 +79,17 @@ test('what wire writes stands in the repository, for every file of the template 
   assert.doesNotMatch(layout, /slot="(?:upper|lower)-[ab][12]"/);
 });
 
+test('the layout leads the header\'s search to the search page in the page\'s language, as the core gives it, whatever shape the site description gives its address in', () => {
+  const layout = readFileSync(join(repo, 'wire/site/src/layouts/Site.astro'), 'utf8');
+  // The core's searchPage(), from Konzilo 0.28.0, gives the address in the page's language, after its prefix, from the
+  // site's root, whether the site gives one path or one for each language by locale; the base goes before it.
+  assert.match(layout, new RegExp(`import \\{ searchPage \\} from '${CORE}/astro/search';`));
+  assert.match(layout, /const searchAt = searchPage\(Astro\.url\);/);
+  assert.match(layout, /action: `\$\{base\}\$\{searchAt\.address\.slice\(1\)\}`/);
+  // Never the description's own address, which is an object once a site gives it by locale.
+  assert.doesNotMatch(layout, /description\.search|site-description\.json/);
+});
+
 test('wire declares the package\'s directives and presentations as the package exports them, so a later one reaches a wired site', async () => {
   const { describedWithDesign } = await import('../wire/index.js');
   const { DESIGN_DIRECTIVE_ELEMENTS, DESIGN_PRESENTATION_DECLARATIONS } = await import('../src/konzilo/directives.js');

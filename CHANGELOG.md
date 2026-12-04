@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The layout `wire` writes leads the header's search to the search page in the page's language through the Konzilo core's `searchPage(Astro.url)` from `@kntnt/konzilo/astro/search`, the site's base before its address, and no longer reads `search.address` from the site description. A site in several languages that gives the search page an address in each language, by locale, as Konzilo 0.27.0 lets it, gets the address in the page's language, where its header's search led nowhere; a site that gives one path keeps its link. The layout needs Konzilo 0.28.0 or later, the first release that exports `searchPage()`, so `wire` now takes a site made from the template of Konzilo 0.28.0, and no longer one from 0.22.0's; such a site is refused with its changed files named, and takes 0.28.0 first. A choice the owner may veto: one release's template again, not both (`docs/spec/konzilo.md`, *How a site takes its design*) (#64).
+
+### Wired sites
+
+- A wired site that raises the core to 0.28.0 or later, and must where it gives its search page an address by locale, takes the core's search page in its `src/layouts/Site.astro`: it imports `searchPage` from `@kntnt/konzilo/astro/search`, drops its import of `../../site-description.json`, and writes its `search` as `const searchAt = searchPage(Astro.url);` and ``const search = searchAt && { action: `${base}${searchAt.address.slice(1)}`, label: searchTexts.label };`` (#64).
+
 ## [0.25.0] – 2026-12-03
 
 ### Added
