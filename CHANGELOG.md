@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] – 2026-12-04
+
 ### Fixed
 
 - The layout `wire` writes leads the header's search to the search page in the page's language through the Konzilo core's `searchPage(Astro.url)` from `@kntnt/konzilo/astro/search`, the site's base before its address, and no longer reads `search.address` from the site description. A site in several languages that gives the search page an address in each language, by locale, as Konzilo 0.27.0 lets it, gets the address in the page's language, where its header's search led nowhere; a site that gives one path keeps its link. The layout needs Konzilo 0.28.0 or later, the first release that exports `searchPage()`, so `wire` now takes a site made from the template of Konzilo 0.28.0, and no longer one from 0.22.0's; such a site is refused with its changed files named, and takes 0.28.0 first. A choice the owner may veto: one release's template again, not both (`docs/spec/konzilo.md`, *How a site takes its design*) (#64).
